@@ -45,6 +45,7 @@ impl Workbench {
             criteria: to_applied(&r.evidence),
         };
         CaseFile {
+            comparison_record: self.latest_choice.filter(|i| self.latest_candidates().contains(i)),
             review: self.review.clone(),
             format: classivar_core::CASE_FORMAT,
             app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -56,7 +57,7 @@ impl Workbench {
             gene_decision: self.gene_link,
             today: to_applied(&self.today),
             records: self.records.iter().map(saved_record).collect(),
-            identity: self.variant.identity.clone(),
+            identity: self.variant.identity.clone().filter(|_| self.variant_identity_is_current(cx)),
             condition: self.variant.condition.clone(),
         }
     }
@@ -134,6 +135,7 @@ impl Workbench {
     /// Replace what is on screen with a case that was already checked by `CaseFile::from_json`.
     pub(crate) fn apply_case(&mut self, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
         self.category = None;
+        self.latest_choice = case.comparison_record;
         self.baseline = None;
         self.reading = false;
         self.comparison = false;
@@ -226,14 +228,21 @@ impl Workbench {
         )
     }
 
-    /// Forget the whole case: evidence, records, the gene decision and the variant name.
+    /// Forget the whole case: evidence, records, review, condition, gene checks,
+    /// gene decision, variant, selection, open pages and transient source state.
     pub(super) fn clear_case(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.category = None;
+        self.latest_choice = None;
+        self.mode = Mode::NewVariant;
+        self.guided = None;
+        self.sources_for = Editing::Today;
+        self.case_gene.clear();
         self.baseline = None;
         self.reading = false;
         self.comparison = false;
         self.inspected = None;
         self.preview = false;
+        self.pending_gene_box = None;
         self.today.clear();
         self.review = Default::default();
         self.facts_open = false;
@@ -242,6 +251,9 @@ impl Workbench {
         self.pending_gene_box = None;
         self.typing_condition = false;
         self.gene_cards_open = false;
+        self.gene = GeneChecks::idle();
+        self.lookup_id += 1;
+        self._lookup_tasks.clear();
         self.gene_link = GeneDecision::NotDecided;
         self.gene_error = None;
         self.file_status = None;
@@ -250,6 +262,7 @@ impl Workbench {
         self.close_pages();
         self.next_record = 1;
         self.boxes.variant.update(cx, |input, cx| input.set_value("", window, cx));
+        self.boxes.gene.update(cx, |input, cx| input.set_value("", window, cx));
         self.reset_helpers(window, cx);
         self.reset_variant(window, cx);
     }
@@ -285,6 +298,7 @@ mod tests {
 
     fn case(rules: &RuleSet) -> CaseFile {
         CaseFile {
+            comparison_record: None,
             review: Default::default(),
             format: CASE_FORMAT,
             app_version: "0.1.0".into(),

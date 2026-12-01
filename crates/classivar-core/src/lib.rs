@@ -22,10 +22,10 @@ pub use case::{
     RecordSource, ReviewState, SavedRecord,
 };
 pub use combining_table::{Need, ROWS as TABLE_ROWS, TableRow};
-pub use condition::{Condition, ConditionMatch, Inheritance, MAX_CONDITION_CHARS};
-pub use date::is_calendar_date;
+pub use condition::{Condition, ConditionMatch, Inheritance, MAX_CONDITION_CHARS, is_mondo_id};
+pub use date::{ReportDate, is_calendar_date};
 pub use model::{Category, Class, Direction, Strength};
-pub use reevaluate::{Consistency, Reason, Reevaluation, Rescored, Row, Submission, Verdict};
+pub use reevaluate::{Consistency, Reason, Reevaluation, Rescored, Row, Submission, Verdict, latest_candidates};
 pub use rules::{
     AssayValidation, BA1_SOURCE, Ba1Exception, Criterion, Cutoff, DeNovoPhenotype, DeNovoReading, DeNovoRules,
     DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CODES, LocusBand, LocusChoice, LocusReading,
@@ -33,3 +33,10 @@ pub use rules::{
     PopulationFinding, PopulationRules, Predictor, RuleError, RuleSet, RuleSetRef, SegregationKind, YieldStep,
     max_credible_frequency,
 };
+
+/// Is this text shaped like a gene symbol? Letters, digits and hyphens, up to 20
+/// characters, ignoring spaces around it. The same rule is used by source lookups.
+pub fn is_gene_symbol(text: &str) -> bool {
+    let text = text.trim();
+    !text.is_empty() && text.len() <= 20 && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}

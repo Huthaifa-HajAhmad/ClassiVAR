@@ -13,7 +13,7 @@ use crate::rules::{RuleSet, RuleSetRef};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Submission {
     pub label: String,
-    pub year: u16,
+    pub year: crate::ReportDate,
     pub reported_class: Class,
     /// A VUS sub-tier name the record used, if any. Free text, as recorded.
     pub reported_tier: Option<String>,
@@ -29,7 +29,7 @@ pub struct Submission {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rescored {
     pub label: String,
-    pub year: u16,
+    pub year: crate::ReportDate,
     pub reported_class: Class,
     pub reported_tier: Option<String>,
     pub condition: ConditionMatch,
@@ -117,8 +117,10 @@ pub struct Reevaluation {
     pub records: Vec<Rescored>,
     pub today: Result<Assessment, AssessError>,
     pub rows: Vec<Row>,
-    /// Index into `records` of the latest record for the case's condition
-    /// (latest year; on a tie, entered last). Records for a different condition are skipped.
+    /// Index into `records` selected for comparison, if any. `reevaluate_in`
+    /// selects only a single non-dominated record; `reevaluate_selected` accepts
+    /// an explicit curator choice. Unknown/ambiguous dates are not guessed.
+    /// Records for a different condition are skipped.
     pub latest_index: Option<usize>,
     /// None when there are no records, or when today's evidence cannot be
     /// classified (empty, contradictory, or not scorable).
@@ -130,6 +132,16 @@ fn strength_in(list: &[Applied], code: &str) -> Option<Strength> {
     list.iter().find(|a| a.code == code).map(|a| a.strength)
 }
 
+/// Reports whose known dates and conditions allow them to be the latest.
+pub fn latest_candidates(records: impl Iterator<Item = (crate::ReportDate, ConditionMatch)>) -> Vec<usize> {
+    let eligible: Vec<_> = records.enumerate().filter(|(_, (_, c))| *c != ConditionMatch::Different).collect();
+    eligible
+        .iter()
+        .filter(|(_, (date, _))| !eligible.iter().any(|(_, (other, _))| other.definitely_after(*date)))
+        .map(|(i, _)| *i)
+        .collect()
+}
+
 impl RuleSet {
     /// Compare the records with today's evidence, taking the gene-disease link as established.
     pub fn reevaluate(&self, submissions: &[Submission], today: &[Applied]) -> Reevaluation {
@@ -139,6 +151,23 @@ impl RuleSet {
     /// Like `reevaluate`, with the curator's answer on the gene-disease link: when
     /// it is not established, today's pathogenic class is shown as VUS.
     pub fn reevaluate_in(&self, submissions: &[Submission], today: &[Applied], gene: GeneDecision) -> Reevaluation {
+        let candidates = latest_candidates(submissions.iter().map(|s| (s.year, s.condition)));
+        let latest = match candidates.as_slice() {
+            [i] => Some(*i),
+            _ => None,
+        };
+        self.reevaluate_selected(submissions, today, gene, latest)
+    }
+
+    pub fn reevaluate_selected(
+        &self,
+        submissions: &[Submission],
+        today: &[Applied],
+        gene: GeneDecision,
+        latest: Option<usize>,
+    ) -> Reevaluation {
+        let latest_index =
+            latest.filter(|&i| submissions.get(i).is_some_and(|s| s.condition != ConditionMatch::Different));
         let records: Vec<Rescored> = submissions
             .iter()
             .map(|s| Rescored {
@@ -157,16 +186,11 @@ impl RuleSet {
         });
         let rows = self.history_rows(submissions, today);
 
-        // The latest record for the same condition: the latest year; on a tie, the one entered last.
-        let latest_index = submissions
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| s.condition != ConditionMatch::Different)
-            .max_by_key(|(index, s)| (s.year, *index))
-            .map(|(i, _)| i);
         let (reasons, verdict) = match latest_index {
             Some(index) => self.compare_with_latest(&submissions[index], &records[index], today, &today_assessment),
-            None if !submissions.is_empty() => (Vec::new(), Some(Verdict::DifferentCondition)),
+            None if !submissions.is_empty() && submissions.iter().all(|s| s.condition == ConditionMatch::Different) => {
+                (Vec::new(), Some(Verdict::DifferentCondition))
+            }
             None => (Vec::new(), None),
         };
 

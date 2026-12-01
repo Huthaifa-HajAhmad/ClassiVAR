@@ -65,7 +65,7 @@ impl Workbench {
                     .to_string()
             }
             Confirm::StartFromLatest => {
-                "Replace today's evidence with a copy of the latest record's evidence? Today's criteria will be lost."
+                "Replace today's evidence with a copy of the selected report's evidence? Today's criteria will be lost."
                     .to_string()
             }
             Confirm::OpenCase(case) => format!(

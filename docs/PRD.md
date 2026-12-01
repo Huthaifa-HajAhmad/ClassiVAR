@@ -5,7 +5,7 @@ Background and decisions: see `docs/design/design-brief.md`.
 
 ## 1. Summary
 
-A desktop app for variant curation. You enter a variant and the evidence, and the app shows how the classification is built: points, class, what is missing, and what would change it. It is meant for real work, with teaching built in that you can switch on.
+A desktop app for variant curation. You enter a variant and the evidence, and the app shows how the classification is built: points, class, what is missing, and what would change it. It is meant for real work and plain-language on-demand rule explanations; it is not a teaching or practice-case application.
 
 ## 2. Problem
 
@@ -59,10 +59,10 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 | F2 | Apply criteria with adjustable strength; compute points and class | MVP |
 | F3 | Also show the ACMG/AMP 2015 combining-table class and flag disagreement | MVP |
 | F4 | Points scale, evidence lanes, "what would change it", warnings | MVP |
-| F5 | Learning layer: plain-language rule, note and source per criterion | MVP |
+| F5 | On-demand plain-language rule, note and source per criterion | MVP |
 | F6 | Reported-variant view: record what each lab used, compare with today | MVP |
 | F7 | Gene checks: gene-disease validity, existing gene-specific rule set; manual override | MVP |
-| F8 | Practice shelf: solved cases, answer hidden until you commit | MVP |
+| F8 | Practice shelf | Not built; dropped 2026-11-22 |
 | F9 | Import a ClinVar record | MVP |
 | F10 | Gene-specific rule sets (ClinGen expert panels) layered over generic rules | v2 |
 | F11 | Fetch population and prediction data | v2 |
@@ -73,7 +73,7 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 ## 8. Non-functional requirements
 
 - **Correctness over speed.** The scoring is covered by automated tests, including the 2015 table rows.
-- **Privacy.** Local files only. Lookups send a gene symbol (and panel names in the query), never the variant or patient data; the ClinGen lookup downloads one public reference file.
+- **Privacy.** Local files only; no accounts, server or shared database. Check variant sends only the parsed variant description or identifier to the ClinGen Allele Registry. Import sends only the checked numeric variation ID to NCBI ClinVar. Gene checks query public sources by gene symbol, ClinGen CSpec also by gene symbol, or download a reference file. Case notes, lab history, conditions and evidence stay local. Local-only does not mean a case is non-sensitive: do not put patient names, patient identifiers, or sensitive free-text details in variant, condition, reason, source, or record fields.
 - **Offline.** Everything except lookups works without internet.
 - **Platforms.** Windows and macOS. Linux later.
 - **Accessibility.** Color is never the only clue. Keyboard use and visible focus. Light and dark themes.

@@ -87,8 +87,9 @@ fn bar(label: String, note: String, total: i32) -> Bar {
     }
 }
 
-/// The records oldest first. The order they were entered in breaks a tie in year
-/// (a stable sort keeps it), the same rule the engine uses for the latest record.
+/// The records oldest first. The order they were entered in breaks ties
+/// (a stable sort keeps it). Choosing the latest comparison uses
+/// `ReportDate::definitely_after`; unknown dates are not assumed latest.
 fn oldest_first(re: &Reevaluation) -> Vec<&Rescored> {
     let mut records: Vec<&Rescored> = re.records.iter().collect();
     records.sort_by_key(|record| record.year);
@@ -234,7 +235,7 @@ mod tests {
     fn record(label: &str, year: u16, class: Class, list: &[(&str, Strength)]) -> Submission {
         Submission {
             label: label.into(),
-            year,
+            year: classivar_core::ReportDate::year(year),
             reported_class: class,
             reported_tier: None,
             rule_set: None,

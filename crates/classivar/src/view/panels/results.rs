@@ -170,7 +170,7 @@ impl Workbench {
             if let Some(focus) = self.report_focus(re, cx) {
                 sections.insert(0, focus);
             }
-            if incomplete.is_empty() && re.verdict.is_some() {
+            if incomplete.is_empty() && re.latest_index.is_some() && re.verdict.is_some() {
                 sections.push(
                     explanation_section("Changes", "What changed since the latest record", cx)
                         .child(self.reasons_list(re, cx)),

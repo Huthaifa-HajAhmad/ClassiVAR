@@ -3,8 +3,8 @@
 //!
 //! A `RuleSet` is checked when it is made through `RuleSet::parse`,
 //! `RuleSet::builtin`, or serde (which runs the same checks), so a bad rule file
-//! does not reach the scoring code. The fields stay public, so code that changes
-//! them afterwards (some tests do) skips the checks.
+//! does not reach the scoring code. The fields stay public; call `check` again
+//! after changing them, and use `check_signoffs` before marking rules reviewed.
 
 mod basics;
 mod check;
@@ -46,6 +46,7 @@ const MAX_POINTS: i32 = 1000;
 
 /// The rule file as written. It becomes a `RuleSet` only after `RuleSet::check` passes.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RuleSetFile {
     path: Option<Vec<ReviewStep>>,
     #[serde(default)]
@@ -130,6 +131,9 @@ impl TryFrom<RuleSetFile> for RuleSet {
             criteria: file.criteria,
         };
         rules.check()?;
+        if rules.meta.status == ReviewStatus::Reviewed {
+            return Err(RuleError::ReviewSignoffsRequired);
+        }
         Ok(rules)
     }
 }
@@ -190,6 +194,8 @@ pub enum RuleError {
     MissingCriteria,
     #[error("the rule set is marked reviewed but has no reviewer name or no review date in the form YYYY-MM-DD")]
     ReviewIncomplete,
+    #[error("the rule set is marked reviewed but a complete human sign-off list has not been checked")]
+    ReviewSignoffsRequired,
     #[error("functional evidence limits: {0}")]
     BadFunctional(String),
     #[error("co-segregation and phenotype limits: {0}")]
@@ -211,10 +217,42 @@ pub enum RuleError {
 }
 
 impl RuleSet {
-    /// Read and check a rule file.
+    /// Read and check a rule file. `reviewed` also requires `check_signoffs`.
     pub fn parse(text: &str) -> Result<RuleSet, RuleError> {
+        let rules = Self::parse_unsigned(text)?;
+        if rules.meta.status == ReviewStatus::Reviewed {
+            return Err(RuleError::ReviewSignoffsRequired);
+        }
+        Ok(rules)
+    }
+
+    /// Parse and validate rule syntax, but do not claim reviewed status.
+    /// The caller must call `check_signoffs` before using `reviewed` output.
+    /// This is not a shortcut around review requirements.
+    pub fn parse_unsigned(text: &str) -> Result<RuleSet, RuleError> {
         let file: RuleSetFile = toml::from_str(text)?;
-        RuleSet::try_from(file)
+        let rules = RuleSet {
+            path: file.path,
+            facts: file.facts,
+            meta: file.meta,
+            sources: file.sources,
+            points: file.points,
+            class_min_points: file.class_min_points,
+            vus_tiers: file.vus_tiers,
+            exclusive_pairs: file.exclusive_pairs,
+            combination_caps: file.combination_caps,
+            predictors: file.predictors,
+            functional: file.functional,
+            locus_evidence: file.locus_evidence,
+            non_segregation: file.non_segregation,
+            de_novo: file.de_novo,
+            pm3: file.pm3,
+            population: file.population,
+            ba1_exceptions: file.ba1_exceptions,
+            criteria: file.criteria,
+        };
+        rules.check()?;
+        Ok(rules)
     }
 
     /// The rule set embedded in the program. A test proves it is valid; the

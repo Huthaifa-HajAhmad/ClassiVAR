@@ -27,6 +27,8 @@ pub(super) struct VariantState {
     pub(super) clinvar: Lookup<Option<ClinVarVariation>>,
     /// Counts checks, so a slow old answer cannot replace a newer one.
     pub(super) lookup_id: u64,
+    /// Counts ClinVar imports independently; reset/case changes invalidate stale answers.
+    pub(super) clinvar_id: u64,
     pub(super) _tasks: Vec<Task<()>>,
 }
 
@@ -48,6 +50,7 @@ impl VariantState {
             record_condition_input,
             clinvar: Lookup::Idle,
             lookup_id: 0,
+            clinvar_id: 0,
             _tasks: Vec::new(),
         }
     }

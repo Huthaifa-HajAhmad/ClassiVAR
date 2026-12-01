@@ -5,7 +5,7 @@
 use super::*;
 
 /// The largest a case file may be before it is refused without reading it.
-pub(super) const MAX_CASE_BYTES: u64 = 4 * 1024 * 1024;
+pub(super) const MAX_CASE_BYTES: u64 = classivar_core::case::MAX_CASE_INPUT_BYTES as u64;
 /// What a record is called when its name box is empty.
 pub(super) const UNNAMED_RECORD: &str = "Unnamed record";
 
@@ -74,7 +74,7 @@ pub(super) enum Editing {
 /// What an earlier record (for example a lab in ClinVar) said and used.
 pub(super) struct Record {
     pub(super) label: String,
-    pub(super) year: u16,
+    pub(super) year: ReportDate,
     /// None until the curator says what the record reported.
     pub(super) class: Option<Class>,
     /// The VUS sub-tier the record named, if any (only meaningful when `class` is a VUS).
@@ -112,8 +112,9 @@ pub(super) enum Lookup<T> {
     Failed(String),
 }
 
-/// What the four gene sources said about the gene the curator asked about.
+/// What the five gene sources said about the gene the curator asked about.
 pub(super) struct GeneChecks {
+    pub(super) cspec: Lookup<Vec<classivar_sources::cspec::Specification>>,
     pub(super) england: Lookup<PanelAppGene>,
     pub(super) australia: Lookup<PanelAppGene>,
     pub(super) g2p: Lookup<G2pGene>,
@@ -122,7 +123,13 @@ pub(super) struct GeneChecks {
 
 impl GeneChecks {
     pub(super) fn idle() -> Self {
-        Self { england: Lookup::Idle, australia: Lookup::Idle, g2p: Lookup::Idle, clingen: Lookup::Idle }
+        Self {
+            cspec: Lookup::Idle,
+            england: Lookup::Idle,
+            australia: Lookup::Idle,
+            g2p: Lookup::Idle,
+            clingen: Lookup::Idle,
+        }
     }
 }
 

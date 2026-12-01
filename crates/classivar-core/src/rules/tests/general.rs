@@ -185,6 +185,41 @@ fn point_systems_that_would_misclassify_are_rejected() {
 }
 
 #[test]
+fn unknown_rule_fields_are_refused() {
+    let text =
+        BUILTIN.replacen("status = \"unverified\"", "status = \"unverified\"\nverification_typo = \"ignored\"", 1);
+    assert!(RuleSet::parse(&text).is_err(), "a misspelled safety field must not be silently ignored");
+}
+
+#[test]
+fn max_strength_also_applies_to_explicit_levels() {
+    let text = BUILTIN.replacen(
+        "code = \"BP7\"\ndirection = \"benign\"\nstrength = \"supporting\"\nmax_strength = \"strong\"",
+        "code = \"BP7\"\ndirection = \"benign\"\nstrength = \"supporting\"\nmax_strength = \"supporting\"",
+        1,
+    );
+    let rules = RuleSet::parse(&text).unwrap();
+    let allowed = rules.criterion("BP7").unwrap().allowed_strengths();
+    assert!(!allowed.contains(&Strength::Strong), "max_strength cannot be bypassed with levels: {allowed:?}");
+}
+
+#[test]
+fn a_reviewed_rule_file_cannot_bypass_signoffs() {
+    let text = edited(
+        "status = \"unverified\"",
+        "status = \"reviewed\"\nreviewed_by = \"A. Curator\"\nreviewed_on = \"2026-12-01\"",
+    );
+    // `edited` returns the currently selected result; recover the source for a direct parse.
+    let source = BUILTIN.replacen(
+        "status = \"unverified\"",
+        "status = \"reviewed\"\nreviewed_by = \"A. Curator\"\nreviewed_on = \"2026-12-01\"",
+        1,
+    );
+    assert!(RuleSet::parse(&source).is_err(), "reviewed rules require a checked sign-off list");
+    drop(text);
+}
+
+#[test]
 fn a_rule_file_read_straight_through_serde_is_checked_too() {
     let bad = BUILTIN.replacen("vus = 0", "vus = 1", 1);
     assert!(toml::from_str::<RuleSet>(&bad).is_err());

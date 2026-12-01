@@ -16,6 +16,7 @@ pub struct ReviewItem {
 
 /// One sign-off from the sign-off file.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Signoff {
     pub item: String,
     pub reviewer: String,
@@ -139,7 +140,12 @@ impl RuleSet {
         if let Some(missing) = items.iter().find(|i| !signoffs.iter().any(|s| s.item == i.id)) {
             return Err(format!("no sign-off for '{}'", missing.id));
         }
-        let human = |id: &str| signoffs.iter().any(|s| s.item == id && s.kind == "human");
+        let approved = |s: &Signoff| {
+            s.kind == "human" && s.verdict != "not checked" && s.verdict != "disagrees"
+            // `corrected`, `matches source` and `matches source, reading noted` approve;
+            // the checks above already reject every unknown verdict.
+        };
+        let human = |id: &str| signoffs.iter().any(|s| s.item == id && approved(s));
         if self.meta.status == ReviewStatus::Reviewed
             && let Some(item) = items.iter().find(|i| !human(&i.id))
         {
@@ -201,9 +207,28 @@ mod tests {
         assert!(rules.check_signoffs(&signoffs).unwrap_err().contains("no human sign-off"));
         let human: Vec<Signoff> = signoffs
             .into_iter()
-            .map(|s| Signoff { kind: "human".into(), reviewer: "A. Reviewer".into(), ..s })
+            .map(|s| Signoff {
+                kind: "human".into(),
+                verdict: "matches source".into(),
+                reviewer: "A. Reviewer".into(),
+                ..s
+            })
             .collect();
         assert!(rules.check_signoffs(&human).is_ok());
+    }
+
+    #[test]
+    fn reviewed_does_not_accept_a_human_who_did_not_approve() {
+        let mut rules = RuleSet::builtin().unwrap().clone();
+        rules.meta.status = ReviewStatus::Reviewed;
+        for verdict in ["not checked", "disagrees"] {
+            let signoffs: Vec<Signoff> = parse_signoffs(SIGNOFFS)
+                .unwrap()
+                .into_iter()
+                .map(|s| Signoff { kind: "human".into(), verdict: verdict.into(), reviewer: "A. Reviewer".into(), ..s })
+                .collect();
+            assert!(rules.check_signoffs(&signoffs).is_err(), "a human {verdict} sign-off is not approval");
+        }
     }
 
     #[test]

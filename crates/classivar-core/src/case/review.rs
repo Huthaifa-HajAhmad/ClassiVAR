@@ -24,6 +24,7 @@ pub enum ReviewDecision {
 
 /// Saved review answers, including entries from rules no longer in use.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CaseReview {
     #[serde(default)]
     pub decisions: BTreeMap<String, ReviewDecision>,

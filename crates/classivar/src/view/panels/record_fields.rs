@@ -51,16 +51,18 @@ impl Workbench {
             .dropdown_menu(move |mut menu, _, _| {
                 for option in (classivar_core::MIN_YEAR..=newest).rev() {
                     let this = this.clone();
-                    menu = menu.item(PopupMenuItem::new(option.to_string()).checked(option == year).on_click(
-                        move |_, _, cx| {
-                            let _ = this.update(cx, |this, cx| {
-                                if let Some(record) = this.records.get_mut(i) {
-                                    record.year = option;
-                                }
-                                cx.notify();
-                            });
-                        },
-                    ));
+                    menu = menu.item(
+                        PopupMenuItem::new(option.to_string()).checked(Some(option) == year.known_year()).on_click(
+                            move |_, _, cx| {
+                                let _ = this.update(cx, |this, cx| {
+                                    if let Some(record) = this.records.get_mut(i) {
+                                        record.year = ReportDate::year(option);
+                                    }
+                                    cx.notify();
+                                });
+                            },
+                        ),
+                    );
                 }
                 menu.max_h(px(320.)).scrollable(true)
             })

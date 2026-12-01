@@ -19,6 +19,7 @@ use super::{EvidenceReading, RuleSet};
 
 /// The population table of the rule file.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PopulationRules {
     pub ba1_source: String,
     /// BA1 needs a frequency strictly above this (0.05).

@@ -61,10 +61,17 @@ fn change_line(earlier: i32, today: i32) -> String {
 impl Workbench {
     pub(super) fn insights(&self, result: &Assessment, class: Class, cx: &mut Context<Self>) -> Div {
         let (up, down) = moves_headline(result);
-        let third = match self.earlier_totals().into_iter().max_by_key(|report| report.year) {
-            Some(latest) if self.editing == Editing::Today => insight(
-                format!("Since {} · {}", latest.name, latest.year),
-                change_line(latest.total, result.total_points),
+        let earlier = self.selected_latest().and_then(|i| {
+            let record = &self.records[i];
+            let score =
+                self.rules.assess_as(&to_applied(&record.evidence), classivar_core::Counting::AsRecorded).ok()?;
+            score.class()?;
+            Some((record, score.total_points))
+        });
+        let third = match earlier {
+            Some((latest, total)) if self.mode == Mode::ReportedVariant && self.editing == Editing::Today => insight(
+                format!("Since {} · {}", latest.label, latest.year),
+                change_line(total, result.total_points),
                 "Its recorded evidence, scored the way it was made.".to_string(),
                 cx,
             ),

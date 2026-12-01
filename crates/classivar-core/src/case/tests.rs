@@ -40,6 +40,67 @@ fn review_cannot_exclude_or_defer_counted_evidence() {
 }
 
 #[test]
+fn invalid_case_metadata_dates_ids_gene_and_unknown_fields_are_refused() {
+    let mut case = sample();
+    case.saved_on = "not-a-date".into();
+    assert!(case.check(rules()).is_err(), "saved_on must be a real calendar date");
+    case = sample();
+    case.gene = "Not A Gene!".into();
+    assert!(case.check(rules()).is_err(), "a saved gene must have the gene-symbol shape");
+    case = sample();
+    case.rule_set.id = "x".repeat(1000);
+    assert!(case.check(rules()).is_err(), "rule references are bounded");
+    case = sample();
+    case.format = CASE_FORMAT + 1;
+    assert!(case.check(rules()).is_err(), "check validates the case format too");
+    case = sample();
+    case.condition =
+        Some(Condition { name: "x".into(), mondo: Some(String::new()), inheritance: Inheritance::Unknown });
+    assert!(case.check(rules()).is_err(), "an empty MONDO id is not an id");
+
+    let mut json = serde_json::to_value(sample()).unwrap();
+    json["unknown"] = serde_json::json!(true);
+    assert!(CaseFile::from_json(&json.to_string(), rules()).is_err(), "unknown case fields are refused");
+}
+
+#[test]
+fn applied_guide_fields_are_bounded() {
+    let mut case = sample();
+    case.today.push(Applied {
+        code: "PVS1".into(),
+        strength: VeryStrong,
+        situation: Some("x".repeat(10_000)),
+        gene_level: Some("y".repeat(10_000)),
+        reason: None,
+    });
+    assert!(case.check(rules()).is_err(), "guide ids cannot be unbounded strings");
+}
+
+#[test]
+fn record_source_dates_and_accession_are_validated_and_bounded() {
+    let mut case = sample();
+    case.records[0].source = Some(RecordSource {
+        accession: "SCV1".into(),
+        review_status: "review status".into(),
+        last_evaluated: Some("not-a-date".into()),
+        stated_criteria: None,
+        imported_on: "not-a-date".into(),
+    });
+    assert!(case.check(rules()).is_err(), "invalid source dates are not silently retained");
+    case.records[0].source.as_mut().unwrap().last_evaluated = Some("2024-01-01".into());
+    case.records[0].source.as_mut().unwrap().imported_on = "2024-01-01".into();
+    case.records[0].source.as_mut().unwrap().accession = "x".repeat(MAX_SOURCE_CHARS + 1);
+    assert!(case.check(rules()).is_err(), "source accession is bounded");
+}
+
+#[test]
+fn record_count_is_checked_before_parsing_records() {
+    let mut json = serde_json::to_value(sample()).unwrap();
+    json["records"] = serde_json::json!(vec![serde_json::json!(null); MAX_RECORDS + 1]);
+    assert!(matches!(CaseFile::from_json(&json.to_string(), rules()), Err(CaseError::TooManyRecords(_))));
+}
+
+#[test]
 fn review_refuses_empty_or_overlong_names_and_answers() {
     for (key, value) in [
         ("".to_string(), "unknown".to_string()),
@@ -58,6 +119,7 @@ fn applied(code: &str, strength: crate::model::Strength) -> Applied {
 
 fn sample() -> CaseFile {
     CaseFile {
+        comparison_record: None,
         review: Default::default(),
         format: CASE_FORMAT,
         app_version: "0.1.0".into(),
@@ -70,7 +132,7 @@ fn sample() -> CaseFile {
         records: vec![
             SavedRecord {
                 label: "Lab A".into(),
-                year: 2019,
+                year: crate::ReportDate::year(2019),
                 class: Some(Class::Vus),
                 reported_tier: Some("VUS-low".into()),
                 condition: None,
@@ -79,7 +141,7 @@ fn sample() -> CaseFile {
             },
             SavedRecord {
                 label: "Lab B".into(),
-                year: 2022,
+                year: crate::ReportDate::year(2022),
                 class: None,
                 reported_tier: None,
                 condition: None,
@@ -130,6 +192,21 @@ fn full_sample() -> CaseFile {
         imported_on: "2026-11-21".into(),
     });
     case
+}
+
+#[test]
+fn legacy_imports_recover_the_evaluation_date_and_keep_an_unknown_date() {
+    let mut case = full_sample();
+    case.format = 1;
+    let open = |case: &CaseFile| CaseFile::from_json(&case.to_json(), rules()).unwrap();
+    assert_eq!(open(&case).records[0].year.to_string(), "2019-03-01");
+    case.records[0].source.as_mut().unwrap().last_evaluated = None;
+    case.records[0].year = crate::ReportDate::year(2026);
+    let migrated = open(&case);
+    assert_eq!(migrated.records[0].year.known_year(), None);
+    assert_eq!(open(&migrated), migrated);
+    case.records[0].year = crate::ReportDate::year(2018);
+    assert_eq!(open(&case).records[0].year.known_year(), Some(2018));
 }
 
 #[test]
@@ -276,8 +353,8 @@ fn the_file_is_readable_text_with_plain_names() {
 
 #[test]
 fn a_file_from_a_newer_layout_is_refused() {
-    let json = sample().to_json().replace("\"format\": 1", "\"format\": 2");
-    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(2))));
+    let json = sample().to_json().replace("\"format\": 2", "\"format\": 3");
+    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(3))));
 }
 
 #[test]
@@ -285,8 +362,8 @@ fn an_unknown_layout_is_reported_before_field_or_evidence_errors() {
     let mut case = sample();
     case.variant = "x".repeat(1000);
     case.records[0].criteria = vec![applied("PS1", crate::model::Strength::StandAlone)];
-    let json = case.to_json().replace("\"format\": 1", "\"format\": 2");
-    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(2))));
+    let json = case.to_json().replace("\"format\": 2", "\"format\": 3");
+    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(3))));
 }
 
 #[test]
@@ -315,7 +392,8 @@ fn a_case_at_the_field_limits_still_opens() {
 
 #[test]
 fn a_file_with_too_many_records_is_refused() {
-    let padding = SavedRecord { label: "Lab".into(), year: 2020, ..sample().records[1].clone() };
+    let padding =
+        SavedRecord { label: "Lab".into(), year: crate::ReportDate::year(2020), ..sample().records[1].clone() };
     let mut case = sample();
     case.records = vec![padding; MAX_RECORDS + 1];
     assert!(matches!(CaseFile::from_json(&case.to_json(), rules()), Err(CaseError::TooManyRecords(31))));
@@ -324,10 +402,17 @@ fn a_file_with_too_many_records_is_refused() {
 #[test]
 fn the_record_years_are_brought_into_the_typing_range() {
     let mut case = sample();
-    case.records[0].year = 1990;
-    case.records.push(SavedRecord { label: "Future".into(), year: 2200, ..sample().records[1].clone() });
+    case.records[0].year = crate::ReportDate::year(1990);
+    case.records.push(SavedRecord {
+        label: "Future".into(),
+        year: crate::ReportDate::year(2200),
+        ..sample().records[1].clone()
+    });
     let opened = CaseFile::from_json(&case.to_json(), rules()).unwrap();
-    assert_eq!((opened.records[0].year, opened.records[2].year), (2000, 2100));
+    assert_eq!(
+        (opened.records[0].year, opened.records[2].year),
+        (crate::ReportDate::year(2000), crate::ReportDate::year(2100))
+    );
 }
 
 #[test]

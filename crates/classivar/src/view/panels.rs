@@ -105,7 +105,12 @@ impl Workbench {
                 })
             })
             .collect();
-        let comparison = self.rules.reevaluate_in(&submissions, &to_applied(&self.today), self.gene_link);
+        let selected = self
+            .selected_latest()
+            .filter(|&i| self.records[i].class.is_some())
+            .map(|i| self.records[..i].iter().filter(|r| r.class.is_some()).count());
+        let comparison =
+            self.rules.reevaluate_selected(&submissions, &to_applied(&self.today), self.gene_link, selected);
         (incomplete, Some(comparison))
     }
 }

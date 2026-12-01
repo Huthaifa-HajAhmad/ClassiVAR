@@ -99,11 +99,65 @@ fn every_variant_check_state_draws_in_both_themes(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn all_case_state_counts_as_unsaved_and_clear_resets_it(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        assert!(!this.has_case_data(cx));
+        this.variant.condition = Some(hboc("MONDO:0003582"));
+        assert!(this.has_case_data(cx), "a condition is persisted work");
+        this.variant.condition = None;
+        this.variant.identity = Some(brca1());
+        assert!(this.has_case_data(cx), "a checked identity is persisted work");
+        this.variant.identity = None;
+        this.case_gene = "BRCA1".into();
+        assert!(this.has_case_data(cx), "the checked gene is persisted work");
+        this.guided = Some(0);
+        this.mode = Mode::ReportedVariant;
+        this.clear_case(window, cx);
+        assert!(!this.has_case_data(cx));
+        assert!(this.case_gene.is_empty());
+        assert!(this.mode == Mode::NewVariant);
+        assert!(this.guided.is_none());
+    });
+}
+
+#[gpui::test]
+fn a_failed_or_incomplete_recheck_clears_stale_variant_identity(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.boxes.variant.update(cx, |input, cx| input.set_value("NM_007294.4:c.5266dup", window, cx));
+        this.variant.identity = Some(brca1());
+        this.variant.checked_text = Some("an older variant".into());
+        this.variant.clinvar = Lookup::Done(fetched(Some(variation(Vec::new()))));
+        this.finish_registry_lookup(Ok(fetched(Found::NotFound)));
+        assert!(this.variant.identity.is_none(), "NotFound cannot leave an old identity");
+        assert!(this.clinvar_variation_id(cx).is_none(), "ClinVar cannot use a stale id");
+        assert!(matches!(this.variant.clinvar, Lookup::Idle), "an old ClinVar result is invalidated");
+        assert!(this.case_file(cx).identity.is_none(), "a stale identity cannot be saved");
+
+        this.variant.identity = Some(brca1());
+        this.variant.checked_text = Some("NM_007294.4:c.5266dup".into());
+        let other = VariantIdentity { allele_id: None, ..brca1() };
+        this.finish_registry_lookup(Ok(fetched(Found::Found(vec![brca1(), other]))));
+        assert!(this.variant.identity.is_none(), "multiple alleles wait for a new explicit choice");
+
+        this.variant.identity = Some(brca1());
+        this.variant.checked_text = Some("NM_007294.4:c.5266dup".into());
+        this.boxes.variant.update(cx, |input, cx| input.set_value("p.Gly", window, cx));
+        this.check_variant(cx);
+        assert!(this.variant.identity.is_none(), "invalid notation cannot keep the previous identity");
+        assert!(this.clinvar_variation_id(cx).is_none());
+    });
+}
+
+#[gpui::test]
 fn the_identity_and_the_condition_are_saved_and_reopened(cx: &mut TestAppContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
     workbench.update_in(cx, |this, window, cx| {
         this.today.insert("PM2".into(), Choice::new(Strength::Supporting));
+        this.boxes.variant.update(cx, |input, cx| input.set_value("NM_007294.4:c.5266dup", window, cx));
         this.variant.identity = Some(brca1());
+        this.variant.checked_text = Some("NM_007294.4:c.5266dup".into());
         this.variant.condition = Some(hboc("MONDO:0003582"));
         let case = this.case_file(cx);
         assert_eq!(case.identity, Some(brca1()));
@@ -251,6 +305,36 @@ fn the_real_case_never_compares_a_record_for_another_condition(cx: &mut TestAppC
         let comparison = comparison.expect("reported mode compares");
         assert_eq!(comparison.latest_index, None);
         assert_eq!(comparison.verdict, Some(Verdict::DifferentCondition));
+        let before = this.case_file(cx).today;
+        this.start_from_latest();
+        assert_eq!(this.case_file(cx).today, before);
+        this.gene_link = GeneDecision::Established;
+        this.sources_for = Editing::Today;
+        this.set_scope_condition(hboc("MONDO:0011450"), window, cx);
+        assert_eq!(this.gene_link, GeneDecision::NotDecided);
+    });
+}
+
+#[gpui::test]
+fn copy_and_verdict_follow_the_selected_report_after_reopening(cx: &mut TestAppContext) {
+    use classivar_core::ReportDate;
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.set_mode(Mode::ReportedVariant);
+        this.variant.condition = None;
+        this.records[0].year = ReportDate::from_evaluation(Some("2026-12-01"));
+        this.records[1].year = ReportDate::from_evaluation(Some("2026-01-01"));
+        assert_eq!(this.selected_latest(), Some(0));
+        this.records[1].year = ReportDate::from_evaluation(None);
+        assert_eq!(this.selected_latest(), None);
+        assert_eq!(this.compare_with_records().1.unwrap().verdict, None);
+        this.latest_choice = Some(1);
+        let case = this.case_file(cx);
+        this.apply_case(case, window, cx);
+        assert_eq!(this.compare_with_records().1.unwrap().latest_index, Some(1));
+        this.start_from_latest();
+        assert_eq!(this.today, this.records[1].evidence);
     });
 }
 

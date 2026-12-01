@@ -65,9 +65,44 @@ impl Workbench {
                 describe_panelapp,
                 panel_rows("australia", &g.australia, self.scope_condition()),
                 cx,
-            ));
+            ))
+            .child(self.specifications(cx));
         let body = div().id("gene-drawer-body").flex_1().min_h_0().overflow_y_scroll().px_5().py_4().child(columns);
         Some(div().flex_1().min_h_0().flex().flex_col().child(self.drawer_head(cx)).child(body).into_any_element())
+    }
+
+    fn specifications(&self, cx: &mut Context<Self>) -> Div {
+        let muted = cx.theme().muted_foreground;
+        let section = div().flex().flex_col().gap_2().child(crate::look::eyebrow("Gene-specific specifications", cx));
+        match &self.gene.cspec {
+            Lookup::Idle => section,
+            Lookup::Loading => section.child(caption(muted).child("Checking ClinGen CSpec...")),
+            Lookup::Failed(e) => {
+                section.child(notice(format!("Could not check ClinGen CSpec: {e}"), warning_fill(), warning_ink()))
+            }
+            Lookup::Done(data) => section
+                .child(caption(muted).child(format!(
+                    "{} released | ClinGen CSpec | {}",
+                    data.value.len(),
+                    data.fetched_on
+                )))
+                .children(data.value.iter().map(|spec| {
+                    let url = classivar_sources::cspec::specification_url(spec);
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(spec.title.clone())
+                        .child(caption(muted).child(spec.diseases.join(", ")))
+                        .child(
+                            Button::new(SharedString::from(format!("open-spec-{}", spec.id)))
+                                .small()
+                                .outline()
+                                .label(format!("Open {} v{}", spec.id, spec.version))
+                                .on_click(move |_, _, cx| cx.open_url(&url)),
+                        )
+                })),
+        }
     }
 
     fn drawer_head(&self, cx: &mut Context<Self>) -> Div {

@@ -73,6 +73,7 @@ impl Inheritance {
 
 /// A condition: its name, its MONDO id when known, and its inheritance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Condition {
     pub name: String,
     /// For example `MONDO:0011450`. Two conditions with different ids differ.
@@ -93,17 +94,29 @@ pub enum ConditionMatch {
     Unknown,
 }
 
+/// Is `text` a MONDO identifier (`MONDO:` followed by seven digits)?
+pub fn is_mondo_id(text: &str) -> bool {
+    let text = text.trim();
+    text.len() == 13
+        && text.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("MONDO:"))
+        && text[6..].chars().all(|c| c.is_ascii_digit())
+}
+
+fn valid_mondo(c: &Condition) -> Option<&str> {
+    match c.mondo.as_deref().map(str::trim) {
+        Some(id) if is_mondo_id(id) => Some(id),
+        _ => None,
+    }
+}
+
 impl Condition {
-    /// Compare the case's condition with a record's. Only MONDO ids can prove a
+    /// Compare the case's condition with a record's. Only valid MONDO ids can prove a
     /// difference; equal names (ignoring case and spaces) prove sameness.
     pub fn compare(case: Option<&Condition>, record: Option<&Condition>) -> ConditionMatch {
         let (Some(case), Some(record)) = (case, record) else { return ConditionMatch::Unknown };
-        if let (Some(a), Some(b)) = (&case.mondo, &record.mondo) {
-            return if a.trim().eq_ignore_ascii_case(b.trim()) {
-                ConditionMatch::Same
-            } else {
-                ConditionMatch::Different
-            };
+        let mondo = valid_mondo;
+        if let (Some(a), Some(b)) = (mondo(case), mondo(record)) {
+            return if a.eq_ignore_ascii_case(b) { ConditionMatch::Same } else { ConditionMatch::Different };
         }
         let plain = |name: &str| name.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
         if plain(&case.name) == plain(&record.name) { ConditionMatch::Same } else { ConditionMatch::Unknown }

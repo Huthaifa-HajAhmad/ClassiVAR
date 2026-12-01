@@ -6,6 +6,7 @@ use crate::model::{Category, Direction, Strength};
 
 /// One situation that sets a criterion's strength.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StrengthGuide {
     /// Stable id saved with the case. Keep it unchanged when the wording changes.
     pub id: String,
@@ -19,6 +20,7 @@ pub struct StrengthGuide {
 /// One answer to the gene-level question that comes before a guide (PVS1:
 /// Abou Tayoun 2018, Table 1). It lowers the strength the guide gives.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct GeneLevel {
     /// Stable id saved with the case. Keep it unchanged when the wording changes.
     pub id: String,
@@ -30,6 +32,7 @@ pub struct GeneLevel {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Criterion {
     pub code: String,
     pub direction: Direction,
@@ -70,22 +73,23 @@ pub struct Criterion {
 impl Criterion {
     /// The strengths a curator may choose for this criterion, weakest first.
     /// "Stand-alone" is only offered to a criterion whose default is stand-alone (BA1).
+    /// `max_strength` also applies when `levels` lists exact choices.
     pub fn allowed_strengths(&self) -> Vec<Strength> {
-        if !self.levels.is_empty() {
-            return self.levels.clone();
-        }
-        let mut list = self.recorded_strengths();
-        if let Some(limit) = self.max_strength
-            && let Some(at) = list.iter().position(|s| *s == limit)
-        {
-            list.truncate(at + 1);
+        let recorded = self.recorded_strengths();
+        let mut list = if self.levels.is_empty() { recorded.clone() } else { self.levels.clone() };
+        if let Some(limit) = self.max_strength {
+            let at = recorded.iter().position(|s| *s == limit);
+            if let Some(at) = at {
+                list.retain(|s| recorded.iter().position(|r| r == s).is_some_and(|p| p <= at));
+            }
         }
         list
     }
 
-    /// Every strength an earlier record could have used: the same as
-    /// `allowed_strengths`, but without today's `max_strength` limit. Old records
-    /// were made before the limit existed, and they must still be readable.
+    /// The full recorded strength ladder for reading an earlier record, without
+    /// today's `max_strength` or `levels` restrictions. `allowed_strengths`
+    /// applies those current choices for a new assessment; `Counting::AsRecorded`
+    /// can read an older value, and copying it forward never strengthens it.
     ///
     /// BA1 is the exception: stand-alone is its only level. A record cannot
     /// legitimately hold BA1 at a weaker strength, so offering one would let a

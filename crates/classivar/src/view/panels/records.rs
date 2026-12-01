@@ -61,18 +61,37 @@ impl Workbench {
         let hint = if self.records.is_empty() {
             "Add what earlier labs reported and used, then apply your own evidence to compare."
         } else {
-            "Editing your own evidence. The verdict compares it with the latest record."
+            "Copying replaces today's criteria with the selected report's evidence."
         };
         div()
             .flex()
             .items_center()
             .flex_wrap()
             .gap_2()
-            .when(!self.records.is_empty(), |d| {
+            .when(self.latest_candidates().len() > 1, |d| {
+                d.child(
+                    caption(cx.theme().muted_foreground)
+                        .child("Dates overlap or are unknown. Choose the report to compare and copy."),
+                )
+                .children(self.latest_candidates().into_iter().map(|i| {
+                    let r = &self.records[i];
+                    crate::look::segment(
+                        format!("latest-choice-{i}"),
+                        format!("{} / {}", r.label, r.year),
+                        self.latest_choice == Some(i),
+                        cx,
+                    )
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.latest_choice = Some(i);
+                        cx.notify();
+                    }))
+                }))
+            })
+            .when_some(self.selected_latest().filter(|&i| !self.records[i].evidence.is_empty()), |d, i| {
                 d.child(
                     Button::new("copy-latest")
                         .icon(Icon::new(IconName::Copy))
-                        .label("Start from the latest record's evidence")
+                        .label(format!("Copy evidence from {}", self.records[i].label))
                         .small()
                         .outline()
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -106,7 +125,7 @@ impl Workbench {
             .when(record.class == Some(Class::Vus), |d| d.child(form_row("Tier it named", self.tier_menu(i, cx), cx)))
             .child(self.record_condition_rows(i, cx))
             .child(form_row(
-                "Year",
+                "Report date",
                 div().flex().items_center().justify_between().w_full().child(self.record_year_buttons(i, cx)).child(
                     Button::new(SharedString::from(format!("record-remove-{i}")))
                         .icon(Icon::new(IconName::Delete))
@@ -155,13 +174,16 @@ impl Workbench {
 
     /// The year: one step at a time on either side of the year menu, within the range the case file accepts.
     fn record_year_buttons(&self, i: usize, cx: &mut Context<Self>) -> Div {
+        if self.records[i].source.is_some() {
+            return div().child(self.records[i].year.to_string());
+        }
         let step = |id: String, glyph: &'static str, label: &'static str, change: i32, cx: &mut Context<Self>| {
             Button::new(SharedString::from(id)).label(glyph).accessibility_label(label).small().ghost().on_click(
                 cx.listener(move |this, _, _, cx| {
                     let year = &mut this.records[i].year;
-                    let next = (i32::from(*year) + change)
+                    let next = (i32::from(year.known_year().unwrap_or(classivar_core::MIN_YEAR)) + change)
                         .clamp(i32::from(classivar_core::MIN_YEAR), i32::from(classivar_core::MAX_YEAR));
-                    *year = next as u16;
+                    *year = ReportDate::year(next as u16);
                     cx.notify();
                 }),
             )

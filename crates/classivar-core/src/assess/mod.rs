@@ -21,6 +21,7 @@ use pairs::double_counting_warnings;
 
 /// One criterion the curator applied, at the strength they chose.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Applied {
     pub code: String,
     pub strength: Strength,
