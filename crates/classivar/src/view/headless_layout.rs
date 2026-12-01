@@ -16,6 +16,22 @@ fn selector(name: String) -> &'static str {
     Box::leak(name.into_boxed_str())
 }
 
+#[gpui::test]
+fn an_applied_criterion_keeps_room_for_its_title_at_narrow_width(cx: &mut TestAppContext) {
+    for theme in [ThemeMode::Light, ThemeMode::Dark] {
+        let (workbench, cx) = open(cx, theme);
+        cx.simulate_resize(size(px(960.), px(600.)));
+        workbench.update_in(cx, |this, window, cx| {
+            this.load_real_case(window, cx);
+            this.set_mode(Mode::ReportedVariant);
+            this.category = Some(Category::Population);
+        });
+        draw(cx);
+        let label = cx.debug_bounds("criterion-label-PM2").unwrap();
+        assert!(label.size.width >= px(120.), "applied PM2 label width: {:?}", label.size.width);
+    }
+}
+
 /// The id of a criteria tab, as the sheet draws it.
 fn tab(category: Category) -> &'static str {
     selector(format!("criteria-tab-{}", category.label().to_lowercase().replace(' ', "-")))

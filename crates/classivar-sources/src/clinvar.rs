@@ -86,6 +86,14 @@ fn missing(what: &str) -> SourceError {
     SourceError::Unexpected(format!("a ClinVar record has no {what}"))
 }
 
+/// Keep only a real full evaluation date; invalid source values become unknown, never "newer".
+fn last_evaluated(text: &str) -> Option<String> {
+    let text = text.trim();
+    (classivar_core::is_calendar_date(text)
+        && classivar_core::ReportDate::from_evaluation(Some(text)).known_year().is_some())
+    .then(|| text.to_string())
+}
+
 /// One germline submission. `Ok(None)` for a somatic one (no germline class).
 fn submission(assertion: Node, mappings: &[Node]) -> Result<Option<ClinVarSubmission>, SourceError> {
     let scv = child(assertion, "ClinVarAccession").ok_or_else(|| missing("SCV accession"))?;
@@ -96,7 +104,7 @@ fn submission(assertion: Node, mappings: &[Node]) -> Result<Option<ClinVarSubmis
     Ok(Some(ClinVarSubmission {
         accession: scv.attribute("Accession").ok_or_else(|| missing("SCV accession"))?.to_string(),
         submitter: scv.attribute("SubmitterName").unwrap_or("Unnamed submitter").to_string(),
-        last_evaluated: classification.attribute("DateLastEvaluated").map(str::to_string),
+        last_evaluated: classification.attribute("DateLastEvaluated").and_then(last_evaluated),
         classification: germline.to_string(),
         class: class_of(germline),
         review_status: text_of(classification, "ReviewStatus").unwrap_or("").to_string(),
@@ -134,7 +142,11 @@ fn condition(assertion: Node, mappings: &[Node]) -> Option<Condition> {
     };
     Some(Condition {
         name: names.join("; "),
-        mondo: mondo.and_then(|x| x.attribute("ID")).map(str::to_string),
+        mondo: mondo
+            .and_then(|x| x.attribute("ID"))
+            .map(str::trim)
+            .filter(|id| classivar_core::is_mondo_id(id))
+            .map(str::to_string),
         inheritance: Inheritance::Unknown,
     })
 }

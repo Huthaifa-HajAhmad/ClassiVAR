@@ -13,7 +13,7 @@ mod tables;
 /// The built-in file with one piece of text replaced.
 fn edited(old: &str, new: &str) -> Result<RuleSet, RuleError> {
     assert!(BUILTIN.contains(old), "the test text '{old}' is not in the rule file");
-    RuleSet::parse(&BUILTIN.replacen(old, new, 1))
+    RuleSet::parse_unsigned(&BUILTIN.replacen(old, new, 1))
 }
 
 /// The built-in file with every line that starts with `prefix` removed.

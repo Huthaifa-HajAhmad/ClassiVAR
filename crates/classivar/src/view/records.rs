@@ -45,7 +45,7 @@ impl Workbench {
         self.next_record += 1;
         self.records.push(Record {
             label,
-            year: classivar_sources::current_year(),
+            year: ReportDate::year(classivar_sources::current_year()),
             class: None,
             tier: None,
             evidence: Evidence::new(),
@@ -60,6 +60,11 @@ impl Workbench {
             return;
         }
         self.category = None;
+        self.latest_choice = self.latest_choice.and_then(|chosen| match chosen.cmp(&index) {
+            std::cmp::Ordering::Equal => None,
+            std::cmp::Ordering::Greater => Some(chosen - 1),
+            std::cmp::Ordering::Less => Some(chosen),
+        });
         self.baseline = None;
         self.records.remove(index);
         // Stay next to the record that took its place, rather than jumping away.

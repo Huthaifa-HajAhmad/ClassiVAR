@@ -73,7 +73,7 @@ impl Workbench {
             .iter()
             .map(|(label, year, class, of, list)| Record {
                 label: label.to_string(),
-                year: *year,
+                year: classivar_core::ReportDate::year(*year),
                 class: Some(*class),
                 tier: None,
                 evidence: evidence_of(list),

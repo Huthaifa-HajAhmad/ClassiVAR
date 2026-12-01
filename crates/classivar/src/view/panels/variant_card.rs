@@ -63,7 +63,8 @@ impl Workbench {
     fn variant_answer(&self, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().muted_foreground;
         let typed = self.variant_name(cx);
-        let changed = self.variant.checked_text.is_some() && self.variant.checked_text != typed;
+        let checked = self.variant.checked_text.as_deref().map(str::trim);
+        let changed = checked.is_some() && checked != typed.as_deref();
         let mut column = div().flex().flex_col().gap_1();
         match &self.variant.lookup {
             Lookup::Loading => {
@@ -156,7 +157,7 @@ impl Workbench {
     /// The ClinVar import button and its state, for the reported-variant path.
     /// `short`: the rail's narrow form, with the ClinVar id in the tooltip.
     pub(super) fn clinvar_import_row(&self, short: bool, cx: &mut Context<Self>) -> Option<Div> {
-        let id = self.clinvar_variation_id()?;
+        let id = self.clinvar_variation_id(cx)?;
         let muted = cx.theme().muted_foreground;
         let state = match &self.variant.clinvar {
             Lookup::Loading => Some(caption(muted).child("Reading ClinVar…")),

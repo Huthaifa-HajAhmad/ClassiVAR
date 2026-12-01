@@ -21,7 +21,7 @@ fn applied(list: &[(&str, Strength)]) -> Vec<Applied> {
 fn record(label: &str, year: u16, class: Class, list: &[(&str, Strength)]) -> Submission {
     Submission {
         label: label.into(),
-        year,
+        year: crate::ReportDate::year(year),
         reported_class: class,
         reported_tier: None,
         rule_set: None,

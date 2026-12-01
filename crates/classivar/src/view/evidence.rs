@@ -32,6 +32,8 @@ pub(super) enum Change {
     /// The criterion asks a gene-level question first (PVS1) and the evidence
     /// has no answer to it, so the curator must answer. It is never assumed.
     NeedsGeneLevel(String),
+    /// The recorded strength has no allowed strength no stronger than it.
+    UnsupportedStrength { code: String, strength: Strength },
 }
 
 /// Bring evidence onto today's rules: lower a strength above today's limit, leave
@@ -47,12 +49,25 @@ pub(super) fn carry_forward(rules: &RuleSet, list: &[Applied]) -> (Vec<(String, 
             continue;
         };
         let allowed = criterion.allowed_strengths();
+        let applied_points = rules.magnitude(applied.strength);
+        // A gap or a lowered ceiling may remove the exact strength. Never move
+        // recorded evidence UP: choose the strongest allowed strength that is
+        // no stronger than what was recorded. `Change::Lowered` is only reported
+        // when that choice is actually weaker than the recorded value.
         let strength = if allowed.contains(&applied.strength) {
             applied.strength
         } else {
-            let highest = *allowed.last().unwrap_or(&criterion.strength);
-            changes.push(Change::Lowered { code: applied.code.clone(), to: highest });
-            highest
+            let no_stronger = allowed
+                .iter()
+                .copied()
+                .filter(|s| rules.magnitude(*s) <= applied_points)
+                .max_by_key(|s| rules.magnitude(*s));
+            let Some(strength) = no_stronger else {
+                changes.push(Change::UnsupportedStrength { code: applied.code.clone(), strength: applied.strength });
+                continue;
+            };
+            changes.push(Change::Lowered { code: applied.code.clone(), to: strength });
+            strength
         };
         let level = applied.gene_level.as_deref().filter(|id| criterion.gene_level_option(id).is_some());
         if !criterion.gene_level.is_empty() && level.is_none() {
@@ -103,6 +118,9 @@ pub(super) fn open_notes(changes: &[Change]) -> Vec<String> {
             Change::NeedsGeneLevel(code) => {
                 Some(format!("{code} needs its gene-level question answered (new in rules 0.14)."))
             }
+            Change::UnsupportedStrength { code, strength } => {
+                Some(format!("{code} at {} has no allowed strength no stronger than it.", strength.label()))
+            }
             Change::GuideRebuilt(_) => None,
         })
         .collect()
@@ -124,6 +142,9 @@ pub(super) fn copy_note(changes: &[Change]) -> Option<String> {
             Change::Dropped(code) => Some(format!("{code} (criterion no longer exists)")),
             Change::NeedsGuide(code) => Some(format!("{code} needs the guide answered again")),
             Change::NeedsGeneLevel(code) => Some(format!("{code} needs its gene-level question answered")),
+            Change::UnsupportedStrength { code, strength } => {
+                Some(format!("{code} at {} (no stronger allowed strength)", strength.label()))
+            }
             _ => None,
         })
         .collect();
@@ -151,9 +172,25 @@ pub(super) fn copy_note(changes: &[Change]) -> Option<String> {
 }
 
 impl Workbench {
-    /// Copy the latest record's evidence into today's evidence, to adjust from there.
+    pub(super) fn latest_candidates(&self) -> Vec<usize> {
+        classivar_core::latest_candidates(
+            self.records
+                .iter()
+                .map(|r| (r.year, Condition::compare(self.variant.condition.as_ref(), r.condition.as_ref()))),
+        )
+    }
+
+    pub(super) fn selected_latest(&self) -> Option<usize> {
+        let candidates = self.latest_candidates();
+        match candidates.as_slice() {
+            [i] => Some(*i),
+            several => self.latest_choice.filter(|i| several.contains(i)),
+        }
+    }
+
+    /// Copy the selected report's evidence into today's evidence, to adjust from there.
     pub(super) fn start_from_latest(&mut self) {
-        let latest = self.records.iter().enumerate().max_by_key(|(i, r)| (r.year, *i)).map(|(_, r)| &r.evidence);
+        let latest = self.selected_latest().map(|i| &self.records[i].evidence);
         let Some(evidence) = latest else { return };
         let (today, changes) = carry_forward(self.rules, &to_applied(evidence));
         self.preview = false;
@@ -273,6 +310,15 @@ mod tests {
         );
         assert!(note.contains("Check the strength of PVS1"), "{note}");
         assert_eq!(copy_note(&[]), None);
+    }
+
+    #[test]
+    fn a_gapped_recorded_strength_is_never_upgraded_when_carried_forward() {
+        // BP7 is recorded as Supporting or Strong, but an older/as-recorded
+        // entry must not be moved to the stronger allowed choice.
+        let (today, changes) = carry_forward(rules(), &[Applied::new("BP7", Strength::Moderate)]);
+        assert_eq!(today[0].1.strength, Strength::Supporting);
+        assert!(matches!(&changes[0], Change::Lowered { code, to } if code == "BP7" && *to == Strength::Supporting));
     }
 
     #[test]

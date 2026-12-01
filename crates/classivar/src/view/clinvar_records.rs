@@ -4,9 +4,7 @@
 
 use std::collections::HashSet;
 
-use classivar_core::{
-    Condition, GeneDecision, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_SOURCE_CHARS, MAX_YEAR, MIN_YEAR, RecordSource,
-};
+use classivar_core::{Condition, GeneDecision, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_SOURCE_CHARS, RecordSource};
 use classivar_sources::clinvar::{ClinVarSubmission, ClinVarVariation};
 
 use super::{Evidence, Record};
@@ -31,16 +29,26 @@ pub(super) fn import_plan(
     existing: &HashSet<String>,
     room: usize,
     today: &str,
-    this_year: u16,
 ) -> ImportPlan {
     let classified: Vec<&ClinVarSubmission> = variation.submissions.iter().filter(|s| s.class.is_some()).collect();
     let mut fresh: Vec<&ClinVarSubmission> =
         classified.iter().copied().filter(|s| !existing.contains(&s.accession)).collect();
-    // Newest evaluation first, so a cut keeps the most recent; undated ones last.
-    fresh.sort_by(|a, b| b.last_evaluated.cmp(&a.last_evaluated));
+    // Newest evaluation first, so a cut keeps the most recent; unknown dates last.
+    // Parse and normalize first: malformed source strings are not chronology.
+    fresh.sort_by(|a, b| {
+        let (a_date, b_date) = (
+            classivar_core::ReportDate::from_evaluation(a.last_evaluated.as_deref()),
+            classivar_core::ReportDate::from_evaluation(b.last_evaluated.as_deref()),
+        );
+        match (a_date.known_year().is_some(), b_date.known_year().is_some()) {
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            _ => b_date.cmp(&a_date),
+        }
+    });
     let no_room = fresh.len().saturating_sub(room);
     fresh.truncate(room);
-    let mut records: Vec<Record> = fresh.iter().map(|s| record_of(s, today, this_year)).collect();
+    let mut records: Vec<Record> = fresh.iter().map(|s| record_of(s, today)).collect();
     records.sort_by_key(|r| r.year);
     ImportPlan {
         records,
@@ -50,14 +58,8 @@ pub(super) fn import_plan(
     }
 }
 
-fn record_of(submission: &ClinVarSubmission, today: &str, this_year: u16) -> Record {
-    let year = submission
-        .last_evaluated
-        .as_deref()
-        .and_then(|date| date.get(..4))
-        .and_then(|year| year.parse::<u16>().ok())
-        .unwrap_or(this_year)
-        .clamp(MIN_YEAR, MAX_YEAR);
+fn record_of(submission: &ClinVarSubmission, today: &str) -> Record {
+    let year = classivar_core::ReportDate::from_evaluation(submission.last_evaluated.as_deref());
     Record {
         // A name longer than a saved case accepts is cut and ends in "…", so it reads as cut.
         label: if submission.submitter.chars().count() > MAX_LAB_CHARS {
@@ -74,7 +76,7 @@ fn record_of(submission: &ClinVarSubmission, today: &str, this_year: u16) -> Rec
             .clone()
             .map(|c| Condition { name: c.name.chars().take(MAX_CONDITION_CHARS).collect(), ..c }),
         source: Some(RecordSource {
-            accession: submission.accession.clone(),
+            accession: submission.accession.chars().take(MAX_SOURCE_CHARS).collect(),
             review_status: submission.review_status.clone(),
             last_evaluated: submission.last_evaluated.clone(),
             stated_criteria: submission.stated_criteria.as_deref().map(whole_codes_within_limit),
@@ -162,8 +164,8 @@ mod tests {
             submission("SCV1", Some(Class::LikelyPathogenic), Some("2015-02-11")),
             submission("SCV3", None, None),
         ]);
-        let plan = import_plan(&v, &HashSet::new(), 30, "2026-11-21", 2026);
-        let years: Vec<u16> = plan.records.iter().map(|r| r.year).collect();
+        let plan = import_plan(&v, &HashSet::new(), 30, "2026-11-21");
+        let years: Vec<u16> = plan.records.iter().filter_map(|r| r.year.known_year()).collect();
         assert_eq!(years, [2015, 2022]);
         assert_eq!(plan.unclassified, 1);
         let first = &plan.records[0];
@@ -182,22 +184,22 @@ mod tests {
             submission("SCV3", Some(Class::Vus), Some("2024-01-01")),
         ]);
         let existing: HashSet<String> = ["SCV3".to_string()].into();
-        let plan = import_plan(&v, &existing, 1, "2026-11-21", 2026);
+        let plan = import_plan(&v, &existing, 1, "2026-11-21");
         assert_eq!(plan.already_there, 1);
         assert_eq!(plan.no_room, 1);
         assert_eq!(plan.records.len(), 1);
-        assert_eq!(plan.records[0].year, 2020, "the newest one that fits");
+        assert_eq!(plan.records[0].year.known_year(), Some(2020), "the newest one that fits");
         let summary = import_summary(&plan, "VCV000017677");
         assert!(summary.contains("1 were already") && summary.contains("did not fit"), "{summary}");
         assert!(summary.contains("enter them for each record"), "{summary}");
     }
 
     #[test]
-    fn an_undated_submission_gets_this_year_and_a_long_lab_name_is_cut() {
+    fn an_undated_submission_keeps_an_unknown_date_and_a_long_lab_name_is_cut() {
         let mut long = submission("SCV9", Some(Class::Benign), None);
         long.submitter = "L".repeat(200);
-        let plan = import_plan(&variation(vec![long]), &HashSet::new(), 30, "2026-11-21", 2026);
-        assert_eq!(plan.records[0].year, 2026);
+        let plan = import_plan(&variation(vec![long]), &HashSet::new(), 30, "2026-11-21");
+        assert_eq!(plan.records[0].year.known_year(), None);
         assert_eq!(plan.records[0].label.chars().count(), MAX_LAB_CHARS);
         assert!(plan.records[0].label.ends_with('…'), "a cut name says it was cut");
     }
@@ -207,15 +209,26 @@ mod tests {
         let mut long = submission("SCV9", Some(Class::Pathogenic), Some("2020-01-01"));
         long.stated_criteria = Some(vec!["PS4_moderate"; 40].join(", "));
         long.condition.as_mut().unwrap().name = "C".repeat(MAX_CONDITION_CHARS + 50);
-        let plan = import_plan(&variation(vec![long]), &HashSet::new(), 30, "2026-11-21", 2026);
+        let plan = import_plan(&variation(vec![long]), &HashSet::new(), 30, "2026-11-21");
         let record = &plan.records[0];
         let stated = record.source.as_ref().unwrap().stated_criteria.as_deref().unwrap();
         assert!(stated.chars().count() <= MAX_SOURCE_CHARS, "{stated}");
         assert!(stated.ends_with("PS4_moderate, …"), "a cut list says it was cut, at a whole code: {stated}");
         assert_eq!(record.condition.as_ref().unwrap().name.chars().count(), MAX_CONDITION_CHARS);
         let short = submission("SCV1", Some(Class::Vus), None);
-        let kept = import_plan(&variation(vec![short]), &HashSet::new(), 30, "2026-11-21", 2026);
+        let kept = import_plan(&variation(vec![short]), &HashSet::new(), 30, "2026-11-21");
         assert_eq!(kept.records[0].source.as_ref().unwrap().stated_criteria.as_deref(), Some("PS4, PVS1"));
+    }
+
+    #[test]
+    fn a_malformed_evaluation_date_does_not_take_the_only_room() {
+        let v = variation(vec![
+            submission("SCV1", Some(Class::Vus), Some("2024-01-01")),
+            submission("SCV2", Some(Class::Vus), Some("9999-99-99")),
+        ]);
+        let plan = import_plan(&v, &HashSet::new(), 1, "2026-11-21");
+        assert_eq!(plan.records[0].year.known_year(), Some(2024), "an invalid date cannot outrank a valid one");
+        assert_eq!(plan.records[0].source.as_ref().unwrap().accession, "SCV1");
     }
 
     #[test]

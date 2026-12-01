@@ -3,13 +3,15 @@
 //!
 //! The file is JSON. It holds the variant name, the gene, the gene decision, the
 //! evidence for today and for each earlier record, and which rules and which
-//! program version were used. Later additions to layout 1, all optional so older
-//! files still open: the checked variant identity, the case's condition, and
+//! program version were used. Layout 1 files can still open; saved layout is
+//! `CASE_FORMAT`. Optional fields added later remain optional so older files
+//! still open: the checked variant identity, the case's condition, and
 //! each record's condition and source. It holds no results: the class is worked out again
 //! when the case is opened, so an old file can never show a stale class.
 //!
-//! Do not put patient names or identifiers in the variant name. The file is a
-//! plain text file on the curator's computer.
+//! Do not put patient names or identifiers in the variant name, conditions, or
+//! free-text reasons. Local storage is not a promise that a file is non-sensitive;
+//! the file is a plain text file on the curator's computer.
 
 use serde::{Deserialize, Serialize};
 
@@ -26,11 +28,19 @@ use crate::variant::{MAX_CODING_NAMES, VariantIdentity};
 
 /// The version of the file layout. Raise it when a change would make an old
 /// reader misunderstand a new file.
-pub const CASE_FORMAT: u32 = 1;
+pub const CASE_FORMAT: u32 = 2;
 
 /// The most earlier records one case can hold. The history table gets unreadable
 /// long before this; the cap also keeps a damaged file from filling the screen.
 pub const MAX_RECORDS: usize = 30;
+/// Largest case file accepted by `CaseFile::from_json`, before JSON parsing.
+pub const MAX_CASE_INPUT_BYTES: usize = 4 * 1024 * 1024;
+/// Longest rule id/version or criterion/guide id in a saved case.
+pub const MAX_RULE_REF_CHARS: usize = 120;
+/// Longest criterion code in saved evidence.
+pub const MAX_APPLIED_CODE_CHARS: usize = 80;
+/// Longest stable guide/gene-level id in saved evidence.
+pub const MAX_GUIDE_ID_CHARS: usize = 80;
 
 // The longest each field can be, in characters. The app types against the same caps
 // (the public ones), so a file with longer fields cannot come from this app; it is
@@ -66,6 +76,7 @@ pub enum GeneDecision {
 
 /// Where an earlier record came from, when it was imported from ClinVar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecordSource {
     /// The ClinVar submission, for example `SCV000145419`.
     pub accession: String,
@@ -82,9 +93,10 @@ pub struct RecordSource {
 
 /// What an earlier record (for example a lab in ClinVar) said and used.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SavedRecord {
     pub label: String,
-    pub year: u16,
+    pub year: crate::ReportDate,
     /// None until the curator says what the record reported.
     pub class: Option<Class>,
     /// The VUS sub-tier the record named (for example "VUS-low"), if any. Older
@@ -101,6 +113,7 @@ pub struct SavedRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CaseFile {
     pub format: u32,
     /// The version of ClassiVAR that wrote the file.
@@ -114,6 +127,9 @@ pub struct CaseFile {
     pub gene_decision: GeneDecision,
     pub today: Vec<Applied>,
     pub records: Vec<SavedRecord>,
+    /// Report chosen when several evaluation dates could be the latest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison_record: Option<usize>,
     /// The variant as the ClinGen Allele Registry identified it, if it was checked.
     #[serde(default)]
     pub identity: Option<VariantIdentity>,
@@ -141,6 +157,8 @@ pub enum CaseError {
     TooManyCodingNames(usize),
     #[error("this file holds {0} earlier records and this program opens at most {MAX_RECORDS}")]
     TooManyRecords(usize),
+    #[error("this case file is larger than {MAX_CASE_INPUT_BYTES} bytes and cannot be read safely")]
+    TooLarge,
     #[error("{place} cannot be scored with the current rules: {error}")]
     BadEvidence { place: String, error: AssessError },
 }
@@ -153,18 +171,35 @@ impl CaseFile {
     /// Read a case and check it once, here, so the rest of the program can trust
     /// it (see `check`).
     pub fn from_json(text: &str, rules: &RuleSet) -> Result<CaseFile, CaseError> {
+        // Bound input before allocating/parsing; reject unknown fields at every level.
+        if text.len() > MAX_CASE_INPUT_BYTES {
+            return Err(CaseError::TooLarge);
+        }
+        let value: serde_json::Value = serde_json::from_str(text)?;
         // The layout version is read first: a future file whose field names
         // have changed must be refused as "newer program", not as broken JSON.
-        let header: CaseHeader = serde_json::from_str(text)?;
-        if header.format != CASE_FORMAT {
+        let header: CaseHeader = serde_json::from_value(value.clone())?;
+        if !matches!(header.format, 1 | CASE_FORMAT) {
             return Err(CaseError::UnknownFormat(header.format));
         }
-        let mut case: CaseFile = serde_json::from_str(text)?;
+        if value.get("records").and_then(serde_json::Value::as_array).is_some_and(|r| r.len() > MAX_RECORDS) {
+            return Err(CaseError::TooManyRecords(value["records"].as_array().map_or(0, Vec::len)));
+        }
+        let mut case: CaseFile = serde_json::from_value(value)?;
         case.check(rules)?;
-        // Typing clamps the year into this range; so does opening, so the year
-        // buttons on an opened record cannot push past their own range.
-        for record in &mut case.records {
-            record.year = record.year.clamp(MIN_YEAR, MAX_YEAR);
+        if header.format == 1 {
+            case.format = CASE_FORMAT;
+            for record in &mut case.records {
+                if let Some(source) = &record.source {
+                    let evaluated = crate::ReportDate::from_evaluation(source.last_evaluated.as_deref());
+                    let original_year = evaluated
+                        .known_year()
+                        .or_else(|| crate::ReportDate::from_evaluation(Some(&source.imported_on)).known_year());
+                    if record.year.known_year() == original_year {
+                        record.year = evaluated;
+                    }
+                }
+            }
         }
         Ok(case)
     }
@@ -174,17 +209,35 @@ impl CaseFile {
     /// `rules`, is used once, and has a strength the rules accept. Saving asks the
     /// same question first, so the app never writes a file it would refuse to open.
     pub fn check(&self, rules: &RuleSet) -> Result<(), CaseError> {
+        if !matches!(self.format, 1 | CASE_FORMAT) {
+            return Err(CaseError::UnknownFormat(self.format));
+        }
         self.review.check(&self.today)?;
+        if self.comparison_record.is_some_and(|i| i >= self.records.len()) {
+            return Err(CaseError::BadReview("the selected comparison report is missing".into()));
+        }
         let capped = |place: String, value: &str, max: usize| -> Result<(), CaseError> {
             (value.chars().count() <= max).then_some(()).ok_or(CaseError::TooLong { place, max })
         };
         capped("The variant name".to_string(), &self.variant, MAX_VARIANT_CHARS)?;
         capped("The gene name".to_string(), &self.gene, MAX_GENE_CHARS)?;
+        if !(self.gene.is_empty() || crate::is_gene_symbol(&self.gene)) {
+            return Err(CaseError::BadReview("the saved gene name is not a valid gene symbol".into()));
+        }
         capped("The saved-on date".to_string(), &self.saved_on, MAX_STAMP_CHARS)?;
+        if !crate::date::is_calendar_date(&self.saved_on) {
+            return Err(CaseError::BadReview("saved_on must be a real YYYY-MM-DD date".into()));
+        }
         capped("The writing program version".to_string(), &self.app_version, MAX_STAMP_CHARS)?;
+        capped("The rule-set id".to_string(), &self.rule_set.id, MAX_RULE_REF_CHARS)?;
+        capped("The rule-set version".to_string(), &self.rule_set.version, MAX_RULE_REF_CHARS)?;
+        if self.rule_set.id.trim().is_empty() || self.rule_set.version.trim().is_empty() {
+            return Err(CaseError::BadReview("rule-set id and version cannot be empty".into()));
+        }
         if let Some(condition) = &self.condition {
             capped("The case's condition".to_string(), &condition.name, MAX_CONDITION_CHARS)?;
             capped("The case's condition id".to_string(), condition.mondo.as_deref().unwrap_or(""), MAX_STAMP_CHARS)?;
+            check_mondo(condition.mondo.as_deref(), "The case's condition id")?;
         }
         if let Some(field) = self.identity.as_ref().and_then(VariantIdentity::too_long) {
             return Err(CaseError::TooLong {
@@ -200,6 +253,9 @@ impl CaseFile {
         }
         if self.records.len() > MAX_RECORDS {
             return Err(CaseError::TooManyRecords(self.records.len()));
+        }
+        for applied in self.today.iter().chain(self.records.iter().flat_map(|r| r.criteria.iter())) {
+            check_applied(applied, &capped)?;
         }
         // Validate today's block the way old records are read, so a strength that
         // was legal when the case was saved still opens. The screen lowers it to
@@ -222,6 +278,31 @@ impl CaseFile {
     }
 }
 
+/// Criterion codes and guide ids cannot be unbounded; `reason` keeps its engine limit.
+fn check_applied(
+    applied: &crate::assess::Applied,
+    capped: &impl Fn(String, &str, usize) -> Result<(), CaseError>,
+) -> Result<(), CaseError> {
+    capped("criterion code".to_string(), &applied.code, MAX_APPLIED_CODE_CHARS)?;
+    if applied.code.trim().is_empty() {
+        return Err(CaseError::BadReview("criterion code cannot be empty".into()));
+    }
+    if let Some(situation) = &applied.situation {
+        capped("guide answer".to_string(), situation, MAX_GUIDE_ID_CHARS)?;
+    }
+    if let Some(gene_level) = &applied.gene_level {
+        capped("gene-level answer".to_string(), gene_level, MAX_GUIDE_ID_CHARS)?;
+    }
+    Ok(())
+}
+
+fn check_mondo(mondo: Option<&str>, place: &str) -> Result<(), CaseError> {
+    if mondo.is_some_and(|id| !crate::condition::is_mondo_id(id)) {
+        return Err(CaseError::BadReview(format!("{place} is not a valid MONDO id")));
+    }
+    Ok(())
+}
+
 /// The text fields of one record are the sizes the app writes.
 fn check_record(
     record: &SavedRecord,
@@ -235,6 +316,7 @@ fn check_record(
     if let Some(condition) = &record.condition {
         capped(place("condition"), &condition.name, MAX_CONDITION_CHARS)?;
         capped(place("condition id"), condition.mondo.as_deref().unwrap_or(""), MAX_STAMP_CHARS)?;
+        check_mondo(condition.mondo.as_deref(), &place("condition id"))?;
     }
     if let Some(source) = &record.source {
         let texts = [
@@ -246,6 +328,15 @@ fn check_record(
         ];
         for text in texts.into_iter().flatten() {
             capped(place("ClinVar source"), text, MAX_SOURCE_CHARS)?;
+        }
+        if source.accession.trim().is_empty() {
+            return Err(CaseError::BadReview(place("ClinVar accession cannot be empty")));
+        }
+        if !crate::date::is_calendar_date(&source.imported_on) {
+            return Err(CaseError::BadReview(place("ClinVar import date must be YYYY-MM-DD")));
+        }
+        if source.last_evaluated.as_deref().is_some_and(|date| !crate::date::is_calendar_date(date)) {
+            return Err(CaseError::BadReview(place("ClinVar evaluation date must be YYYY-MM-DD or absent")));
         }
     }
     Ok(())

@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use classivar_core::{
     Applied, Assessment, CaseFile, Category, Class, Condition, Consistency, Criterion, Direction, GeneDecision,
-    MAX_LAB_CHARS, MAX_REASON_CHARS, MAX_RECORDS, MAX_VARIANT_CHARS, Reason, RecordSource, Reevaluation, RuleSet,
-    SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
+    MAX_LAB_CHARS, MAX_REASON_CHARS, MAX_RECORDS, MAX_VARIANT_CHARS, Reason, RecordSource, Reevaluation, ReportDate,
+    RuleSet, SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
 };
 use std::path::PathBuf;
 
@@ -121,6 +121,7 @@ pub struct Workbench {
     /// What the picture remembers between draws.
     stage: StageMemory,
     reading: bool,
+    latest_choice: Option<usize>,
     baseline: Option<usize>,
     comparison: bool,
     inspected: Option<String>,
@@ -201,6 +202,7 @@ impl Workbench {
             handles: Handles::new(cx),
             stage: StageMemory::new(),
             reading: false,
+            latest_choice: None,
             baseline: None,
             comparison: false,
             inspected: None,

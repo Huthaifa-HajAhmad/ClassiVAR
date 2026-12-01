@@ -50,7 +50,7 @@ fn level(points: i32, scale: &Scale) -> f32 {
 /// An earlier report as the column draws it: its name and its total.
 pub(super) struct Earlier {
     pub name: String,
-    pub year: u16,
+    pub year: ReportDate,
     pub total: i32,
 }
 

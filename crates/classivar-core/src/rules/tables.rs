@@ -9,6 +9,7 @@ use crate::model::Strength;
 /// One published score limit of a prediction tool. For a pathogenic limit a score
 /// at or above `at` reaches `strength`; for a benign limit, at or below `at`.
 #[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cutoff {
     pub strength: Strength,
     pub at: f64,
@@ -17,6 +18,7 @@ pub struct Cutoff {
 /// A prediction tool whose scores were calibrated to evidence strengths for PP3
 /// (pathogenic) and BP4 (benign). The numbers come from the cited source only.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Predictor {
     pub id: String,
     pub name: String,
@@ -64,6 +66,7 @@ pub struct AssayValidation {
 /// analysis, the number of validation controls decides: at most `Moderate`. With
 /// one, the OddsPath value decides, and its limits are crossed strictly.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FunctionalRules {
     pub source: String,
     /// An assay with at least this many validation controls, at least one
@@ -78,6 +81,7 @@ pub struct FunctionalRules {
 
 /// One row of the PP4 table: a diagnostic yield (in percent) and the points it earns.
 #[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct YieldStep {
     pub at: f64,
     pub points: f64,
@@ -86,6 +90,7 @@ pub struct YieldStep {
 /// One kind of co-segregation evidence for PP1, and what each informative
 /// family member is worth.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SegregationKind {
     /// Stable id, for the program to refer to the kind.
     pub id: String,
@@ -98,6 +103,7 @@ pub struct SegregationKind {
 /// One strength choice the paper allows for a number of points. A criterion left
 /// out of the choice is not part of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LocusChoice {
     pub pp1: Option<Strength>,
     pub pp4: Option<Strength>,
@@ -105,6 +111,7 @@ pub struct LocusChoice {
 
 /// The choices the paper allows once the points reach `min_points` (and until the next band starts).
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LocusBand {
     pub min_points: f64,
     pub options: Vec<LocusChoice>,
@@ -113,6 +120,7 @@ pub struct LocusBand {
 /// Co-segregation (PP1) and phenotype specificity (PP4) in points, ClinGen 2024.
 /// The paper limits the two together to `cap_points`.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LocusRules {
     pub source: String,
     pub cap_points: f64,
@@ -146,6 +154,7 @@ pub struct LocusReading {
 
 /// One situation in which non-segregation is, or is not, evidence against a variant (BS4).
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NonSegregationSituation {
     /// Stable id, for the program to refer to the situation.
     pub id: String,
@@ -159,6 +168,7 @@ pub struct NonSegregationSituation {
 
 /// When BS4 applies (ClinGen 2024). Where it does, it is applied at `strength`.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NonSegregationRules {
     pub source: String,
     pub strength: Strength,
@@ -168,6 +178,7 @@ pub struct NonSegregationRules {
 /// One row of the de novo points table (ClinGen SVI v1.1, Table 1): how well a
 /// patient's phenotype fits the gene, and the points one such patient earns.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DeNovoPhenotype {
     /// Stable id, for the program to refer to the row.
     pub id: String,
@@ -183,6 +194,7 @@ pub struct DeNovoPhenotype {
 /// De novo evidence for PS2 and PM6 (ClinGen SVI v1.1): points per patient, and
 /// the strength each total reaches.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DeNovoRules {
     pub source: String,
     /// Said on screen when the recessive rule is asked about.
@@ -210,6 +222,7 @@ pub struct DeNovoReading {
 
 /// One patient group in the PM3 table. Counts must not overlap.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Pm3Row {
     pub id: String,
     pub label: String,
@@ -218,6 +231,7 @@ pub struct Pm3Row {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Pm3Rules {
     pub source: String,
     pub notes: Vec<String>,
@@ -243,6 +257,7 @@ pub const HELPER_CODES: [&str; 10] = ["PP3", "BP4", "PS3", "BS3", "PP1", "PP4", 
 
 /// A dated reference entry, not an automatic variant match.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Ba1Exception {
     pub gene: String,
     pub variant: String,

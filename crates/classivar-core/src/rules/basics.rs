@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[serde(rename_all = "snake_case")]
 pub enum ReviewStatus {
     Unverified,
@@ -11,6 +12,7 @@ pub enum ReviewStatus {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Meta {
     pub id: String,
     pub name: String,
@@ -26,12 +28,14 @@ pub struct Meta {
 /// Names one rule set. Saved results and records carry this, so a result can be
 /// matched to the rules that produced it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RuleSetRef {
     pub id: String,
     pub version: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Source {
     pub id: String,
     pub citation: String,
@@ -41,6 +45,7 @@ pub struct Source {
 
 /// Points per strength (always positive; the sign comes from the direction).
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Points {
     pub supporting: i32,
     pub moderate: i32,
@@ -51,6 +56,7 @@ pub struct Points {
 
 /// The lowest total that still gives each class. Below `likely_benign` is Benign.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ClassMinPoints {
     pub pathogenic: i32,
     pub likely_pathogenic: i32,
@@ -59,6 +65,7 @@ pub struct ClassMinPoints {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VusTier {
     pub name: String,
     pub description: String,
@@ -68,6 +75,7 @@ pub struct VusTier {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExclusivePair {
     pub a: String,
     pub b: String,
@@ -79,6 +87,7 @@ pub struct ExclusivePair {
 /// co-segregation guidance caps the pair at 5 points, so two Strong answers are
 /// not allowed even though each is allowed alone.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CombinationCap {
     pub a: String,
     pub b: String,

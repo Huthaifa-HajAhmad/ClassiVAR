@@ -224,7 +224,7 @@ fn clicking_an_imported_lab_in_the_rail_opens_it(cx: &mut TestAppContext) {
         this.add_record(window, cx);
         let record = &mut this.records[0];
         record.label = "Institute of Human Genetics Munich, TUM University Hospital".into();
-        record.year = 2020;
+        record.year = classivar_core::ReportDate::year(2020);
         record.class = Some(Class::Pathogenic);
         record.source = Some(classivar_core::RecordSource {
             accession: "SCV001430077".into(),

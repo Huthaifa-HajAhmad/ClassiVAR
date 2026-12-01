@@ -28,6 +28,13 @@ impl Workbench {
             let text = "Every record classified the variant for a different condition than this case, so none is compared. Check the case's condition, or add a record for it.";
             return card.child(warn(text.to_string())).into_any_element();
         }
+        if re.latest_index.is_none() && self.latest_candidates().len() > 1 {
+            return card
+                .child(warn(
+                    "Choose a comparison report in the case form. The dates do not establish which came last.".into(),
+                ))
+                .into_any_element();
+        }
         let latest = re.latest_index.map(|i| &re.records[i]);
         let (Some(verdict), Some(latest), Some(today_class)) = (re.verdict, latest, today.class()) else {
             let hint = self.no_verdict_hint(today);

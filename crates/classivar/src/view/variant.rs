@@ -18,7 +18,8 @@ pub(super) fn curation_is_chosen(condition: Option<&Condition>, curation: &Curat
         let name: String = curation.disease.chars().take(MAX_CONDITION_CHARS).collect();
         condition.mondo.is_none() && condition.name == name
     } else {
-        condition.mondo.as_deref() == Some(curation.disease_id.as_str())
+        condition.mondo.as_deref().filter(|id| classivar_core::is_mondo_id(id)).map(str::trim)
+            == Some(curation.disease_id.trim()).filter(|id| classivar_core::is_mondo_id(id))
     };
     same_disease && condition.inheritance == Inheritance::from_clingen(&curation.inheritance)
 }
@@ -27,7 +28,7 @@ pub(super) fn curation_is_chosen(condition: Option<&Condition>, curation: &Curat
 pub(super) fn condition_from_curation(curation: &Curation) -> Condition {
     Condition {
         name: curation.disease.chars().take(MAX_CONDITION_CHARS).collect(),
-        mondo: (!curation.disease_id.is_empty()).then(|| curation.disease_id.clone()),
+        mondo: Some(curation.disease_id.trim().to_string()).filter(|id| classivar_core::is_mondo_id(id)),
         inheritance: Inheritance::from_clingen(&curation.inheritance),
     }
 }
@@ -44,6 +45,9 @@ pub(super) fn watch_condition_box(
         }
         let name: String = input.read(cx).value().trim().chars().take(MAX_CONDITION_CHARS).collect();
         let inheritance = this.variant.inheritance();
+        if this.variant.condition.as_ref().map_or("", |c| c.name.as_str()) != name {
+            this.gene_link = GeneDecision::NotDecided;
+        }
         this.variant.condition = match this.variant.condition.take() {
             _ if name.is_empty() && inheritance == Inheritance::Unknown => None,
             Some(kept) if kept.name == name => Some(kept),
@@ -84,6 +88,7 @@ impl Workbench {
         match query {
             Ok(query) => self.start_registry_lookup(typed, query, cx),
             Err(problem) => {
+                self.invalidate_checked_identity();
                 self.variant.problem = Some(problem);
                 self.variant.lookup = Lookup::Idle;
             }
@@ -102,6 +107,7 @@ impl Workbench {
     }
 
     fn start_registry_lookup(&mut self, typed: String, query: variant::RegistryQuery, cx: &mut Context<Self>) {
+        self.invalidate_checked_identity();
         self.variant.problem = None;
         self.variant.checked_text = Some(typed);
         self.variant.lookup = Lookup::Loading;
@@ -121,7 +127,17 @@ impl Workbench {
         })];
     }
 
+    fn invalidate_checked_identity(&mut self) {
+        self.variant.checked_text = None;
+        self.variant.identity = None;
+        self.variant.clinvar = Lookup::Idle;
+        self.variant.clinvar_id += 1;
+    }
+
     pub(super) fn finish_registry_lookup(&mut self, result: Result<Fetched<Found>, SourceError>) {
+        let checked_text = self.variant.checked_text.clone();
+        self.invalidate_checked_identity();
+        self.variant.checked_text = checked_text;
         self.variant.lookup = match result {
             Ok(fetched) => {
                 // One allele is the answer; several (a multi-allelic rsID) wait for the curator's choice.
@@ -138,7 +154,11 @@ impl Workbench {
 
     /// Take one of several alleles an id named as the case's variant.
     pub(super) fn choose_identity(&mut self, identity: VariantIdentity, cx: &mut Context<Self>) {
+        // Explicit choice among a current multi-allelic answer keeps its checked input;
+        // it does not create a new check or retain an older ClinVar answer.
         self.variant.identity = Some(identity);
+        self.variant.clinvar = Lookup::Idle;
+        self.variant.clinvar_id += 1;
         self.adopt_variant_gene(cx);
         cx.notify();
     }
@@ -151,9 +171,7 @@ impl Workbench {
         self.variant.condition = Some(condition);
         self.variant.condition_input.update(cx, |input, cx| input.set_value(name.clone(), window, cx));
         let decision = decision_for_validity(&curation.classification);
-        if decision != GeneDecision::NotDecided {
-            self.gene_link = decision;
-        }
+        self.gene_link = decision;
         self.file_status = Some(Status::attention(format!(
             "Condition set to {name} ({}). ClinGen rates the link {}, so the gene answer is now \"{}\". Change it if you disagree.",
             Inheritance::from_clingen(&curation.inheritance).label(),
@@ -181,6 +199,9 @@ impl Workbench {
         let name = condition.name.clone();
         match self.sources_for {
             Editing::Today => {
+                if self.variant.condition.as_ref() != Some(&condition) {
+                    self.gene_link = GeneDecision::NotDecided;
+                }
                 self.variant.condition = Some(condition);
                 self.variant.condition_input.update(cx, |input, cx| input.set_value(name, window, cx));
             }
@@ -207,6 +228,9 @@ impl Workbench {
 
     pub(super) fn set_inheritance(&mut self, inheritance: Inheritance, cx: &mut Context<Self>) {
         let name = self.variant.condition_input.read(cx).value().trim().to_string();
+        if self.variant.inheritance() != inheritance {
+            self.gene_link = GeneDecision::NotDecided;
+        }
         let kept = self.variant.condition.take();
         self.variant.condition = Some(Condition {
             name: kept.as_ref().map_or(name, |c| c.name.clone()),
@@ -217,18 +241,37 @@ impl Workbench {
     }
 
     /// The ClinVar variation the case can import from: the checked identity's.
-    pub(super) fn clinvar_variation_id(&self) -> Option<u64> {
+    pub(super) fn clinvar_variation_id(&self, cx: &App) -> Option<u64> {
+        if !self.variant_identity_is_current(cx) {
+            return None;
+        }
         self.variant.identity.as_ref().and_then(|identity| identity.clinvar_variation)
+    }
+
+    pub(super) fn variant_identity_is_current(&self, cx: &App) -> bool {
+        let checked = self.variant.checked_text.as_deref().map(str::trim);
+        let typed = self.variant_name(cx);
+        checked.is_some()
+            && checked == typed.as_deref()
+            && self.variant.identity.is_some()
+            && self.variant.problem.is_none()
     }
 
     /// Fetch the variation's submissions from ClinVar, then add them as records.
     pub(super) fn import_clinvar(&mut self, cx: &mut Context<Self>) {
-        let Some(id) = self.clinvar_variation_id() else { return };
+        let Some(id) = self.clinvar_variation_id(cx) else { return };
         self.variant.clinvar = Lookup::Loading;
+        self.variant.clinvar_id += 1;
+        let clinvar_id = self.variant.clinvar_id;
         let pending = cx.background_spawn(async move { clinvar::lookup_variation(id) });
         self.variant._tasks.push(cx.spawn(async move |this, cx| {
             let result = pending.await;
-            this.update(cx, |this, cx| this.finish_clinvar_import(result, cx)).ok();
+            this.update(cx, |this, cx| {
+                if this.variant.clinvar_id == clinvar_id {
+                    this.finish_clinvar_import(result, cx);
+                }
+            })
+            .ok();
         }));
         cx.notify();
     }
@@ -243,8 +286,7 @@ impl Workbench {
                 if let Some(variation) = &fetched.value {
                     let existing = self.records.iter().filter_map(|r| r.source.as_ref().map(|s| s.accession.clone()));
                     let room = MAX_RECORDS.saturating_sub(self.records.len());
-                    let year = classivar_sources::current_year();
-                    let plan = import_plan(variation, &existing.collect(), room, &fetched.fetched_on, year);
+                    let plan = import_plan(variation, &existing.collect(), room, &fetched.fetched_on);
                     self.file_status = Some(Status::attention(import_summary(&plan, &variation.accession)));
                     self.records.extend(plan.records);
                     self.next_record = Self::next_record_number(&self.records);
@@ -262,7 +304,8 @@ impl Workbench {
     pub(super) fn restore_variant(&mut self, case: &CaseFile, window: &mut Window, cx: &mut Context<Self>) {
         self.reset_variant(window, cx);
         self.variant.identity = case.identity.clone();
-        self.variant.checked_text = case.identity.as_ref().map(|_| case.variant.clone());
+        self.variant.checked_text =
+            case.identity.as_ref().map(|_| case.variant.trim().chars().take(MAX_VARIANT_CHARS).collect());
         self.variant.condition = case.condition.clone();
         let condition = case.condition.as_ref().map(|c| c.name.clone()).unwrap_or_default();
         self.variant.condition_input.update(cx, |input, cx| input.set_value(condition, window, cx));
@@ -278,6 +321,7 @@ impl Workbench {
         self.variant.condition = None;
         self.variant.clinvar = Lookup::Idle;
         self.variant.lookup_id += 1;
+        self.variant.clinvar_id += 1;
         self.variant._tasks.clear();
         self.variant.condition_input.update(cx, |input, cx| input.set_value("", window, cx));
     }

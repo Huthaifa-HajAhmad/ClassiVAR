@@ -12,12 +12,36 @@ impl Workbench {
     }
 
     pub(super) fn has_case_data(&self, cx: &App) -> bool {
-        !self.today.is_empty()
+        let mut now = self.case_file(cx);
+        now.saved_on = String::new();
+        let empty = CaseFile {
+            format: classivar_core::CASE_FORMAT,
+            app_version: env!("CARGO_PKG_VERSION").to_string(),
+            saved_on: String::new(),
+            rule_set: self.rules.reference(),
+            variant: String::new(),
+            gene: String::new(),
+            gene_decision: GeneDecision::NotDecided,
+            today: Vec::new(),
+            records: Vec::new(),
+            comparison_record: None,
+            identity: None,
+            condition: None,
+            review: Default::default(),
+        };
+        now != empty
+            || !self.today.is_empty()
             || !self.review.is_empty()
             || !self.records.is_empty()
             || self.variant_name(cx).is_some()
-            || self.gene_link != GeneDecision::NotDecided
+            || self.variant.identity.is_some()
+            || self.variant.condition.is_some()
+            || !self.case_gene.is_empty()
             || !self.boxes.gene.read(cx).value().trim().is_empty()
+            || self.gene_link != GeneDecision::NotDecided
+            || self.latest_choice.is_some()
+            || self.mode == Mode::ReportedVariant
+            || self.guided.is_some()
     }
 
     /// Ask a question, unless one is already waiting for an answer. A second

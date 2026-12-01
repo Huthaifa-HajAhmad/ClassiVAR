@@ -1,9 +1,9 @@
-//! Checking a gene against the four sources.
+//! Checking a gene against the five sources.
 
 use super::*;
 
 impl Workbench {
-    /// Ask all four gene sources about the gene in the text box. A different gene
+    /// Ask all five gene sources about the gene in the text box. A different gene
     /// from the one this case is about starts a new case, so the curator is asked first.
     pub(super) fn check_gene(&mut self, cx: &mut Context<Self>) {
         let typed = self.boxes.gene.read(cx).value().to_string();
@@ -24,7 +24,7 @@ impl Workbench {
         self.run_gene_check(typed, cx);
     }
 
-    /// Start the four lookups. Each network call runs in the background and fills
+    /// Start the five lookups. Each network call runs in the background and fills
     /// in its own card when it arrives, so one slow or failing source does not
     /// hold up the others.
     pub(super) fn run_gene_check(&mut self, typed: String, cx: &mut Context<Self>) {
@@ -38,14 +38,17 @@ impl Workbench {
         self.lookup_id += 1;
         let id = self.lookup_id;
         self.gene = GeneChecks {
+            cspec: Lookup::Loading,
             england: Lookup::Loading,
             australia: Lookup::Loading,
             g2p: Lookup::Loading,
             clingen: Lookup::Loading,
         };
 
+        let spec_gene = typed.clone();
         let (a, b, c, d) = (typed.clone(), typed.clone(), typed.clone(), typed);
         self._lookup_tasks = vec![
+            Self::start_lookup(id, cx, move || classivar_sources::cspec::lookup_gene(&spec_gene), |g| &mut g.cspec),
             Self::start_lookup(id, cx, move || panelapp::lookup_gene(Instance::England, &a), |g| &mut g.england),
             Self::start_lookup(id, cx, move || panelapp::lookup_gene(Instance::Australia, &b), |g| &mut g.australia),
             Self::start_lookup(id, cx, move || g2p::lookup_gene(&c), |g| &mut g.g2p),
@@ -62,9 +65,8 @@ impl Workbench {
         work: impl FnOnce() -> Result<Fetched<T>, SourceError> + Send + 'static,
         slot: fn(&mut GeneChecks) -> &mut Lookup<T>,
     ) -> Task<()> {
-        let pending = cx.background_spawn(async move { work() });
         cx.spawn(async move |this, cx| {
-            let result = pending.await;
+            let result = cx.background_spawn(async move { work() }).await;
             this.update(cx, |this, cx| {
                 if this.lookup_id != id {
                     return;

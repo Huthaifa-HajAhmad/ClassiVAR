@@ -19,7 +19,14 @@ pub fn read_rule_file(path: &Path) -> Result<&'static RuleSet, String> {
         return Err(format!("{shown} is larger than {} kB and cannot be a rule file", MAX_RULE_BYTES / 1024));
     }
     let text = std::fs::read_to_string(path).map_err(|error| format!("could not read {shown}: {error}"))?;
-    let rules = RuleSet::parse(&text).map_err(|error| format!("{shown} is not a valid rule file: {error}"))?;
+    let rules = RuleSet::parse_unsigned(&text).map_err(|error| format!("{shown} is not a valid rule file: {error}"))?;
+    if rules.meta.status == classivar_core::rules::ReviewStatus::Reviewed {
+        let file = path.with_file_name("review-signoff.toml");
+        let text =
+            std::fs::read_to_string(&file).map_err(|e| format!("Reviewed rules require {}: {e}", file.display()))?;
+        let entries = classivar_core::rules::parse_signoffs(&text)?;
+        rules.check_signoffs(&entries)?;
+    }
     Ok(Box::leak(Box::new(rules)))
 }
 
@@ -36,6 +43,15 @@ mod tests {
     #[test]
     fn a_valid_rule_file_is_read_and_a_broken_one_is_refused_by_name() {
         let builtin = include_str!("../../../rules/acmg-amp-points.toml");
+        let reviewed = scratch(
+            "unsigned.toml",
+            &builtin.replace(
+                "status = \"unverified\"",
+                "status = \"reviewed\"\nreviewed_by = \"Curator\"\nreviewed_on = \"2026-11-21\"",
+            ),
+        );
+        assert!(read_rule_file(&reviewed).is_err(), "reviewed external rules require sign-offs");
+        std::fs::remove_file(reviewed).unwrap();
         let good = scratch("good.toml", &builtin.replace("version = \"0.14.0-draft\"", "version = \"0.14.0-panel\""));
         assert_eq!(read_rule_file(&good).unwrap().meta.version, "0.14.0-panel");
         let bad = scratch("bad.toml", &builtin.replace("ba1_frequency = 0.05", "ba1_frequency = 7.0"));

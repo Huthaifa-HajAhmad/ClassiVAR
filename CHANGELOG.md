@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Address review findings: never upgrade copied evidence; clear stale variant/ClinVar async state; require complete human reviewed-rule signoffs; reject unknown rule/case fields; harden `CASE_FORMAT=2` case validation, dates, MONDO ids and size limits; preserve safe `max_strength`/`levels`; normalize invalid ClinVar dates; fail safe on close; add CSpec offline contracts, URL encoding and bounded output; clarify selected-report comparison; refresh documentation.
+- `classivar-core::RuleSet::parse` no longer returns `reviewed` without a checked signoff list. Applications should use `read_rule_file`, or `RuleSet::parse_unsigned` followed by `check_signoffs`, as appropriate.
+- `clinvar_variation_id` now takes `&App` and returns no id when the checked variant name no longer matches the current input.
+
 ## 1.0.0 (2026-11-22)
 
 The first release with installers. ClassiVAR explains how the ACMG/AMP criteria
@@ -22,6 +28,14 @@ every class on screen says so.
 - Imports earlier lab reports from ClinVar, and compares each with today's
   evidence under today's rules.
 - Saves and opens case files (`*.classivar.json`).
+- Offers a ten-step guided assessment with review progress, alongside Free
+  mode using the same evidence. Helper proposals count only when applied.
+- Saves and reopens "Does not apply" and "Deferred" review decisions and
+  optional context answers with the case.
+- Offers optional consequence and splicing questions with sourced hints.
+  Answers and hints never apply criteria or change the score.
+- Offers Keep, Replace and Reconsider when a helper proposal conflicts with
+  applied evidence; replacement names every criterion it will remove.
 
 ### Changes since the development builds
 
@@ -40,6 +54,8 @@ every class on screen says so.
 
 ### Known limits
 
+- The guided questions, hints and step order await human curator review.
+  Progress shows which criteria have been reviewed, not class stability.
 - The installers are unsigned unless the release was built with signing
   certificates (see `docs/RELEASE.md`). Windows then shows a SmartScreen
   warning; macOS asks you to allow the app in System Settings.

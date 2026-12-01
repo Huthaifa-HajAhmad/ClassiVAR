@@ -13,6 +13,7 @@ impl Workbench {
         let raise_open =
             self.editing == Editing::Today && self.raising.as_ref().is_some_and(|raise| raise.code == c.code);
 
+        let title_selector = format!("criterion-label-{}", c.code);
         let selector = format!("criterion-{}", c.code);
         div()
             .debug_selector(move || selector)
@@ -27,11 +28,28 @@ impl Workbench {
                 div()
                     .flex()
                     .items_center()
+                    .flex_wrap()
                     .gap_2()
-                    .child(self.criterion_apply_button(c, strength.is_some(), cx))
-                    .child(self.criterion_title(c, cx))
-                    .when_some(strength, |row, strength| row.child(self.criterion_strength_button(c, strength, cx)))
-                    .child(self.criterion_detail_button(c, cx)),
+                    .child(
+                        div()
+                            .flex()
+                            .flex_1()
+                            .min_w(px(190.))
+                            .items_center()
+                            .gap_2()
+                            .child(self.criterion_apply_button(c, strength.is_some(), cx))
+                            .child(self.criterion_title(c, cx).debug_selector(move || title_selector)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .when_some(strength, |row, strength| {
+                                row.child(self.criterion_strength_button(c, strength, cx))
+                            })
+                            .child(self.criterion_detail_button(c, cx)),
+                    ),
             )
             .when_some(reason, |col, reason| {
                 col.child(

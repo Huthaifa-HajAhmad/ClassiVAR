@@ -11,6 +11,7 @@
 pub mod allele_registry;
 pub mod clingen;
 pub mod clinvar;
+pub mod cspec;
 mod date;
 pub mod g2p;
 pub mod panelapp;
@@ -69,8 +70,7 @@ pub enum SourceError {
 /// characters, ignoring spaces around it. The screen asks this before it starts a
 /// lookup, so it can say what is wrong without waiting for the network.
 pub fn is_gene_symbol(text: &str) -> bool {
-    let text = text.trim();
-    !text.is_empty() && text.len() <= 20 && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    classivar_core::is_gene_symbol(text)
 }
 
 /// A gene symbol in upper case. Checking once here keeps odd text out of web addresses.

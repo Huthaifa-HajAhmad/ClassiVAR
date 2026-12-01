@@ -44,7 +44,7 @@ pub(super) fn needs_source(known: &HashSet<&str>, item: impl Into<String>, sourc
 impl RuleSet {
     /// Every check, in the order the first problem is reported. The rest of the
     /// program relies on all of them having passed.
-    pub(super) fn check(&self) -> Result<(), RuleError> {
+    pub fn check(&self) -> Result<(), RuleError> {
         self.check_scale()?;
         self.check_review()?;
         let known = self.known_sources()?;
