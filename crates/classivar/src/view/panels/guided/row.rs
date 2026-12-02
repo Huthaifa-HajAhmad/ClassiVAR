@@ -15,12 +15,13 @@ impl Workbench {
     }
 
     /// One criterion on a step: its row, then its state and the decision buttons.
-    pub(super) fn guided_row(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
+    pub(in crate::view::panels) fn guided_row(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         let state = self.review_state(&c.code);
         let muted = cx.theme().muted_foreground;
-        let mut actions = div().flex().flex_wrap().items_center().gap_2().pl(px(74.)).pr_2();
-        actions =
-            actions.child(state_cell(state, c.direction, 10., cx)).child(caption(muted).child(state_words(state)));
+        let mut actions = div().flex().flex_wrap().items_center().gap_2().pl(px(120.)).pr_2();
+        actions = actions
+            .child(state_cell(state, Some(c.direction), 10., cx))
+            .child(caption(muted).child(state_words(state)));
         if state != ReviewState::ReferenceOnly {
             actions = actions.child(div().flex_1());
             for (label, decision) in
@@ -33,7 +34,15 @@ impl Workbench {
                 row.child(self.decision_button(c, "Clear", None, cx))
             });
         }
-        div().flex().flex_col().gap_1().child(self.criterion_row(c, cx)).child(actions)
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .py_2()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .child(self.criterion_row(c, cx))
+            .child(actions)
     }
 
     fn decision_button(
@@ -54,7 +63,7 @@ impl Workbench {
         let button = Button::new(SharedString::from(id.clone()))
             .label(label)
             .accessibility_label(what)
-            .xsmall()
+            .small()
             .ghost()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.decide(&code, decision);
@@ -65,13 +74,22 @@ impl Workbench {
 }
 
 /// A small square for one criterion's review state. Applied cells take the
-/// direction's colour; the others use theme tokens and the checked warning fill.
+/// direction's colour, or the text colour when no single direction applies (a
+/// group that holds criteria for and against disease); the others use theme tokens and the checked warning fill.
 /// The state is always also given in words next to it or in an accessible name.
-pub(super) fn state_cell(state: ReviewState, direction: Direction, size: f32, cx: &App) -> Div {
+pub(in crate::view::panels) fn state_cell(
+    state: ReviewState,
+    direction: Option<Direction>,
+    size: f32,
+    cx: &App,
+) -> Div {
     let theme = cx.theme();
     let cell = div().size(px(size)).flex_none().rounded(px(2.)).border_1();
     match state {
-        ReviewState::Applied => cell.bg(direction_colour(direction)).border_color(direction_colour(direction)),
+        ReviewState::Applied => {
+            let fill = direction.map_or(theme.foreground, |d| direction_colour(d).into());
+            cell.bg(fill).border_color(fill)
+        }
         ReviewState::DoesNotApply => cell.bg(theme.muted_foreground).border_color(theme.muted_foreground),
         ReviewState::Deferred => cell.bg(warning_fill()).border_color(warning_ink()),
         ReviewState::NotYetReviewed => cell.border_color(theme.muted_foreground),

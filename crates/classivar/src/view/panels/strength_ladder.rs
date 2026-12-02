@@ -27,6 +27,7 @@ struct Rung {
     paper: bool,
     /// Above the limit this program sets for the criterion.
     above_limit: bool,
+    limit: bool,
     /// Applied on the screen now.
     applied: bool,
     /// How many strength-guide answers set exactly this strength.
@@ -47,6 +48,9 @@ impl Rung {
         }
         if self.paper {
             tags.push("2015 paper".to_string());
+        }
+        if self.limit {
+            tags.push("limit".to_string());
         }
         if self.above_limit {
             tags.push("above limit".to_string());
@@ -81,6 +85,7 @@ fn ladder(c: &Criterion, rules: &RuleSet, scope: Editing, applied: Option<Streng
             default: strength == starting,
             paper: today && c.original_strength == Some(strength),
             above_limit: !allowed.contains(&strength),
+            limit: today && c.max_strength == Some(strength),
             applied: applied == Some(strength),
             guide_answers: c.guide.iter().filter(|answer| answer.strength == Some(strength)).count(),
         })
@@ -128,17 +133,18 @@ impl Workbench {
         for rung in &rungs {
             let colour = direction_colour(c.direction);
             let mut cell = div()
-                .w(px(80.))
-                .text_xs()
+                .flex_grow(1.)
+                .flex_basis(px(110.))
+                .min_w(px(95.))
+                .text_sm()
                 .px_1p5()
                 .py_1()
                 .rounded_sm()
-                .border_1()
+                .border_t_2()
                 .border_color(border)
                 .flex()
                 .flex_col()
-                .when(rung.applied, |cell| cell.border_2().border_color(colour))
-                .when(rung.above_limit, |cell| cell.opacity(0.55))
+                .when(rung.applied, |cell| cell.border_color(colour).bg(cx.theme().muted))
                 .child(div().font_weight(FontWeight::BOLD).child(rung.strength.label()))
                 .child(div().child(rung.points_text()));
             for tag in rung.tags() {
@@ -264,7 +270,7 @@ mod tests {
     fn every_fact_on_a_step_is_also_a_word() {
         let (rungs, _) = rungs_of("PS1", Some(Strength::Strong));
         let strong = rungs.iter().find(|r| r.strength == Strength::Strong).unwrap();
-        assert_eq!(strong.tags(), ["default", "applied"]);
+        assert_eq!(strong.tags(), ["default", "limit", "applied"]);
     }
 
     #[test]

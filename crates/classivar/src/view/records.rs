@@ -8,6 +8,7 @@ impl Workbench {
         self.category = None;
         self.pointed_zone = None;
         self.close_pages();
+        self.review_layout.history_open = false;
         self.baseline = None;
         self.reading = false;
         self.comparison = false;
@@ -27,6 +28,7 @@ impl Workbench {
         }
         self.close_pages();
         let record = &self.records[index];
+        self.review_layout.history_open = false;
         let name = record.label.clone();
         self.inspected = None;
         self.preview = false;

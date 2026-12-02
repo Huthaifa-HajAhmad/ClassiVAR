@@ -1,18 +1,18 @@
 //! Headless window tests for the guided review: the welcome entry, every step in
 //! both themes and window sizes, decisions, the labelled replacement, the Guided
 //! and Free switch, and set-aside decisions. Keyboard paths are in
-//! `headless_guided_keys.rs`.
+//! `guided_keys.rs`.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::case::{ReviewDecision, ReviewState};
 use classivar_core::{EvidenceReading, LocusChoice, Strength};
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use gpui_kit::component::ThemeMode;
 
-use super::headless::{draw, open};
-use super::headless_keys::press;
-use super::{Choice, Raise, Workbench};
+use super::keys::press;
+use super::window::{draw, open};
+use crate::view::{Choice, Raise, Workbench};
 
 fn click(cx: &mut VisualTestContext, selector: &'static str) {
     draw(cx);
@@ -332,11 +332,11 @@ fn review_strip_hides_when_editing_an_earlier_report(cx: &mut TestAppContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
     workbench.update_in(cx, |this, window, cx| {
         this.load_real_case(window, cx);
-        this.editing = super::Editing::Record(0);
+        this.editing = crate::view::Editing::Record(0);
     });
     draw(cx);
     assert!(cx.debug_bounds("review-strip").is_none(), "today's review strip does not show under an earlier report");
-    workbench.update_in(cx, |this, _, _| this.editing = super::Editing::Today);
+    workbench.update_in(cx, |this, _, _| this.editing = crate::view::Editing::Today);
     draw(cx);
     assert!(cx.debug_bounds("review-strip").is_some());
 }

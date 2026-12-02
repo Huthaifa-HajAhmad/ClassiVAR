@@ -1,14 +1,14 @@
 //! Headless window tests for the focus pages of the right panel: a criterion's
 //! strength guide, its "More" page, and the evidence helpers inside their tabs.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::{Category, Strength};
 use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
 use gpui_kit::component::ThemeMode;
 
-use super::headless::{draw, open};
-use super::{Mode, Workbench};
+use super::window::{draw, open};
+use crate::view::{Mode, Workbench};
 
 /// A selector built at run time. The test context only looks up `'static` names, and a test may leak a few bytes.
 fn selector(name: String) -> &'static str {

@@ -33,6 +33,8 @@ pub(super) fn bands(scale: &Scale, class: Option<Class>, dark: bool, corner: f32
         .collect()
 }
 
+/// An earlier report: a slim neutral column with a bar from zero to its own total in the
+/// colour of its class, the total above the bar's end, and its name and year underneath.
 pub(super) fn earlier_column(
     report: &Earlier,
     left: f32,
@@ -40,7 +42,10 @@ pub(super) fn earlier_column(
     dark: bool,
     (ink, muted): (Hsla, Hsla),
 ) -> Div {
-    let at = level(report.total, scale) * HEIGHT;
+    let (zero, at) = (level(0, scale) * HEIGHT, level(report.total, scale) * HEIGHT);
+    let (top, height) = (zero.min(at), (zero - at).abs().max(3.));
+    let fill = class_fill(report.class, dark);
+    let label_top = if report.total >= 0 { at - 22. } else { at + 6. };
     div()
         .child(
             div()
@@ -51,14 +56,17 @@ pub(super) fn earlier_column(
                 .h(px(HEIGHT))
                 .rounded(px(15.))
                 .overflow_hidden()
-                .children(bands(scale, None, dark, 15.)),
+                .bg(ink.opacity(0.07))
+                .child(div().absolute().left_0().w_full().top(px(top)).h(px(height)).bg(fill))
+                .child(div().absolute().left_0().w_full().top(px(zero - 0.5)).h(px(1.)).bg(ink.opacity(0.35))),
         )
         .child(
             div()
                 .absolute()
-                .left(px(left + EARLIER_WIDTH / 2. - 6.))
-                .top(px(at - 6.))
-                .size(px(12.))
+                .left(px(left - 3.))
+                .w(px(EARLIER_WIDTH + 6.))
+                .top(px(at - 1.5))
+                .h(px(3.))
                 .rounded_full()
                 .bg(ink),
         )
@@ -67,11 +75,11 @@ pub(super) fn earlier_column(
                 .absolute()
                 .left(px(left - 10.))
                 .w(px(EARLIER_WIDTH + 20.))
-                .top(px(at - 24.))
+                .top(px(label_top))
                 .flex()
                 .justify_center()
                 .text_color(ink)
-                .child(points_text(report.total)),
+                .child(format!("{} {}", points_text(report.total), report.class.short())),
         )
         .child(foot(
             &report.name,
@@ -83,7 +91,7 @@ pub(super) fn earlier_column(
         ))
 }
 
-/// The name under a column, cut short rather than wrapped.
+/// The name under a column, on up to two lines, and a short note (the year) under it.
 pub(super) fn foot(name: &str, note: &str, left: f32, width: f32, ink: Hsla, muted: Hsla) -> Div {
     div()
         .absolute()
@@ -94,10 +102,13 @@ pub(super) fn foot(name: &str, note: &str, left: f32, width: f32, ink: Hsla, mut
         .flex_col()
         .items_center()
         .text_xs()
+        .line_height(px(15.))
         .child(
             div()
                 .w_full()
-                .truncate()
+                .max_h(px(30.))
+                .overflow_hidden()
+                .whitespace_normal()
                 .text_center()
                 .text_color(ink)
                 .font_weight(FontWeight::SEMIBOLD)
@@ -142,6 +153,19 @@ pub(super) fn marker(points: i32, scale: &Scale, left: f32, ink: Hsla, paper: Op
 /// The band names beside the capsule, and the point value at each class limit.
 pub(super) fn zone_names(scale: &Scale, class: Option<Class>, left: f32, (ink, muted): (Hsla, Hsla)) -> Div {
     let mut names = div();
+    for (_, from, _) in scale.zones.iter().skip(1) {
+        let at = level(*from, scale) * HEIGHT;
+        names =
+            names.child(div().absolute().left(px(left - 12.)).top(px(at - 0.5)).w(px(8.)).h(px(1.)).bg(muted)).child(
+                figure(10.)
+                    .absolute()
+                    .left(px(left))
+                    .top(px(at - 7.))
+                    .font_weight(FontWeight::NORMAL)
+                    .text_color(muted)
+                    .child(points_text(*from)),
+            );
+    }
     for (zone, from, to) in &scale.zones {
         let middle = (level(*from, scale) + level(*to, scale)) / 2. * HEIGHT;
         let active = Some(*zone) == class;

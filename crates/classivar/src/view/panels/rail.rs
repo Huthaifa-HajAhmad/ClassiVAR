@@ -59,8 +59,10 @@ impl Workbench {
                             .child(eyebrow("Case", cx))
                             .child(self.clear_case_button(cx)),
                     )
-                    .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title))
-                    .when(!self.case_gene.is_empty(), |d| d.child(figure_line(self.case_gene.clone(), muted))),
+                    .when(!self.review_first(), |d| {
+                        d.child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title))
+                            .when(!self.case_gene.is_empty(), |d| d.child(figure_line(self.case_gene.clone(), muted)))
+                    }),
             )
             .child(eyebrow(if reported { "Reports over time" } else { "Your evidence" }, cx))
             .child(self.timeline_stops(cx))
@@ -72,7 +74,7 @@ impl Workbench {
             .into_any_element()
     }
 
-    fn timeline_stops(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn timeline_stops(&self, cx: &mut Context<Self>) -> Div {
         let border = cx.theme().border;
         let scale = scale_for(self.rules);
         let mut order: Vec<usize> = (0..self.records.len()).collect();
@@ -144,7 +146,7 @@ impl Workbench {
     }
 
     fn today_stop(&self) -> Stop {
-        let scored = self.rules.assess(&to_applied(&self.today)).ok();
+        let scored = self.rules.assess_today(&to_applied(&self.today), self.today_limits()).ok();
         let class = scored.as_ref().and_then(Assessment::class);
         Stop {
             title: "Today (you)".to_string(),
@@ -183,6 +185,7 @@ impl Workbench {
                         None => div().text_xs().text_color(muted).child(stop.class.clone()),
                     })
                     .child(mini_scale(stop, scale, theme.is_dark(), ink))
+                    .when(stop.marked.is_some(), |d| d.child(caption(muted).child(rules_tag(self.rules))))
                     .when(stop.total.is_some(), |d| {
                         d.child(
                             div()

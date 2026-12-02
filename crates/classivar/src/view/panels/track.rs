@@ -27,6 +27,8 @@ use super::*;
 use crate::view::describe::Scale;
 
 const LANE_HEIGHT: f32 = 40.;
+/// The class ribbon along the top of the band.
+const RIBBON: f32 = 6.;
 /// Space above the first lane, and from the top of one lane to the next.
 const LANE_START: f32 = 16.;
 const LANE_PITCH: f32 = 48.;
@@ -123,13 +125,15 @@ impl Workbench {
         let scale = widened(&scale_for(self.rules), &bars(&steps));
         let lanes = lane_count(&steps);
         let height = band_height(lanes);
-        let mut band = div().relative().w_full().h(px(height)).rounded_lg().overflow_hidden();
+        // A calm lane for the blocks, with the classes as a ribbon along its top edge:
+        // the class shown in full colour, the others faded, a thin line at each limit.
+        let mut band = div().relative().w_full().h(px(height)).rounded_lg().overflow_hidden().bg(theme.muted);
         for (zone, from, to) in &scale.zones {
             let (left, right) = (fraction(*from, &scale), fraction(*to, &scale));
             let fill = class_fill(*zone, dark);
-            let fill = if *zone == class { fill } else { Rgba { a: 0.4, ..fill } };
-            band =
-                band.child(div().absolute().top_0().h_full().left(relative(left)).w(relative(right - left)).bg(fill));
+            let fill = if *zone == class { fill } else { Rgba { a: 0.45, ..fill } };
+            band = band
+                .child(div().absolute().top_0().h(px(RIBBON)).left(relative(left)).w(relative(right - left)).bg(fill));
             band = band.child(div().absolute().top_0().h_full().left(relative(left)).w(px(1.)).bg(border));
         }
         let blocks = blocks(&steps, &scale);

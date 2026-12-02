@@ -6,31 +6,30 @@ use classivar_core::Progress;
 use classivar_core::rules::ReviewStep;
 
 use super::focus::tagged;
-use super::guided_row::state_cell;
+use super::row::state_cell;
 use super::*;
 
 impl Workbench {
     /// The steps, the optional context questions, and the open step, for the sheet's scrolling list.
-    pub(super) fn guided_body(&self, path: &'static [ReviewStep], index: usize, cx: &mut Context<Self>) -> Div {
+    pub(in crate::view::panels) fn guided_body(
+        &self,
+        path: &'static [ReviewStep],
+        index: usize,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let step = &path[index.min(path.len() - 1)];
-        div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(self.guided_steps(path, index, cx))
-            .children(self.guided_facts_card(cx))
-            .child(self.guided_step(step, index, path.len(), cx))
+        div().flex().flex_col().gap_4().child(self.guided_steps(path, index, cx)).child(self.guided_step(
+            step,
+            index,
+            path.len(),
+            cx,
+        ))
     }
 
     /// One small button per step, in a row that wraps: its number and how far it is
     /// reviewed. Its name and progress are in its accessible name and on the step page.
     fn guided_steps(&self, path: &'static [ReviewStep], open: usize, cx: &mut Context<Self>) -> Div {
-        let total = self.review.total_progress(self.rules, &to_applied(&self.today));
-        let muted = cx.theme().muted_foreground;
-        let mut list =
-            div().flex().flex_wrap().items_center().gap_1().child(
-                div().w_full().child(caption(muted).child(format!("Guided review · {}", progress_words(total)))),
-            );
+        let mut list = div().flex().flex_wrap().items_center().gap_2();
         for (i, step) in path.iter().enumerate() {
             list = list.child(self.guided_step_button(step, i, i == open, cx));
         }
@@ -44,7 +43,7 @@ impl Workbench {
             .criteria
             .iter()
             .filter_map(|code| self.rules.criterion(code))
-            .map(|c| state_cell(self.review_state(&c.code), c.direction, 6., cx));
+            .map(|c| state_cell(self.review_state(&c.code), Some(c.direction), 6., cx));
         let name = step_name(&step.id);
         let muted = cx.theme().muted_foreground;
         let button = crate::look::tab(format!("guided-step-{}", step.id), open, cx)
@@ -54,9 +53,11 @@ impl Workbench {
                 div()
                     .flex()
                     .items_center()
-                    .gap_1()
+                    .gap_2()
                     .child(
-                        div().text_color(if open { cx.theme().foreground } else { muted }).child(format!("{}", i + 1)),
+                        div()
+                            .text_color(if open { cx.theme().foreground } else { muted })
+                            .child(format!("{} · {name}", i + 1)),
                     )
                     .child(div().flex().gap(px(2.)).children(cells)),
             )
@@ -84,14 +85,14 @@ impl Workbench {
             .border_t_1()
             .border_color(border)
             .child(crate::look::eyebrow(format!("Step {} of {steps} · {}", index + 1, step_name(&step.id)), cx))
-            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(step.question.clone()))
+            .child(crate::look::question().debug_selector(|| "guided-question".into()).child(step.question.clone()))
+            .children(self.guided_facts_card(cx))
             .children(self.step_hints(step, cx))
             .children(self.helper_cards_for(&step.criteria, cx))
             .child(rows)
-            .child(self.guided_nav(index, steps, cx))
     }
 
-    fn guided_nav(&self, index: usize, steps: usize, cx: &mut Context<Self>) -> Div {
+    pub(in crate::view::panels) fn guided_nav(&self, index: usize, steps: usize, cx: &mut Context<Self>) -> Div {
         let previous = Button::new("guided-previous")
             .label("Previous")
             .icon(Icon::new(IconName::ChevronLeft))
@@ -105,24 +106,38 @@ impl Workbench {
                 cx.notify();
             }));
         let next = Button::new("guided-next")
-            .label("Next")
+            .label(if index + 1 == steps { "Review summary" } else { "Next" })
             .icon(Icon::new(IconName::ChevronRight))
             .accessibility_label("Next step")
             .track_focus(&self.handles.step_next)
             .small()
             .primary()
-            .disabled(index + 1 >= steps)
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.go_to_step(index + 1);
+                if index + 1 == steps {
+                    this.close_pages();
+                    this.review_layout.summary = true;
+                } else {
+                    this.go_to_step(index + 1);
+                }
                 cx.notify();
             }));
         let (previous, next) = (tagged("guided-previous".into(), previous), tagged("guided-next".into(), next));
-        div().flex().gap_2().pt_2().child(previous).child(div().flex_1()).child(next)
+        div()
+            .flex_none()
+            .flex()
+            .gap_2()
+            .px_6()
+            .py_3()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(previous)
+            .child(div().flex_1())
+            .child(next)
     }
 }
 
 /// A step's name from its id: "variant-type" reads "Variant type".
-pub(super) fn step_name(id: &str) -> String {
+pub(in crate::view::panels) fn step_name(id: &str) -> String {
     let words = id.replace('-', " ");
     let mut chars = words.chars();
     chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
@@ -130,7 +145,7 @@ pub(super) fn step_name(id: &str) -> String {
 
 /// "2 of 3 reviewed", with the deferred ones named so that a full count is not read
 /// as a finished review; "Reference only" for a step with nothing to review.
-pub(super) fn progress_words(progress: Progress) -> String {
+pub(in crate::view::panels) fn progress_words(progress: Progress) -> String {
     let Progress { reviewed, deferred, total } = progress;
     match (total, deferred) {
         (0, _) => "Reference only".to_string(),

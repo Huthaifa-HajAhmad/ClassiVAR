@@ -73,8 +73,10 @@ impl Workbench {
         }
         let handle = if self.handles.result_scroll.bounds().contains(&window.mouse_position()) {
             &self.handles.result_scroll
-        } else {
+        } else if self.stage.page.borrow().is_empty() {
             &self.handles.criteria_scroll
+        } else {
+            &self.handles.page_scroll
         };
         let furthest = handle.max_offset().y.abs();
         let page = handle.bounds().size.height * 0.9;
@@ -91,10 +93,18 @@ impl Workbench {
     }
 
     /// What Escape does: answer "Cancel" to a question, otherwise close the gene-sources
-    /// drawer, the open strength guide or reason prompt, a criterion's page, or an open helper.
+    /// drawer, the open strength guide or reason prompt, a criterion's page, the labs timeline
+    /// page on a narrow window, or an open helper.
     pub(super) fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.confirm.is_some() {
             self.cancel_confirm(window, cx);
+        } else if self.review_layout.case_open || self.review_layout.summary {
+            self.review_layout.case_open = false;
+            self.review_layout.summary = false;
+            cx.notify();
+        } else if self.stage.compact.get() && self.review_layout.history_open {
+            self.review_layout.history_open = false;
+            cx.notify();
         } else if self.gene_cards_open {
             self.gene_cards_open = false;
             cx.notify();
@@ -200,8 +210,21 @@ impl Workbench {
     /// Pages belong to the evidence on screen, so they close when that evidence changes.
     pub(super) fn close_pages(&mut self) {
         self.about = None;
+        self.review_layout.case_open = false;
+        self.review_layout.summary = false;
         self.close_guide();
         self.close_helpers();
+    }
+
+    /// Open or close the case details. On a narrow window the labs timeline is a page
+    /// too and is drawn first, so it closes; on a wide one it is the rail and stays.
+    pub(super) fn toggle_case_details(&mut self) {
+        let open = !self.review_layout.case_open;
+        self.close_pages();
+        if self.stage.compact.get() {
+            self.review_layout.history_open = false;
+        }
+        self.review_layout.case_open = open;
     }
 
     #[cfg(test)]

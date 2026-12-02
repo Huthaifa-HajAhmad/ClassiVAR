@@ -2,7 +2,7 @@
 //! every state the new rows reach is drawn in both themes, and the saved state
 //! follows them. No network: answers are put in place as a lookup would.
 //!
-//! Explicit imports on purpose (see `headless.rs`): `use gpui_kit::*` brings in
+//! Explicit imports on purpose (see `window.rs`): `use gpui_kit::*` brings in
 //! GPUI's `test` macro, which then expands into itself.
 
 use classivar_core::variant::VariantIdentity;
@@ -13,8 +13,8 @@ use classivar_sources::clinvar::{ClinVarSubmission, ClinVarVariation};
 use gpui::TestAppContext;
 use gpui_kit::component::ThemeMode;
 
-use super::headless::{draw, open};
-use super::{Choice, Editing, Lookup, Mode};
+use super::window::{draw, open};
+use crate::view::{Choice, Editing, Lookup, Mode};
 
 fn brca1() -> VariantIdentity {
     VariantIdentity {
@@ -344,8 +344,8 @@ fn copy_and_verdict_follow_the_selected_report_after_reopening(cx: &mut TestAppC
 fn the_clingen_condition_pills_draw_and_only_the_chosen_one_is_marked(cx: &mut TestAppContext) {
     use classivar_sources::clingen::{ClinGenGene, Curation};
 
-    use super::real_case::{RYR1_MYOPATHY, condition};
-    use super::variant::curation_is_chosen;
+    use crate::view::real_case::{RYR1_MYOPATHY, condition};
+    use crate::view::variant::curation_is_chosen;
 
     let curation = |inheritance: &str| Curation {
         disease: RYR1_MYOPATHY.0.into(),

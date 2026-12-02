@@ -6,7 +6,7 @@
 # ClassiVAR is verifiably the front window, and captures only the client area.
 #
 # Controls are found by accessible name, so renaming these means updating the
-# script: "Dark theme", "PVS1:*not applied*", "PVS1 Very
+# script: "Dark theme", "*PVS1:*not applied*", "PVS1 Very
 # strong:*", "PVS1 strength: Very strong*", "BRCA1". Text boxes are found by
 # their aria labels. The script never calls the gene sources, so it runs
 # offline; the live source tests cover the network.
@@ -120,17 +120,30 @@ try {
     # Where the criteria list sits on screen. The pane header is the "Evidence" head
     # plus the criteria bar and the tab row; below ~210 px is scrollable content
     # (tabs first, then helper cards, then the codes). A row above that line is hidden.
+    # Where the criteria list is. Today's evidence uses the review layout: the list is the
+    # wide left column under the case bar, and its header holds the Guided/Free switch.
+    # An earlier report keeps the older layout, with the list as a sheet at the right.
     function Get-ListArea {
         $client = New-Object ClassiVarSmokeWin+RECT
         [ClassiVarSmokeWin]::GetClientRect($h, [ref]$client) | Out-Null
         $origin = New-Object ClassiVarSmokeWin+POINT
         [ClassiVarSmokeWin]::ClientToScreen($h, [ref]$origin) | Out-Null
-        $top = $origin.Y + 210
         $bottom = $origin.Y + $client.Bottom
-        $listWidth = [math]::Min(465, [math]::Max(340, $client.Right * 0.36))
+        $switch = (Root).FindFirst([System.Windows.Automation.TreeScope]::Descendants, (Button-Condition "Free review: every criterion by kind"))
+        if ($switch) {
+            $head = $switch.Current.BoundingRectangle
+            $top = [int]($head.Y + $head.Height + 24)
+            $left = $origin.X + 16
+            $right = [int]($head.X + $head.Width + 24)
+        } else {
+            $top = $origin.Y + 210
+            $listWidth = [math]::Min(465, [math]::Max(340, $client.Right * 0.36))
+            $left = $origin.X + $client.Right - $listWidth
+            $right = $origin.X + $client.Right
+        }
         return [pscustomobject]@{
-            Top = $top; Bottom = $bottom; Left = $origin.X + $client.Right - $listWidth
-            PointerX = $origin.X + $client.Right - 150; PointerY = [int](($top + $bottom) / 2)
+            Top = $top; Bottom = $bottom; Left = $left; Right = $right
+            PointerX = [int](($left + $right) / 2); PointerY = [int](($top + $bottom) / 2)
         }
     }
     # Page keys scroll the pane under the pointer, so put the pointer over the list first.
@@ -144,7 +157,10 @@ try {
         [ClassiVarSmokeWin]::ClientToScreen($h, [ref]$origin) | Out-Null
         $client = New-Object ClassiVarSmokeWin+RECT
         [ClassiVarSmokeWin]::GetClientRect($h, [ref]$client) | Out-Null
-        [ClassiVarSmokeWin]::SetCursorPos([int]($origin.X + 150), [int]($origin.Y + $y)) | Out-Null
+        # In the review layout the result is the column right of the list; otherwise it is at the left.
+        $list = Get-ListArea
+        $x = if ($list.Right -lt $origin.X + $client.Right - 200) { $list.Right + 150 } else { $origin.X + 150 }
+        [ClassiVarSmokeWin]::SetCursorPos([int]$x, [int]($origin.Y + $y)) | Out-Null
     }
     # A click on a button whose centre is below the window does nothing. Like a
     # person would, scroll the pane the control belongs to (Page Up or Page Down
@@ -159,7 +175,8 @@ try {
             if (($r.Y + $r.Height / 2) -le $area.Bottom) { return }
             # The control may be in the criteria list or in the result pane ("Remove
             # record" is in the history table). Scrolling the wrong pane does nothing.
-            if (($r.X + $r.Width / 2) -ge $area.Left) { Point-At-List } else { Point-At-Result $area.PointerY }
+            $x = $r.X + $r.Width / 2
+            if ($x -ge $area.Left -and $x -le $area.Right) { Point-At-List } else { Point-At-Result $area.PointerY }
             Press-Key "{PGDN}"
         }
     }
@@ -308,9 +325,8 @@ try {
             if (@(Names | Where-Object { $_ -eq $closeName }).Count -eq 0) { Click-Button $name }
         }
         if (@(Names | Where-Object { $_ -eq $closeName }).Count -eq 0) { throw "helper did not open: $name" }
-        # A focus page inherits the list's scroll handle; start at its top.
-        Point-At-List
-        for ($i = 0; $i -lt 12; $i++) { Press-Key "{PGUP}" }
+        # A page opens at its own top (it does not share the list's scroll), so nothing
+        # needs scrolling here.
     }
     function Capture([string]$name) {
         Focus-App
@@ -371,11 +387,11 @@ try {
     # it first. A double click toggles the guide closed again; retry once so a stray
     # repeat from the automation does not fail the run.
     function Open-Pvs1-Guide {
-        Scroll-To-Button "PVS1:*not applied*"
-        Click-Button-Like "PVS1:*not applied*"
+        Scroll-To-Button "*PVS1:*not applied*"
+        Click-Button-Like "*PVS1:*not applied*"
         Start-Sleep -Milliseconds 300
         if (@(Names | Where-Object { $_ -like "PVS1 gene level:*" }).Count -eq 0) {
-            Click-Button-Like "PVS1:*not applied*"
+            Click-Button-Like "*PVS1:*not applied*"
         }
     }
     Open-Pvs1-Guide
@@ -391,7 +407,7 @@ try {
     if (@(Names | Where-Object { $_ -like "PVS1 Very strong:*" }).Count -ne 0) {
         throw "Escape did not close the PVS1 guide"
     }
-    if (@(Names | Where-Object { $_ -like "PVS1:*applied*" -and $_ -notlike "*not applied*" }).Count -ne 0) {
+    if (@(Names | Where-Object { $_ -like "*PVS1:*applied*" -and $_ -notlike "*not applied*" }).Count -ne 0) {
         throw "Escape applied PVS1 instead of just closing the guide"
     }
     Open-Pvs1-Guide
@@ -401,7 +417,7 @@ try {
     Click-Button-Like "PVS1 Very strong:*"
     # Choosing an answer applies nothing; the Apply bar at the foot of the guide does.
     Click-Button-Like "Apply PVS1*"
-    Find-Button-Like "PVS1:*applied*" | Out-Null
+    Find-Button-Like "*PVS1:*applied*" | Out-Null
     Find-Button-Like "PVS1 strength: Very strong*" | Out-Null
     $after = Capture "05-pvs1-applied"
 
@@ -421,15 +437,15 @@ try {
     Open-Helper "Computational" "Open the predictor score helper"
     Set-BoxText "Predictor score" "0.95"
     Click-Button-Like "Apply PP3 Strong*"
-    # A score between the limits gives no button, and a benign score above
-    # this program's limit is lowered to Moderate. PP3 is applied, so BP4 is
+    # A score between the limits gives no button, and REVEL 0.01 is Strong benign
+    # evidence (Pejaver 2022), which BP4 now reaches. PP3 is applied, so BP4 is
     # offered only as a named replacement ("Replace PP3 with BP4 ..." or "Keep PP3").
     Set-BoxText "Predictor score" "0.5"
     if (@(Names | Where-Object { $_ -like "Apply PP3*" -or $_ -like "Apply BP4*" -or $_ -like "Replace PP3 with BP4*" }).Count -ne 0) {
         throw "a score between the limits still offered to apply a criterion"
     }
     Set-BoxText "Predictor score" "0.01"
-    Find-Button-Like "Replace PP3 with BP4 Moderate*" | Out-Null
+    Find-Button-Like "Replace PP3 with BP4 Strong*" | Out-Null
     Find-Button-Like "Keep PP3*" | Out-Null
     $predictor = Capture "05b-predictor"
     # Keep sets the proposal aside; Reconsider brings the two answers back.
@@ -440,7 +456,7 @@ try {
     }
     Capture "05b1-kept-proposal" | Out-Null
     Click-Button "Show the BP4 proposal again"
-    Find-Button-Like "Replace PP3 with BP4 Moderate*" | Out-Null
+    Find-Button-Like "Replace PP3 with BP4 Strong*" | Out-Null
     # SpliceAI is applied at Supporting only; 0.1 to 0.2 gives nothing (Walker 2023).
     # The paper's table is only for variants outside donor/acceptor +/-1,2, so the
     # helper withholds Apply until the curator confirms that, and it accepts 0 to 1.
@@ -466,7 +482,7 @@ try {
     Capture "05b2-spliceai" | Out-Null
     Click-Button "Close the predictor score helper"
     # Back in the list, the applied criterion is visible in its tab.
-    Find-Button-Like "PP3:*applied*" | Out-Null
+    Find-Button-Like "*PP3:*applied*" | Out-Null
     Find-Button-Like "PP3 strength: Strong*" | Out-Null
 
     # The functional helper: controls route, then the OddsPath route.
@@ -485,7 +501,7 @@ try {
     }
     $functional = Capture "05c-functional"
     Click-Button "Close the functional evidence helper"
-    Find-Button-Like "PS3:*applied*" | Out-Null
+    Find-Button-Like "*PS3:*applied*" | Out-Null
 
     # The family and phenotype helper: a yield of 60% earns 3.5 PP4 points and
     # three dominant co-segregations earn 3 PP1 points. The sum, 6.5, is cut to
@@ -629,52 +645,51 @@ try {
     Click-Button "Close the BA1 exceptions reference"
     Scroll-List-To-Top
 
-    # Raising a strength above its default asks for a reason first. PM2 (default
-    # Supporting, limit Moderate) is one of the few criteria with room above its default.
+    # Raising a strength above its default asks for a reason first. BP7 (default
+    # Supporting, or Strong from an RNA assay) is one of the few criteria with room above its default.
     # The helper panels above push these rows down, so each click scrolls to its button first.
-    # Only the open tab's criteria are drawn: PM2 is under Population.
-    Scroll-To-Button "Population criteria*"
-    Click-Button-Like "Population criteria*"
-    Scroll-To-Button "PM2:*not applied*"
-    Click-Button-Like "PM2:*not applied*"
-    Choose-Strength "PM2" "Moderate"
+    # Only the open tab's criteria are drawn: BP7 is under Computational.
+    Scroll-To-Button "Computational criteria*"
+    Click-Button-Like "Computational criteria*"
+    Scroll-To-Button "*BP7:*not applied*"
+    Click-Button-Like "*BP7:*not applied*"
+    Choose-Strength "BP7" "Strong"
     $raise = Capture "05d-raise-reason"
-    Set-BoxText "Reason for raising the strength" "Absent in a well-covered, ancestry-matched dataset"
-    Scroll-To-Button "Save the reason and raise PM2*"
-    Click-Button-Like "Save the reason and raise PM2*"
-    Find-Button-Like "PM2 strength: Moderate*" | Out-Null
+    Set-BoxText "Reason for raising the strength" "RNA splicing assay shows no effect"
+    Scroll-To-Button "Save the reason and raise BP7*"
+    Click-Button-Like "Save the reason and raise BP7*"
+    Find-Button-Like "BP7 strength: Strong*" | Out-Null
     # Back to the default needs no reason; raising again asks. Escape then leaves the strength unchanged.
-    Choose-Strength "PM2" "Supporting"
-    Find-Button-Like "PM2 strength: Supporting*" | Out-Null
-    Choose-Strength "PM2" "Moderate"
-    Find-Button-Like "Save the reason and raise PM2*" | Out-Null
+    Choose-Strength "BP7" "Supporting"
+    Find-Button-Like "BP7 strength: Supporting*" | Out-Null
+    Choose-Strength "BP7" "Strong"
+    Find-Button-Like "Save the reason and raise BP7*" | Out-Null
     Press-Escape
-    Find-Button-Like "PM2 strength: Supporting*" | Out-Null
+    Find-Button-Like "BP7 strength: Supporting*" | Out-Null
     if (@(Names | Where-Object { $_ -like "Save the reason and raise*" }).Count -ne 0) {
         throw "Escape did not close the reason prompt"
     }
     # Clicking the criterion code removes it, and its open reason prompt goes with it.
-    Choose-Strength "PM2" "Moderate"
-    Find-Button-Like "Save the reason and raise PM2*" | Out-Null
-    Scroll-To-Button "PM2:*applied*"
-    Click-Button-Like "PM2:*applied*"
-    Find-Button-Like "PM2:*not applied*" | Out-Null
+    Choose-Strength "BP7" "Strong"
+    Find-Button-Like "Save the reason and raise BP7*" | Out-Null
+    Scroll-To-Button "*BP7:*applied*"
+    Click-Button-Like "*BP7:*applied*"
+    Find-Button-Like "*BP7:*not applied*" | Out-Null
     if (@(Names | Where-Object { $_ -like "Save the reason and raise*" }).Count -ne 0) {
-        throw "removing PM2 left its reason prompt open"
+        throw "removing BP7 left its reason prompt open"
     }
 
-    # A criterion is applied by clicking its name as well as its code. The code
-    # button stays the accessible control; the title is the pointer's larger target
-    # and is plain text, so this clicks the row beside the code. PM1 is under Variant type.
+    # Clicking a criterion's name opens its page to read; it never applies it. Only the
+    # labelled "Apply PM1" button counts evidence. The title is plain text, so this clicks
+    # the row beside the code button. PM1 is under Variant type.
     Scroll-To-Button "Variant type criteria*"
     Click-Button-Like "Variant type criteria*"
     Scroll-To-Button "PM1:*not applied*"
     $pm1Row = (Find-Button-Like "PM1:*not applied*").Current.BoundingRectangle
-    Click-Point ([int]($pm1Row.X + 150)) ([int]($pm1Row.Y + $pm1Row.Height / 2))
-    Find-Button-Like "PM1:*applied*" | Out-Null
+    Click-Point ([int]($pm1Row.X + $pm1Row.Width + 60)) ([int]($pm1Row.Y + $pm1Row.Height / 2))
+    Find-Button "Back to the criteria from PM1" | Out-Null
     $titleClick = Capture "05j-title-click"
-    Scroll-To-Button "PM1:*applied*"
-    Click-Button-Like "PM1:*applied*"
+    Click-Button "Back to the criteria from PM1"
     Find-Button-Like "PM1:*not applied*" | Out-Null
 
     # "More" opens the criterion's page, with the strength ladder and the rule's own words.
@@ -737,7 +752,7 @@ try {
     if (@(Names | Where-Object { $_ -eq "Yes, continue" }).Count -ne 0) {
         throw "an empty gene box still offers to clear the case"
     }
-    if (@(Names | Where-Object { $_ -like "PVS1:*applied*" }).Count -ne 1) {
+    if (@(Names | Where-Object { $_ -like "*PVS1:*applied*" }).Count -ne 1) {
         throw "the case evidence was lost when the gene box was cleared"
     }
 

@@ -54,7 +54,7 @@ impl Workbench {
             .when_some(reason, |col, reason| {
                 col.child(
                     div()
-                        .pl(px(66.))
+                        .pl(px(if self.review_first() { 112. } else { 66. }))
                         .text_xs()
                         .text_color(cx.theme().muted_foreground)
                         .child(format!("Reason: {reason}")),
@@ -82,15 +82,20 @@ impl Workbench {
                 .hover(theme.accent)
                 .active(theme.accent)
         };
+        let action = code_action(applied, !c.guide.is_empty());
         let selector = format!("criterion-code-{}", c.code);
-        div().debug_selector(move || selector).w(px(58.)).flex_none().child(
+        div().debug_selector(move || selector).w(px(if self.review_first() { 104. } else { 58. })).flex_none().child(
             Button::new(SharedString::from(format!("apply-{}", c.code)))
                 .custom(style)
                 .w_full()
                 .rounded(px(7.))
                 .when(!applied, |b| b.border_1().border_color(theme.border))
-                .child(crate::look::figure(11.5).child(c.code.clone()))
-                .accessibility_label(format!("{}: {} ({state})", c.code, c.title))
+                .child(crate::look::figure(12.).child(if self.review_first() {
+                    format!("{action} {}", c.code)
+                } else {
+                    c.code.clone()
+                }))
+                .accessibility_label(format!("{action} {}: {} ({state})", c.code, c.title))
                 .small()
                 .selected(applied)
                 .toggled(applied)
@@ -101,8 +106,9 @@ impl Workbench {
         )
     }
 
-    /// The rest of the row does the same as the code button for the pointer, so a
-    /// criterion is applied by clicking its name as well as its code. The buttons
+    /// The rest of the row, for the pointer. In the review layout a click on the name
+    /// opens the criterion's page to read; only the code button changes evidence. In an
+    /// earlier lab's record it applies or removes, like the code button. The buttons
     /// beside it keep their own clicks: a click on them never reaches this container.
     fn criterion_title(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Stateful<Div> {
         let muted = cx.theme().muted_foreground;
@@ -115,10 +121,14 @@ impl Workbench {
             .cursor_pointer()
             .id(SharedString::from(format!("criterion-title-{}", c.code)))
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.toggle(c);
+                if this.review_first() {
+                    this.about = Some(c.code.clone());
+                } else {
+                    this.toggle(c);
+                }
                 cx.notify();
             }))
-            .child(div().text_sm().min_w_0().child(c.title.clone()))
+            .child(div().text_size(px(16.)).line_height(px(23.)).min_w_0().child(c.title.clone()))
             .when_some(discouraged_row_note(c.discouraged, self.editing), |row, note| {
                 row.child(caption(muted).child(note))
             })
@@ -187,5 +197,25 @@ impl Workbench {
                 cx.notify();
             }));
         super::focus::tagged(format!("criterion-more-{}", c.code), button)
+    }
+}
+
+/// What the code button does: remove applied evidence, open the guide of a guided
+/// criterion, or apply. It is said on the button and in its accessible name.
+fn code_action(applied: bool, guided: bool) -> &'static str {
+    match (applied, guided) {
+        (true, _) => "Remove",
+        (false, true) => "Guide",
+        (false, false) => "Apply",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_code_button_says_what_it_does() {
+        assert_eq!(super::code_action(true, true), "Remove");
+        assert_eq!(super::code_action(false, true), "Guide");
+        assert_eq!(super::code_action(false, false), "Apply");
     }
 }

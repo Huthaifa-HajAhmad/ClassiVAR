@@ -32,9 +32,11 @@ const TODAY_WIDTH: f32 = 112.;
 const EARLIER_WIDTH: f32 = 30.;
 /// From the left edge of one earlier column to the next.
 const EARLIER_PITCH: f32 = 64.;
-const LABEL_ROOM: f32 = 100.;
-/// Room under the columns for their names.
-const FOOT: f32 = 40.;
+const LABEL_ROOM: f32 = 76.;
+/// Room under the columns for their names (up to two lines) and the year.
+const FOOT: f32 = 60.;
+/// Room above the column, so the total's label at the very top is not cut off.
+const HEAD: f32 = 24.;
 
 /// The top edge and height of a span of points, as shares of the column (0 at the top).
 fn span(low: i32, high: i32, scale: &Scale) -> (f32, f32) {
@@ -52,6 +54,8 @@ pub(super) struct Earlier {
     pub name: String,
     pub year: ReportDate,
     pub total: i32,
+    /// The class its evidence gives today's rules, which colours its bar.
+    pub class: Class,
 }
 
 impl Workbench {
@@ -107,6 +111,7 @@ impl Workbench {
             .relative()
             .flex_none()
             .w(px(TODAY_WIDTH + LABEL_ROOM))
+            .mt(px(HEAD))
             .h(px(HEIGHT + FOOT))
             // The zone names hang to the right; the same room on the left centres the column.
             .ml(px(LABEL_ROOM))
@@ -130,7 +135,7 @@ impl Workbench {
         let scale = widened(&scale_for(self.rules), &bars(&steps));
         let left = earlier.len() as f32 * EARLIER_PITCH;
         let width = left + TODAY_WIDTH + LABEL_ROOM;
-        let mut picture = div().relative().flex_none().w(px(width)).h(px(HEIGHT + FOOT));
+        let mut picture = div().relative().flex_none().mt(px(HEAD)).w(px(width)).h(px(HEIGHT + FOOT));
         for (i, report) in earlier.iter().enumerate() {
             picture = picture.child(earlier_column(report, i as f32 * EARLIER_PITCH, &scale, dark, (ink, muted)));
         }
@@ -272,8 +277,8 @@ impl Workbench {
             .filter_map(|record| {
                 let counting = classivar_core::Counting::AsRecorded;
                 let scored = self.rules.assess_as(&to_applied(&record.evidence), counting).ok()?;
-                scored.class()?;
-                Some(Earlier { name: record.label.clone(), year: record.year, total: scored.total_points })
+                let class = scored.class()?;
+                Some(Earlier { name: record.label.clone(), year: record.year, total: scored.total_points, class })
             })
             .collect();
         out.sort_by_key(|report| report.year);

@@ -1,7 +1,7 @@
 //! Headless window tests for the polish pass: Clear case, the lab's stated class
 //! on an earlier report without criteria, and the gene-sources drawer.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::Inheritance;
 use classivar_core::variant::VariantIdentity;
@@ -13,9 +13,9 @@ use classivar_sources::panelapp::{Confidence, PanelAppGene, PanelEntry};
 use gpui::TestAppContext;
 use gpui_kit::component::ThemeMode;
 
-use super::headless::{draw, open};
-use super::{Choice, Confirm, Editing, Lookup, Mode};
+use super::window::{draw, open};
 use crate::settings::Picture;
+use crate::view::{Choice, Confirm, Editing, Lookup, Mode};
 
 fn curation() -> Curation {
     Curation {
@@ -96,7 +96,7 @@ fn the_gene_drawer_opens_over_the_sheet_and_takes_a_rating_as_the_condition(cx: 
         draw(cx);
         workbench.update_in(cx, |this, window, cx| {
             let rating = curation();
-            this.set_scope_condition(super::variant::condition_from_curation(&rating), window, cx);
+            this.set_scope_condition(crate::view::variant::condition_from_curation(&rating), window, cx);
             let record = this.records[0].condition.as_ref().expect("the record has a condition now");
             assert_eq!(record.mondo.as_deref(), Some("MONDO:0003582"));
             assert_eq!(

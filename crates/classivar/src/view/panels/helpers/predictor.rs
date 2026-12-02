@@ -191,10 +191,10 @@ mod tests {
         let (text, reading) = predictor_outcome(rules(), revel, Some(Ok(0.003)));
         let reading = reading.unwrap();
         assert_eq!(reading.code, "BP4");
-        assert!(text.contains("These rules stop BP4 at Moderate"), "{text}");
+        assert!(text.contains("These rules stop BP4 at Strong"), "{text}");
         let reason = predictor_reason(revel, &reading, "0.003");
         assert!(reason.contains("REVEL score 0.003"), "{reason}");
-        assert!(reason.contains("these rules cap BP4 at Moderate"), "{reason}");
+        assert!(reason.contains("these rules cap BP4 at Strong"), "{reason}");
         assert!(reason.contains("Pejaver 2022, Table 2"), "{reason}");
     }
 

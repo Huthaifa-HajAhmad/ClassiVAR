@@ -7,18 +7,18 @@ use std::collections::BTreeMap;
 use classivar_core::rules::{Fact, Hint, ReviewStep};
 
 use super::focus::{reading, tagged};
-use super::guided_page::step_name;
+use super::page::step_name;
 use super::*;
 
 /// Capitalize a fact answer for display without altering clinical symbols:
 /// "in-frame indel" -> "In-frame indel", "canonical splice (±1,2)" -> "Canonical splice (±1,2)".
-pub(super) fn answer_label(answer: &str) -> String {
+pub(in crate::view::panels) fn answer_label(answer: &str) -> String {
     let mut chars = answer.chars();
     chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
 /// One-line summary of answered facts, or a short prompt when none are answered yet.
-pub(super) fn facts_summary(facts: &[Fact], answers: &BTreeMap<String, String>) -> String {
+pub(in crate::view::panels) fn facts_summary(facts: &[Fact], answers: &BTreeMap<String, String>) -> String {
     let parts: Vec<String> = facts
         .iter()
         .filter_map(|fact| {
@@ -35,7 +35,7 @@ pub(super) fn facts_summary(facts: &[Fact], answers: &BTreeMap<String, String>) 
 
 impl Workbench {
     /// The collapsible optional variant-context card above the open step.
-    pub(super) fn guided_facts_card(&self, cx: &mut Context<Self>) -> Option<Div> {
+    pub(in crate::view::panels) fn guided_facts_card(&self, cx: &mut Context<Self>) -> Option<Div> {
         if self.rules.facts.is_empty() {
             return None;
         }
@@ -117,7 +117,7 @@ impl Workbench {
     }
 
     /// Matching hints for the open step, shown under the step's question.
-    pub(super) fn step_hints(&self, step: &'static ReviewStep, cx: &App) -> Option<Div> {
+    pub(in crate::view::panels) fn step_hints(&self, step: &'static ReviewStep, cx: &App) -> Option<Div> {
         let hints = step.matching_hints(&self.review.facts);
         if hints.is_empty() {
             return None;

@@ -15,7 +15,9 @@ pub mod reevaluate;
 pub mod rules;
 pub mod variant;
 
-pub use assess::{Applied, AssessError, Assessment, Conflict, Counting, Item, MAX_REASON_CHARS, NextClass, Warning};
+pub use assess::{
+    Applied, AssessError, Assessment, Conflict, Counting, Item, MAX_REASON_CHARS, NextClass, TodayLimits, Warning,
+};
 pub use case::{
     CASE_FORMAT, CaseError, CaseFile, GeneDecision, MAX_LAB_CHARS, MAX_RECORDS, MAX_REVIEW_ANSWER_CHARS,
     MAX_REVIEW_ENTRIES, MAX_REVIEW_NAME_CHARS, MAX_SOURCE_CHARS, MAX_VARIANT_CHARS, MAX_YEAR, MIN_YEAR, Progress,

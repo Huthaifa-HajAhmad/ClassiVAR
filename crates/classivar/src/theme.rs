@@ -35,6 +35,7 @@ pub fn apply_theme_set(set: ThemeSet, mode: ThemeMode, cx: &mut App) {
             }
         }
     });
+    // The theme file names the fonts, so this and the light/dark switch both set them.
     Theme::change(mode, None, cx);
 }
 
@@ -152,6 +153,16 @@ mod tests {
             }
         }
         assert!(contrast_warnings(THEMES).is_empty());
+    }
+
+    /// The fonts live in the theme file, so every way a theme is applied (start-up,
+    /// live reload, the light/dark switch) sets them, not only one code path.
+    #[test]
+    fn both_themes_name_the_app_fonts() {
+        for theme in parse_themes(THEMES).expect("the theme file parses").themes {
+            assert_eq!(theme.font_family.as_deref(), Some(crate::look::SANS), "{}", theme.name);
+            assert_eq!(theme.mono_font_family.as_deref(), Some(crate::look::MONO), "{}", theme.name);
+        }
     }
 
     #[test]

@@ -2,16 +2,16 @@
 //! questions, and a helper's Replace, Keep and Reconsider buttons. Real key events
 //! go to the real window; nothing appears on screen.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::Strength;
 use gpui::{FocusHandle, TestAppContext, VisualTestContext};
 use gpui_kit::component::ThemeMode;
 
-use super::Choice;
-use super::headless::draw;
-use super::headless_guided::guided;
-use super::headless_keys::{focused, press, press_enter};
+use super::guided::guided;
+use super::keys::{focused, press, press_enter};
+use super::window::draw;
+use crate::view::Choice;
 
 /// Every Tab stop in the window, in order, starting from the top.
 fn tab_stops(cx: &mut VisualTestContext, start: &FocusHandle) -> Vec<FocusHandle> {

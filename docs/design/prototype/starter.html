@@ -62,8 +62,9 @@
       --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.1);
       --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
       --segment-raised: var(--popover);
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-dial: "JetBrains Mono", ui-monospace, monospace;
     }
     [data-theme="dark"] {
       color-scheme: dark;
@@ -101,7 +102,7 @@
     *, *::before, *::after { box-sizing: border-box; }
     .cv-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--panel-radius); box-shadow: var(--shadow-panel); }
     .cv-card { background: var(--muted); border-radius: var(--card-radius); padding: var(--space-3); }
-    .cv-eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted-foreground); }
+    .cv-eyebrow { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted-foreground); }
     .cv-section-head { display: flex; flex-direction: column; gap: 2px; }
     .cv-section-title { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--foreground); }
     .cv-display { font-size: 34px; line-height: 40px; font-weight: 600; color: var(--foreground); }

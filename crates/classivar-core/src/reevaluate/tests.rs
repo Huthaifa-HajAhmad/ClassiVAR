@@ -114,10 +114,10 @@ fn contradicting_evidence_today_gives_no_verdict() {
 fn the_latest_record_is_the_one_with_the_latest_year() {
     // Entered out of order: the 2022 record is first.
     let records = vec![
-        record("Lab B", 2022, Class::LikelyPathogenic, &[("PS3", Strong), ("PM2", Moderate)]),
-        record("Lab A", 2019, Class::Vus, &[("PM2", Moderate)]),
+        record("Lab B", 2022, Class::LikelyPathogenic, &[("PS3", Strong), ("PM1", Moderate)]),
+        record("Lab A", 2019, Class::Vus, &[("PM1", Moderate)]),
     ];
-    let today = applied(&[("PS3", Strong), ("PM2", Moderate)]);
+    let today = applied(&[("PS3", Strong), ("PM1", Moderate)]);
     let r = rules().reevaluate(&records, &today);
     assert_eq!(r.verdict, Some(Verdict::Holds));
     assert!(r.reasons.is_empty());
@@ -142,7 +142,7 @@ fn a_record_that_was_right_under_the_2015_table_is_not_flagged() {
 #[test]
 fn the_same_evidence_with_a_different_method_is_not_an_upgrade() {
     // The record reported LP (2015 table). Today's points give P for the very same evidence.
-    let evidence = [("PVS1", VeryStrong), ("PM2", Moderate)];
+    let evidence = [("PVS1", VeryStrong), ("PM1", Moderate)];
     let records = vec![record("Lab A", 2019, Class::LikelyPathogenic, &evidence)];
     let r = rules().reevaluate(&records, &applied(&evidence));
     assert!(r.reasons.is_empty());
@@ -172,9 +172,9 @@ fn a_changed_rule_set_is_a_reason() {
 #[test]
 fn a_changed_rule_set_alone_is_not_an_upgrade() {
     // Same evidence and a different class: only the rules differ, so say so.
-    let mut old = record("Lab A", 2020, Class::LikelyPathogenic, &[("PVS1", VeryStrong), ("PM2", Moderate)]);
+    let mut old = record("Lab A", 2020, Class::LikelyPathogenic, &[("PVS1", VeryStrong), ("PM1", Moderate)]);
     old.rule_set = Some(RuleSetRef { id: "acmg-amp-points".into(), version: "0.0.1".into() });
-    let r = rules().reevaluate(&[old], &applied(&[("PVS1", VeryStrong), ("PM2", Moderate)]));
+    let r = rules().reevaluate(&[old], &applied(&[("PVS1", VeryStrong), ("PM1", Moderate)]));
     assert!(matches!(r.reasons.as_slice(), [Reason::RuleSetChanged { .. }]));
     assert_eq!(r.verdict, Some(Verdict::FrameworkDiffers));
 }

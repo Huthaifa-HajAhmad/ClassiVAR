@@ -97,23 +97,22 @@ impl Workbench {
     }
 }
 
-/// One kind: its name, its criteria as chips, the two-sided bar and the net points.
+/// One kind: its name, the two-sided bar and the net points on one line, and its
+/// criteria as chips on the full width below, so a chip's strength is never cut off.
 fn lane_row(lane: &Lane, drawn: &Makeup, cx: &App) -> Div {
-    // Clipped, so a chip in a narrow column never runs into the bar beside it.
-    let mut chips = div().flex_1().min_w_0().overflow_hidden().flex().flex_wrap().items_center().gap_2();
+    let mut chips = div().flex().flex_wrap().items_center().gap_2();
     for item in &lane.items {
         chips = chips.child(chip(item, cx));
     }
     let net = lane.for_points - lane.against_points;
-    div()
+    let line = div()
         .flex()
         .items_center()
         .gap_3()
-        .py(px(10.))
-        .child(div().w(px(NAME_WIDTH)).flex_none().child(eyebrow(lane.category.label(), cx)))
-        .child(chips)
+        .child(div().flex_1().min_w(px(NAME_WIDTH)).child(eyebrow(lane.category.label(), cx)))
         .child(two_sided(lane, drawn, cx))
-        .child(figure(13.).w(px(NET_WIDTH)).flex_none().flex().justify_end().child(signed(net)))
+        .child(figure(13.).w(px(NET_WIDTH)).flex_none().flex().justify_end().child(signed(net)));
+    div().flex().flex_col().gap_2().py(px(10.)).child(line).child(chips)
 }
 
 /// A criterion: its code on its direction colour, its points and its strength.
@@ -142,7 +141,7 @@ fn chip(item: &Item, cx: &App) -> Div {
         .border_1()
         .border_color(theme.border)
         .child(tag)
-        .child(div().min_w_0().truncate().text_xs().text_color(theme.muted_foreground).child(words))
+        .child(div().text_xs().text_color(theme.muted_foreground).child(words))
 }
 
 /// Points against the disease grow left from the zero line, points for it grow

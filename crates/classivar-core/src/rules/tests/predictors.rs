@@ -25,13 +25,14 @@ fn revel_scores_follow_pejaver_2022_table_2() {
 }
 
 #[test]
-fn a_benign_score_the_paper_rates_above_moderate_is_lowered_to_moderate() {
+fn a_strong_benign_score_gives_bp4_strong_and_very_strong_is_lowered_to_strong() {
     use Strength::*;
-    // The paper rates REVEL <= 0.016 as Strong and <= 0.003 as Very Strong;
-    // this program stops BP4 at Moderate and keeps the published level for display.
-    assert_eq!(reading("revel", 0.016), Some(("BP4", Strong, Moderate)));
-    assert_eq!(reading("revel", 0.003), Some(("BP4", VeryStrong, Moderate)));
-    assert_eq!(reading("revel", 0.0), Some(("BP4", VeryStrong, Moderate)));
+    // Pejaver 2022 rates REVEL <= 0.016 as Strong and <= 0.003 as Very Strong, and its
+    // Table 3 recommends BP4 up to Strong. The 2015 framework has no Very Strong benign
+    // level, so that reading applies Strong and keeps the published level for display.
+    assert_eq!(reading("revel", 0.016), Some(("BP4", Strong, Strong)));
+    assert_eq!(reading("revel", 0.003), Some(("BP4", VeryStrong, Strong)));
+    assert_eq!(reading("revel", 0.0), Some(("BP4", VeryStrong, Strong)));
 }
 
 #[test]
@@ -42,7 +43,7 @@ fn the_other_calibrated_tools_read_their_own_limits() {
     assert_eq!(reading("bayesdel-noaf", -0.18), Some(("BP4", Supporting, Supporting)));
     assert_eq!(reading("bayesdel-noaf", 0.0), None);
     assert_eq!(reading("mutpred2", 0.829), Some(("PP3", Moderate, Moderate)));
-    assert_eq!(reading("mutpred2", 0.01), Some(("BP4", Strong, Moderate)));
+    assert_eq!(reading("mutpred2", 0.01), Some(("BP4", Strong, Strong)));
     assert_eq!(reading("vest4", 0.965), Some(("PP3", Strong, Strong)));
     assert_eq!(reading("vest4", 0.302), Some(("BP4", Moderate, Moderate)));
 }
@@ -165,9 +166,9 @@ fn alphamissense_and_varity_r_follow_bergquist_2025_table_1() {
     assert_eq!(reading("alphamissense", 0.564), None);
     assert_eq!(reading("alphamissense", 0.169), Some(("BP4", Supporting, Supporting)));
     assert_eq!(reading("alphamissense", 0.099), Some(("BP4", Moderate, Moderate)));
-    // VARITY_R reaches Strong benign in the paper; BP4 stops at Moderate.
+    // VARITY_R reaches Strong benign in the paper (Bergquist 2025, Table 1).
     assert_eq!(reading("varity-r", 0.675), Some(("PP3", Supporting, Supporting)));
     assert_eq!(reading("varity-r", 0.965), Some(("PP3", Strong, Strong)));
-    assert_eq!(reading("varity-r", 0.036), Some(("BP4", Strong, Moderate)));
+    assert_eq!(reading("varity-r", 0.036), Some(("BP4", Strong, Strong)));
     assert_eq!(reading("varity-r", 0.5), None);
 }

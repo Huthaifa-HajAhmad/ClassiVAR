@@ -75,8 +75,7 @@ pub(super) fn population_facts(
 /// Is the checked variant one of ClinGen's BA1 exceptions? Matched by the
 /// Allele Registry id, so a differently written variant still matches.
 pub(super) fn on_ba1_exception_list(rules: &RuleSet, identity: Option<&VariantIdentity>) -> bool {
-    let Some(id) = identity.and_then(|i| i.allele_id.as_deref()) else { return false };
-    rules.ba1_exceptions.iter().any(|row| row.allele_id.eq_ignore_ascii_case(id))
+    rules.on_ba1_exception_list(identity.and_then(|i| i.allele_id.as_deref()))
 }
 
 /// The reason saved with an applied population criterion.

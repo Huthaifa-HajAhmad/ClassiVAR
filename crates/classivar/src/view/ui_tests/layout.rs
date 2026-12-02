@@ -1,19 +1,90 @@
 //! Headless window tests for the layout of the criteria tabs and the opening
 //! screen's preview.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::{Category, Class};
 use gpui::{Modifiers, TestAppContext, px, size};
 use gpui_kit::component::ThemeMode;
 
-use super::Mode;
-use super::headless::{draw, open};
+use super::window::{draw, open};
 use crate::settings::Picture;
+use crate::view::Mode;
 
 /// A selector built at run time. The test context only looks up `'static` names, and a test may leak a few bytes.
 fn selector(name: String) -> &'static str {
     Box::leak(name.into_boxed_str())
+}
+
+#[gpui::test]
+fn guided_review_gives_the_question_room_and_keeps_navigation_visible(cx: &mut TestAppContext) {
+    for theme in [ThemeMode::Light, ThemeMode::Dark] {
+        let (workbench, cx) = open(cx, theme);
+        workbench.update_in(cx, |this, _, _| this.start_guided());
+        for (width, height) in [(1240., 900.), (960., 600.)] {
+            cx.simulate_resize(size(px(width), px(height)));
+            workbench.update_in(cx, |this, _, _| this.go_to_step(1));
+            draw(cx);
+            let editor = cx.debug_bounds("review-editor").expect("the review editor is visible");
+            assert!(editor.size.width > px(width * 0.5), "the question gets most of the workspace");
+            let next = cx.debug_bounds("guided-next").expect("Next is drawn");
+            assert!(next.bottom() <= px(height), "Next stays inside the window");
+            assert!(cx.debug_bounds("case-context").is_some(), "case context stays within reach");
+            let question = cx.debug_bounds("guided-question").expect("the step's question is drawn");
+            assert!(
+                question.bottom() <= next.top(),
+                "the question is visible above the navigation at {width}x{height}"
+            );
+            if width < 1100. {
+                assert!(cx.debug_bounds("compact-assessment").is_some());
+            }
+        }
+    }
+}
+
+/// A page (here the PVS1 strength guide) opened while the list is scrolled down starts at
+/// its own top, so its first sentence is never cut; Back returns to the same place in the list.
+#[gpui::test]
+fn a_page_opens_at_its_top_and_the_list_keeps_its_place(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    cx.simulate_resize(size(px(1240.), px(900.)));
+    workbench.update_in(cx, |this, _, _| this.welcome = false);
+    draw(cx);
+    workbench.update_in(cx, |this, _, _| this.handles.criteria_scroll.set_offset(gpui::point(px(0.), px(-300.))));
+    draw(cx);
+    let list = workbench.read_with(cx, |this, _| this.handles.criteria_scroll.offset().y);
+    assert!(list < px(0.), "the list is scrolled down before the page opens");
+    workbench.update_in(cx, |this, _, _| this.open_guide_for_test("PVS1"));
+    draw(cx);
+    workbench
+        .read_with(cx, |this, _| assert_eq!(this.handles.page_scroll.offset().y, px(0.), "the page starts at its top"));
+    workbench.update_in(cx, |this, _, _| this.close_pages());
+    draw(cx);
+    workbench.read_with(cx, |this, _| {
+        assert_eq!(this.handles.criteria_scroll.offset().y, list, "Back returns to the list's place")
+    });
+}
+
+#[gpui::test]
+fn the_review_summary_returns_to_deferred_questions(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    cx.simulate_resize(size(px(1240.), px(900.)));
+    workbench.update_in(cx, |this, _, _| {
+        this.start_guided();
+        this.decide("PP3", Some(classivar_core::case::ReviewDecision::Deferred));
+    });
+    draw(cx);
+    let summary = cx.debug_bounds("review-summary-open").expect("summary entry is visible");
+    cx.simulate_click(summary.center(), Modifiers::default());
+    draw(cx);
+    assert!(cx.debug_bounds("review-summary").is_some());
+    let deferred = cx.debug_bounds("review-deferred").expect("deferred entry is visible");
+    cx.simulate_click(deferred.center(), Modifiers::default());
+    draw(cx);
+    workbench.read_with(cx, |this, _| {
+        assert_eq!(this.guided, Some(2), "the predictor question owns PP3");
+        assert!(this.today.is_empty(), "navigation never applies evidence");
+    });
 }
 
 #[gpui::test]

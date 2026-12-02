@@ -1,6 +1,68 @@
 /* ClassiVAR Prototype Tokens & Calm-Instrument Components
  * Mirrors crates/classivar/assets/classivar-theme.json, design.rs, and look.rs.
+ * Reading text is Source Sans 3, codes and numbers IBM Plex Mono; JetBrains Mono
+ * stays only for the dial's figures (--font-dial).
  */
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/SourceSans3-Regular.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/SourceSans3-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src:
+    url("/assets/fonts/SourceSans3-Semibold.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/SourceSans3-Semibold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/SourceSans3-Bold.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/SourceSans3-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    url("/assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/IBMPlexMono-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src:
+    url("/assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/IBMPlexMono-SemiBold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src:
+    url("/assets/fonts/IBMPlexMono-Bold.ttf") format("truetype"),
+    url("../../../crates/classivar/assets/fonts/IBMPlexMono-Bold.ttf") format("truetype");
+}
 
 @font-face {
   font-family: "JetBrains Mono";
@@ -102,8 +164,9 @@
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.1);
   --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
   --segment-raised: var(--popover);
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-dial: "JetBrains Mono", ui-monospace, monospace;
 }
 
 [data-theme="dark"] {
@@ -164,12 +227,10 @@
 }
 
 .cv-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   color: var(--muted-foreground);
 }
 

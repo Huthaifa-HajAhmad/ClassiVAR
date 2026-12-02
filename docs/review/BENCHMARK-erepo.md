@@ -1,4 +1,4 @@
-# ERepo benchmark: rules acmg-amp-points v0.14.0-draft
+# ERepo benchmark: rules acmg-amp-points v0.15.0-draft
 
 13864 expert-panel classifications (ClinGen Evidence Repository export of 2026-11-21, retracted rows removed), each scored from the panel's own met criteria, as recorded.
 

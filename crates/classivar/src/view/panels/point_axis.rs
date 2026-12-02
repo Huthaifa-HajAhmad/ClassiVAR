@@ -144,10 +144,20 @@ pub(super) fn name_fits(name: &str, share: f32, width: f32) -> bool {
     share * width >= name.chars().count() as f32 * 6.5 + 12.
 }
 
-/// The class names over the zones; the class shown is in full ink. With the picture's `width` in pixels, each zone
-/// gets its full name where it fits and its short one (B, LB, VUS, LP, P) where it
-/// does not; without it, every zone gets the short name in the monospaced face.
+/// Whether every zone's full name fits in a picture `width` pixels wide. The names are
+/// all full or all short, so the row never mixes "Likely benign" with "LP".
+pub(super) fn full_names_fit(scale: &Scale, width: f32) -> bool {
+    scale
+        .zones
+        .iter()
+        .all(|(zone, from, to)| name_fits(zone.label(), fraction(*to, scale) - fraction(*from, scale), width))
+}
+
+/// The class names over the zones; the class shown is in full ink. With the picture's `width` in pixels, every
+/// zone gets its full name when all of them fit, otherwise every zone gets its short one
+/// (B, LB, VUS, LP, P); without a width, the short names in the monospaced face.
 pub(super) fn zone_labels(scale: &Scale, class: Option<Class>, (ink, muted): (Hsla, Hsla), width: Option<f32>) -> Div {
+    let full = width.is_some_and(|width| full_names_fit(scale, width));
     let mut row = div().relative().w_full().h(px(18.));
     for (zone, from, to) in &scale.zones {
         let (left, right) = (fraction(*from, scale), fraction(*to, scale));
@@ -164,10 +174,7 @@ pub(super) fn zone_labels(scale: &Scale, class: Option<Class>, (ink, muted): (Hs
                 .when(width.is_none(), |name| name.font_family(crate::look::MONO).text_size(px(11.)))
                 .text_color(if active { ink } else { muted })
                 .font_weight(if active { FontWeight::BOLD } else { FontWeight::NORMAL })
-                .child(match width {
-                    Some(width) if name_fits(zone.label(), right - left, width) => zone.label(),
-                    _ => zone.short(),
-                }),
+                .child(if full { zone.label() } else { zone.short() }),
         );
     }
     row
@@ -198,7 +205,15 @@ mod tests {
     // Explicit imports on purpose; see the note in `view.rs` tests.
     use classivar_core::RuleSet;
 
-    use super::{fraction, name_fits, points_text, reach, scale_for};
+    use super::{fraction, full_names_fit, name_fits, points_text, reach, scale_for};
+
+    #[test]
+    fn zone_names_are_all_full_or_all_short_never_mixed() {
+        let scale = scale_for(RuleSet::builtin().unwrap());
+        assert!(full_names_fit(&scale, 4000.), "a very wide picture spells every class out");
+        assert!(!full_names_fit(&scale, 300.), "a narrow one uses the short names for all");
+        assert!(!full_names_fit(&scale, 0.));
+    }
 
     #[test]
     fn a_reach_covers_its_points_whichever_way_it_runs() {

@@ -23,7 +23,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_2()
-            .px_5()
+            .px_6()
             .pt_3()
             .pb_4()
             .border_b_1()
@@ -32,13 +32,17 @@ impl Workbench {
             .child(crate::look::eyebrow(page.kicker, cx))
             .child(page.title)
             .when_some(page.intro, |head, intro| head.child(reading(intro).text_color(muted)));
+        if *self.stage.page.borrow() != page.id {
+            self.handles.page_scroll.set_offset(point(px(0.), px(0.)));
+            self.stage.page.replace(page.id.clone());
+        }
         let body = div()
             .id("focus-body")
-            .track_scroll(&self.handles.criteria_scroll)
+            .track_scroll(&self.handles.page_scroll)
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .child(page.body.px_5().py_5());
+            .child(page.body.px_6().py_5());
         let id = page.id;
         crate::look::panel(cx)
             .debug_selector(move || id)
@@ -58,7 +62,7 @@ impl Workbench {
                         .flex_wrap()
                         .items_center()
                         .gap_2()
-                        .px_5()
+                        .px_6()
                         .py_3()
                         .border_t_1()
                         .border_color(border),
@@ -98,7 +102,7 @@ pub(super) fn tagged(selector: String, element: impl IntoElement) -> Div {
 
 /// Text meant to be read, not scanned: the body size with room between the lines.
 pub(super) fn reading(text: impl Into<SharedString>) -> Div {
-    div().text_sm().line_height(px(21.)).whitespace_normal().child(text.into())
+    div().text_size(px(16.)).line_height(px(25.)).whitespace_normal().child(text.into())
 }
 
 /// One part of a page: a small label over its content.
@@ -127,8 +131,8 @@ pub(super) fn criterion_heading(c: &Criterion) -> AnyElement {
             div()
                 .flex_1()
                 .min_w_0()
-                .text_size(px(18.))
-                .line_height(px(24.))
+                .text_size(px(24.))
+                .line_height(px(30.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_normal()
                 .child(c.title.clone()),
