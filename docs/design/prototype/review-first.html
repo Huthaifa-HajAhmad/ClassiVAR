@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassiVAR · Review-first mockup</title>
+<style id="tokens-fallback">
+    :root {
+      color-scheme: light;
+      --background: #eeede9;
+      --foreground: #141414;
+      --border: #dcdad3;
+      --input-border: #85827a;
+      --muted: #e5e4df;
+      --muted-foreground: #5a5954;
+      --accent: #e2e0da;
+      --accent-foreground: #141414;
+      --secondary: #e5e4df;
+      --secondary-foreground: #141414;
+      --popover: #fdfdfc;
+      --popover-foreground: #141414;
+      --primary: #141414;
+      --primary-hover: #2a2a28;
+      --primary-active: #000000;
+      --primary-foreground: #ffffff;
+      --ring: #141414;
+      --pathogenic: #c62828;
+      --benign: #1f5fb5;
+      --direction-ink: #ffffff;
+      --warning-fill: #ffe9a8;
+      --warning-ink: #2b2100;
+      --confirm-fill: #d6efdc;
+      --confirm-ink: #0b2a14;
+      --scrim: rgba(0, 0, 0, 0.45);
+      --class-p-fill: #c62828;
+      --class-p-ink: #ffffff;
+      --class-lp-fill: #f6c9c8;
+      --class-lp-ink: #0b0b0b;
+      --class-vus-fill: #e6e5e0;
+      --class-vus-ink: #0b0b0b;
+      --class-lb-fill: #cde2fb;
+      --class-lb-ink: #0b0b0b;
+      --class-b-fill: #1f5fb5;
+      --class-b-ink: #ffffff;
+      --panel-green-fill: #cdebd3;
+      --panel-green-ink: #0b3a17;
+      --panel-amber-fill: #ffe0a6;
+      --panel-amber-ink: #3d2600;
+      --panel-red-fill: #f8d0cc;
+      --panel-red-ink: #5c0f0b;
+      --panel-radius: 16px;
+      --card-radius: 10px;
+      --chip-radius: 7px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --edge-emphasis: color-mix(in srgb, var(--foreground) 55%, transparent);
+      --edge-hover: color-mix(in srgb, var(--foreground) 30%, transparent);
+      --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.1);
+      --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
+      --segment-raised: var(--popover);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --background: #0e0f11;
+      --foreground: #eceae4;
+      --border: #272a2f;
+      --input-border: #6d6e6a;
+      --muted: #1d2024;
+      --muted-foreground: #a3a39c;
+      --accent: #2a2e34;
+      --accent-foreground: #f4f2ec;
+      --secondary: #1d2024;
+      --secondary-foreground: #eceae4;
+      --popover: #16181b;
+      --popover-foreground: #eceae4;
+      --primary: #eceae4;
+      --primary-hover: #ffffff;
+      --primary-active: #c9c7c0;
+      --primary-foreground: #0e0f11;
+      --ring: #c9c7c0;
+      --class-p-fill: #c62828;
+      --class-p-ink: #ffffff;
+      --class-lp-fill: #5f1b1b;
+      --class-lp-ink: #ffd9d5;
+      --class-vus-fill: #33332f;
+      --class-vus-ink: #e8e7e1;
+      --class-lb-fill: #173a5e;
+      --class-lb-ink: #d6e8ff;
+      --class-b-fill: #1f5fb5;
+      --class-b-ink: #ffffff;
+      --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+      --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.55);
+      --segment-raised: var(--accent);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    .cv-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--panel-radius); box-shadow: var(--shadow-panel); }
+    .cv-card { background: var(--muted); border-radius: var(--card-radius); padding: var(--space-3); }
+    .cv-eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted-foreground); }
+    .cv-section-head { display: flex; flex-direction: column; gap: 2px; }
+    .cv-section-title { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--foreground); }
+    .cv-display { font-size: 34px; line-height: 40px; font-weight: 600; color: var(--foreground); }
+    .cv-figure { font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cv-caption { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+    .cv-segmented { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--card-radius); background: var(--muted); }
+    .cv-segment { border: none; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: var(--chip-radius); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .cv-segment:hover { background: var(--accent); color: var(--foreground); }
+    .cv-segment[aria-pressed="true"] { background: var(--segment-raised); color: var(--foreground); box-shadow: var(--shadow-lift); }
+    .cv-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--popover); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+    .cv-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--warning-fill); border: 1px solid var(--warning-ink); flex: none; }
+    .cv-btn { border: 1px solid transparent; background: transparent; color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .cv-btn:focus-visible, .cv-segment:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    .cv-btn-ghost:hover { background: var(--accent); }
+    .cv-btn-outline { border-color: var(--border); }
+    .cv-btn-outline:hover { background: var(--accent); }
+    .cv-btn-primary { background: var(--primary); color: var(--primary-foreground); }
+    .cv-btn-primary:hover { background: var(--primary-hover); }
+    .cv-notice { background: var(--warning-fill); color: var(--warning-ink); border-radius: var(--card-radius); padding: 10px 14px; font-size: 13px; line-height: 19px; font-weight: 500; }
+    .cv-chip { font-family: var(--font-mono); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; }
+    .cv-chip-pathogenic { background: var(--pathogenic); color: var(--direction-ink); }
+    .cv-chip-benign { background: var(--benign); color: var(--direction-ink); }
+    .cv-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+  </style>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=swap");
+:root { --reading: "Source Sans 3", "Segoe UI", sans-serif; --code: "IBM Plex Mono", Consolas, monospace; }
+body { margin: 0; color: var(--foreground); font: 16px/1.45 var(--reading); }
+button, select, textarea { font: inherit; color: inherit; }
+button, select { padding: 6px 12px; background: var(--popover); border: 1px solid var(--input-border); border-radius: 7px; cursor: pointer; }
+button:hover, select:hover, summary:hover { background: var(--accent); }
+button:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+.primary:hover { background: var(--primary-hover); }
+.app { background: var(--background); padding: 14px; }
+.bar, .case, .spread, .actions, .nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bar { margin-bottom: 12px; }
+.bar strong { font-size: 19px; letter-spacing: -.02em; }
+.spacer { flex: 1; }
+.small, label, dt { color: var(--muted-foreground); font-size: 14px; }
+.case-wrap, .review, .result, .history { background: var(--popover); border: 1px solid var(--border); border-radius: 14px; }
+.case-wrap { margin-bottom: 12px; }
+.case { padding: 12px 16px; column-gap: 22px; }
+.case div { display: grid; gap: 2px; }
+.case .actions { display: flex; }
+.case-details { padding: 0 16px 12px; margin: 0; }
+code, .points, .criteria-key { font-family: var(--code); overflow-wrap: anywhere; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.workspace[data-wide="true"] { grid-template-columns: minmax(0, 2.35fr) minmax(0, 1fr); }
+.workspace[data-history="true"] { grid-template-columns: minmax(165px, .66fr) minmax(0, 1.85fr) minmax(0, 1fr); }
+.review, .result, .history { min-width: 0; }
+.review { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: var(--review-height, none); }
+.review-head, .review-body, .nav, .result, .history { padding: 16px clamp(14px, 2vw, 26px); }
+.review-head, .nav { border-color: var(--border); border-style: solid; border-width: 0 0 1px; }
+.nav { border-width: 1px 0 0; justify-content: space-between; }
+.review-body { overflow: auto; scrollbar-color: var(--input-border) transparent; }
+.steps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.steps button { font-size: 14px; padding: 4px 9px; border-color: transparent; background: transparent; }
+.steps button[aria-current="step"] { background: var(--muted); font-weight: 700; border-color: var(--input-border); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(23px, 2.8vw, 34px); line-height: 1.08; letter-spacing: -.025em; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.2; letter-spacing: -.015em; }
+h3 { font-size: 17px; }
+p { max-width: 68ch; }
+.progress { height: 6px; background: var(--muted); border-radius: 4px; overflow: hidden; margin-top: 7px; }
+.progress span { display: block; height: 100%; background: var(--foreground); }
+.criteria { margin-top: 17px; }
+.row { display: grid; grid-template-columns: 53px minmax(0, 1fr) auto; align-items: start; gap: 10px; border-top: 1px solid var(--border); padding: 9px 0; }
+.row .small { display: block; }
+.criteria-key { font-weight: 600; background: var(--muted); border-radius: 5px; padding: 2px 5px; text-align: center; }
+.row button { font-size: 14px; }
+.context { margin-top: 15px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+.context p, .guide p { margin-top: 6px; }
+.guide { margin-top: 6px; padding: 9px 0; border-block: 1px solid var(--border); }
+.ladder { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(95px, 1fr)); gap: 5px; }
+.ladder li { border-top: 3px solid var(--input-border); padding: 5px; }
+.ladder li.active { border-color: var(--pathogenic); background: var(--muted); }
+.ladder span { display: block; font-size: 14px; }
+textarea { display: block; background: var(--popover); border: 1px solid var(--input-border); border-radius: 7px; width: 100%; margin: 4px 0 9px; padding: 6px; resize: vertical; }
+.result { position: sticky; top: 12px; }
+.result .spread { justify-content: space-between; }
+.result-body { margin-top: 10px; }
+.dial svg { display: block; width: 100%; max-width: 370px; height: auto; margin: auto; }
+.readout { text-align: center; margin: 5px 0 13px; }
+.readout h2 { font-size: 27px; }
+.readout .cv-pill { margin-top: 7px; }
+.warning { padding: 10px; background: var(--warning-fill); color: var(--warning-ink); border-radius: 8px; margin: 7px 0; }
+.figures { border-top: 1px solid var(--border); padding-top: 11px; }
+.evidence { display: grid; grid-template-columns: 37px minmax(0, 1fr) 32px; gap: 7px; align-items: center; margin-top: 5px; font-size: 13px; }
+.bar-track { height: 7px; background: var(--muted); border-radius: 5px; overflow: hidden; }
+.bar-track span { display: block; height: 100%; background: var(--pathogenic); }
+.threshold { margin-block: 9px; position: relative; display: grid; grid-template-columns: 2fr 6fr 6fr 4fr 4fr; text-align: center; font: 12px var(--code); }
+.threshold span { padding: 4px 0; }
+.threshold b { position: absolute; bottom: -4px; width: 3px; height: calc(100% + 8px); background: var(--foreground); box-shadow: 0 0 0 1px var(--popover); }
+details.table { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 8px; }
+summary { cursor: pointer; font-weight: 600; border-radius: 4px; }
+.reports { margin-top: 12px; padding-left: 13px; border-left: 2px solid var(--border); display: grid; gap: 15px; }
+.reports .cv-pill { white-space: normal; padding: 2px 7px; }
+.collapse { display: none; }
+.full-result { position: static; }
+.full-result header { margin-bottom: 10px; }
+.full-result .figures { max-width: 560px; margin-inline: auto; }
+.table-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 14px; margin-top: 12px; }
+.table-groups ul { margin: 5px 0; padding-inline-start: 21px; }
+.result-compact { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 16px; font-weight: 600; }
+.result-compact .cv-pill { font-weight: 400; }
+@media (min-width: 1051px) {
+  .review { --review-height: 710px; min-height: 430px; }
+}
+[hidden] { display: none !important; }
+@media (max-width: 1050px) {
+  .workspace, .workspace[data-wide], .workspace[data-history] { grid-template-columns: minmax(0, 1fr); }
+  .result { position: static; grid-row: 1; padding-block: 10px; }
+  .result-body { display: none; }
+  .result[data-expanded="true"] .result-body { display: block; }
+  .collapse { display: inline-block; }
+}
+@media (max-width: 1050px) and (max-height: 650px) {
+  .review { --review-height: 365px; }
+  .review-head, .nav { padding-block: 9px; }
+}
+@media (max-width: 570px) {
+  .app { padding: 8px; }
+  .case { column-gap: 12px; }
+  .case button { font-size: 14px; }
+  .row { grid-template-columns: 48px minmax(0, 1fr); }
+  .row button { grid-column: 2; justify-self: start; }
+}
+</style>
+<main class="app">
+  <header class="bar">
+    <strong>ClassiVAR</strong><span class="small">Review-first mockup</span>
+    <span class="spacer"></span>
+    <label>Scenario
+      <select id="scenario">
+        <option value="published">Published criteria</option>
+        <option value="empty">Empty review</option>
+        <option value="withheld">Withheld result</option>
+      </select>
+    </label>
+    <button id="theme" type="button">Dark theme</button>
+  </header>
+  <section class="case-wrap" aria-label="Case context">
+    <div class="case">
+      <div><span class="small">Variant · <strong>RYR1</strong></span><code>NM_000540.3:c.7354C&gt;T</code></div>
+      <div><span class="small">Condition</span><strong>RYR1-related myopathy</strong></div>
+      <div><span class="small">Inheritance</span><span>Unknown</span></div>
+      <span class="spacer"></span>
+      <div class="actions">
+        <button id="context" aria-expanded="false" aria-controls="case-details">Case details</button>
+        <button id="reports" aria-expanded="false" aria-controls="history">Earlier reports</button>
+      </div>
+    </div>
+    <p class="case-details small" id="case-details" hidden><code>CA024770</code> · ClinVar variation <code>65979</code> · <code>MONDO:0100150</code>. The published case uses transcript <code>NM_000540.3</code>. Inheritance is unspecified in the panel record.</p>
+  </section>
+  <div class="workspace" id="workspace">
+    <aside id="history" class="history" hidden>
+      <h2>Earlier reports</h2>
+      <div class="reports">
+        <div><b>2026 · Congenital Myopathies VCEP</b><p id="history-p"></p><p class="small">RYR1-related myopathy · same condition</p></div>
+        <div><b>2023 · Malignant Hyperthermia Susceptibility VCEP</b><p id="history-lp"></p><p class="small">Different condition. Excluded from comparison.</p></div>
+      </div>
+    </aside>
+    <section class="review" aria-label="Guided review">
+      <header class="review-head"><div class="spread" id="progress-label"></div><div id="progress"></div><nav class="steps" id="steps" aria-label="Review steps"></nav></header>
+      <div class="review-body" id="review-body"></div>
+      <footer class="nav" id="navigation"></footer>
+    </section>
+    <aside class="result" id="result" data-expanded="false" aria-label="Today's assessment">
+      <div class="spread"><strong>Today’s assessment</strong><span id="result-compact" class="result-compact" aria-live="polite"></span><button class="collapse" id="explain" aria-expanded="false" aria-controls="result-body">Show explanation</button></div>
+      <div class="result-body" id="result-body"></div>
+    </aside>
+  </div>
+  <section class="result full-result" id="full-result" hidden></section>
+</main>
+<script>
+"use strict";
+function renderDialSvg(items, info) {
+  const empty = !info || info.withheld;
+  const zones = [
+    { c: "var(--class-b-fill)", a0: 180, a1: 148, cls: "B" },
+    { c: "var(--class-lb-fill)", a0: 148, a1: 112, cls: "LB" },
+    { c: "var(--class-vus-fill)", a0: 112, a1: 68, cls: "VUS" },
+    { c: "var(--class-lp-fill)", a0: 68, a1: 32, cls: "LP" },
+    { c: "var(--class-p-fill)", a0: 32, a1: 0, cls: "P" }
+  ];
+  const pt = (r, deg) => {
+    const rad = (deg * Math.PI) / 180;
+    return [160 + r * Math.cos(rad), 156 - r * Math.sin(rad)];
+  };
+  const arc = (r1, r2, d0, d1) => {
+    const [x1, y1] = pt(r2, d0), [x2, y2] = pt(r2, d1);
+    const [x3, y3] = pt(r1, d1), [x4, y4] = pt(r1, d0);
+    return `M ${x1} ${y1} A ${r2} ${r2} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${r1} ${r1} 0 0 0 ${x4} ${y4} Z`;
+  };
+  const bandPaths = zones.map(z => {
+    const isCurrent = info && !info.withheld && info.short === z.cls;
+    const fill = empty ? "var(--muted)" : z.c;
+    const op = empty ? 1 : (isCurrent ? 1 : 0.35);
+    const stroke = isCurrent ? "var(--edge-emphasis)" : "none";
+    return `<path d="${arc(106, 134, z.a0, z.a1)}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="2" />`;
+  }).join("");
+  const total = info && !info.withheld ? info.total : 0;
+  const needleDeg = empty ? null : Math.max(4, Math.min(176, 180 - ((total + 8) / 22) * 180));
+  const needle = needleDeg === null ? "" : (() => {
+    const [nx, ny] = pt(102, needleDeg);
+    return `<line x1="160" y1="156" x2="${nx}" y2="${ny}" stroke="var(--foreground)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="160" cy="156" r="5" fill="var(--foreground)"/>`;
+  })();
+  return `<svg width="320" height="172" viewBox="0 0 320 172" role="img" aria-label="Classification dial">${bandPaths}${needle}</svg>`;
+}
+const steps = [
+  ["Population", "How common is the variant in population data?", ["PM2", "BS1"], "Check the population evidence", "Inspect the allele count and coverage for this transcript’s variant. The panel recorded PM2 at Supporting."],
+  ["Predictors", "What do the predictors say?", ["PP3"], "Review the computational evidence", "Check the predictor, its calibration, and the threshold used. The panel recorded PP3 at Supporting."],
+  ["Functional", "What do functional studies show?", ["PS3"], "Check the assay and controls", "Review whether the assay measures a relevant function and how the study validated its controls. The panel recorded PS3 at Moderate."],
+  ["Case data", "What evidence comes from affected people?", ["PS4"], "Review the reported cases", "Check how affected individuals were selected and counted. The panel recorded PS4 at Strong."],
+  ["Segregation", "Does the variant track with disease in families?", ["PP1"], "Review the family evidence", "Check the reported segregation and whether observations are independent. The panel recorded PP1 at Strong."],
+  ["Summary", "Review your decisions", [], "", ""]
+];
+const criteria = {
+  PM2: ["Absent or extremely rare in population data", 1, "Supporting", "Supporting", "Moderate"],
+  BS1: ["More frequent than expected for the disease", -4, "Strong", "Strong", "Strong"],
+  PP3: ["Predictions support a damaging effect", 1, "Supporting", "Supporting", "Strong"],
+  PS3: ["Functional studies show damage", 2, "Moderate", "Strong", "Very strong"],
+  PS4: ["More common in affected people", 4, "Strong", "Strong", "Strong"],
+  PP1: ["Co-segregation with disease", 4, "Strong", "Supporting", "Strong"]
+};
+const codes = Object.keys(criteria);
+const published = codes.filter(code => code !== "BS1");
+const status = '<span class="cv-pill"><span class="cv-pill-dot"></span>UNVERIFIED rules v0.14.0-draft</span>';
+const names = {P:"Pathogenic", LP:"Likely pathogenic", VUS:"Uncertain significance (VUS)", LB:"Likely benign", B:"Benign"};
+const labels = {applied:"Applied", deferred:"Deferred", excluded:"Does not apply"};
+const $ = id => document.getElementById(id);
+const input = (text, action, attrs = "") => '<button type="button" data-action="' + action + '" ' + attrs + '>' + text + '</button>';
+const signed = n => n < 0 ? "−" + -n : "+" + n;
+let decisions, notes, step, guide;
+function load(scenario) {
+  decisions = {};
+  notes = {};
+  if (scenario !== "empty") for (const code of published) decisions[code] = "applied";
+  if (scenario === "withheld") decisions.BS1 = "applied";
+  step = scenario === "published" ? 2 : 0;
+  guide = scenario === "published" ? "PS3" : null;
+  render();
+}
+
+function assessment() {
+  const applied = codes.filter(code => decisions[code] === "applied");
+  const total = applied.reduce((sum, code) => sum + criteria[code][1], 0);
+  const withheld = applied.includes("PM2") && applied.includes("BS1");
+  const short = !applied.length || withheld ? null : total >= 10 ? "P" : total >= 6 ? "LP" : total >= 0 ? "VUS" : "LB";
+  return {applied, total, withheld, short, title: short ? names[short] : withheld ? "Class withheld" : "No class yet"};
+}
+
+function renderResult(a) {
+  const info = a.short ? a : null;
+  const line = a.short ? a.title + " · " + signed(a.total) : a.title;
+  $("result-compact").innerHTML = line + " " + status;
+  const bars = a.applied.map(code => {
+    const points = criteria[code][1];
+    return '<div class="evidence"><code>' + code + '</code><div class="bar-track" aria-hidden="true"><span style="width:' +
+      Math.abs(points) * 25 + '%;' + (points < 0 ? "background:var(--benign)" : "") + '"></span></div><span class="points">' + signed(points) + '</span></div>';
+  }).join("");
+  const band = a.short ? '<div class="threshold" role="img" aria-label="Points scale, current total ' + signed(a.total) + '">' +
+    ["B", "LB", "VUS", "LP", "P"].map(k => '<span style="background:var(--class-' + k.toLowerCase() + '-fill);color:var(--class-' + k.toLowerCase() + '-ink)">' + k + '</span>').join("") +
+    '<b style="left:' + ((a.total + 8) / 22 * 100) + '%"></b></div>' : "";
+  const next = a.short === "P" ? (a.total - 9) + " fewer net points reach the likely pathogenic range." :
+    a.short === "LP" ? (10 - a.total) + " more net points reach the pathogenic range." :
+    a.short === "VUS" ? (6 - a.total) + " more net points reach the likely pathogenic range." :
+    "The marker shows the current points range.";
+  $("result-body").innerHTML = '<div class="dial">' + renderDialSvg([], info) + '</div>' +
+    (a.withheld ? '<p class="warning">PM2 and BS1 contradict each other. Revisit the population decision.</p>' :
+      !a.short ? '<p class="small">Apply a criterion to see a class.</p>' : '') +
+    (bars ? '<section class="figures"><h3>' + (a.withheld ? "Applied criteria" : "Counted evidence") + '</h3>' + bars + '</section>' : '') +
+    (band ? '<section class="figures" style="margin-top:12px"><h3>What would change the points range?</h3>' + band +
+      '<p class="small">' + next + '</p></section>' : '') +
+    input("Open full explanation", "full", 'style="margin-top:12px"');
+}
+
+function guideContent(code) {
+  const [, points, strength, defaultStrength, limit] = criteria[code];
+  const ladder = [1, 2, 4, 8].map((value, i) => {
+    const name = ["Supporting", "Moderate", "Strong", "Very strong"][i];
+    const marks = [decisions[code] === "applied" && strength === name ? "Applied" : "", name === defaultStrength ? "Default" : "", name === limit ? "Limit" : ""].filter(Boolean);
+    const above = ["Supporting", "Moderate", "Strong", "Very strong"].indexOf(limit) < i;
+    return '<li class="' + (marks.includes("Applied") ? "active" : "") + '"><b>' + name + '</b><span class="points">' +
+      signed(points < 0 ? -value : value) + '</span><span>' + (above ? "Above limit" : marks.join(" · ")) + '</span></li>';
+  }).join("");
+  return '<section class="guide" aria-label="' + code + ' criterion guide"><h3>Evidence strength</h3>' +
+    '<ol class="ladder" aria-label="Evidence strength">' + ladder + '</ol><label for="note">Evidence note</label><textarea id="note" rows="2" placeholder="Record the source or reason for your decision"></textarea>' +
+    '<div class="actions">' + (decisions[code] === "applied" ? input("Remove " + code, "remove:" + code) :
+      input("Apply " + code + " · " + strength + " (" + signed(points) + ")", "applied:" + code, 'class="primary"')) +
+    input("Does not apply", "excluded:" + code) + input("Defer", "deferred:" + code) + input("Close guide", "close") + '</div></section>';
+}
+
+function criterionRow(code) {
+  const [description, points, strength] = criteria[code];
+  const state = decisions[code];
+  return '<div class="row"><span class="criteria-key">' + code + '</span><div><strong>' + description + '</strong><span class="small">' +
+    (state === "applied" ? "Applied · " + strength + " · " + signed(points) : labels[state] || "Not yet reviewed") +
+    '</span></div>' + input(guide === code ? "Close guide" : "Open guide", guide === code ? "close" : "guide:" + code,
+      'aria-label="' + (guide === code ? "Close " : "Open ") + code + ' guide"') + '</div>' + (guide === code ? guideContent(code) : "");
+}
+function render() {
+  const a = assessment();
+  const summary = step === steps.length - 1;
+  const [name, question, items, check, detail] = steps[step];
+  const done = codes.filter(code => ["applied","excluded"].includes(decisions[code])).length;
+  const deferred = codes.filter(code => decisions[code] === "deferred");
+  $("progress-label").innerHTML = '<strong>Guided review</strong><span class="spacer"></span><span class="small">' +
+    done + ' of ' + codes.length + ' reviewed</span>' + input("Review deferred · " + deferred.length, "resume-deferred", deferred.length ? "" : "disabled");
+  $("progress").innerHTML = '<div class="progress" role="progressbar" aria-label="Criteria reviewed" aria-valuemin="0" aria-valuemax="6" aria-valuenow="' +
+    done + '"><span style="width:' + done / codes.length * 100 + '%"></span></div>';
+  $("steps").innerHTML = steps.map(([label], i) => input(label, "step:" + i, i === step ? 'aria-current="step"' : "")).join("");
+  const intro = summary ? '<div class="context"><div class="spread"><strong>RYR1-related myopathy</strong>' +
+    (a.short ? '<strong>' + a.title + ' · ' + signed(a.total) + '</strong>' : '<strong>' + a.title + '</strong>') + status +
+    '</div><p class="small">' + (a.withheld ? "PM2 and BS1 are both applied. Review their conflict before interpreting the result." :
+      deferred.length ? deferred.join(", ") + " deferred." : "No deferred decisions.") + '</p></div>' :
+    '<details class="context" id="check" open><summary>' + check + '</summary><p>' + detail +
+      '</p><p class="small">Source · ClinGen Congenital Myopathies VCEP, 2026</p></details>';
+  $("review-body").innerHTML = '<h1 tabindex="-1" id="question">' + question + '</h1>' + intro + '<section class="criteria"><h3>' +
+    (summary ? "Criterion decisions and notes" : "Criteria for this question") + '</h3>' +
+    (summary ? codes : items).map(criterionRow).join("") + '</section>';
+  if (guide) $("note").value = notes[guide] || "";
+  if (summary) for (const row of $("review-body").querySelectorAll(".row")) {
+    const note = notes[row.firstElementChild.textContent]?.trim();
+    if (!note) continue;
+    const line = document.createElement("span");
+    line.className = "small";
+    line.textContent = note;
+    row.children[1].append(line);
+  }
+  $("workspace").dataset.wide = Boolean(guide || summary);
+  $("navigation").innerHTML = input("Previous", "step:" + (step - 1), step === 0 ? "disabled" : "") +
+    '<span class="small">' + (summary ? "Review summary" : "Step " + (step + 1) + " of " + (steps.length - 1) + " · " + name) + '</span>' +
+    (summary ? input("Back to first question", "step:0") :
+      input(step === steps.length - 2 ? "Review summary" : "Next question", "step:" + (step + 1), 'class="primary"'));
+  renderResult(a);
+  $("full-result").innerHTML = fullExplanation(a);
+}
+
+function fullExplanation(a) {
+  const strengths = {VS:"Very strong", S:"Strong", M:"Moderate", P:"Supporting", A:"Stand-alone"};
+  const rows = {
+    P:["2VS*", "1VS 1S", "1VS 2M", "1VS 1M 1P", "1VS 2P", "2S", "1S 3M", "1S 2M 2P", "1S 1M 4P"],
+    LP:["1VS 1M", "1VS 1P†", "1S 1M", "1S 2P", "3M", "2M 2P", "1M 4P"],
+    B:["1A", "2S"], LB:["1S 1P", "2P", "1M‡"]
+  };
+  const groups = Object.entries(rows).map(([key, entries]) => {
+    const benign = key.includes("B");
+    const available = a.applied.filter(code => (criteria[code][1] < 0) === benign).map(code => criteria[code][2]);
+    return '<section><h3>' + names[key] + '</h3><ul>' + entries.map(entry => {
+      const needs = entry.match(/\d+[A-Z]+/g).map(token => [Number(token[0]), strengths[token.slice(1)]]);
+      const met = needs.every(([n, word]) => available.filter(value => value === word).length >= n);
+      return '<li>' + needs.map(([n, word]) => n + ' × ' + word).join(' + ') +
+        (entry.match(/[*†‡]/) || '') + (met ? ' <strong>· Met</strong>' : '') + '</li>';
+    }).join('') + '</ul></section>';
+  }).join('');
+  return '<header class="spread"><h2 tabindex="-1" id="explanation-title">Full explanation</h2><span class="spacer"></span>' +
+    input("Back to review", "back") + '</header><div class="readout"><h2>' + a.title + '</h2>' +
+    (a.short ? '<strong class="points">' + signed(a.total) + ' points</strong><br>' : '') + status +
+    '</div>' + $("result-body").innerHTML.replace(/<button[^>]+data-action="full"[^>]*>.*?<\/button>/, "") +
+    '<details class="table"><summary>2015 combining table and later additions</summary>' + status +
+    '<div class="table-groups">' + groups + '</div><p class="small">* Tavtigian 2020 points · † ClinGen 2020 · ‡ Pejaver 2022</p></details>';
+}
+
+function go(action) {
+  const [kind, code] = action.split(":");
+  if (kind === "full" || kind === "back") {
+    const full = kind === "full";
+    $("full-result").hidden = !full;
+    $("workspace").hidden = full;
+    $(full ? "explanation-title" : "question").focus();
+    return;
+  }
+  if (kind === "step") { step = Number(code); guide = null; }
+  else if (kind === "resume-deferred") {
+    const first = codes.find(item => decisions[item] === "deferred");
+    step = steps.findIndex(([, , items]) => items.includes(first));
+    guide = first;
+  } else if (kind === "guide") guide = code;
+  else if (kind === "close") guide = null;
+  else {
+    if (kind === "remove") delete decisions[code];
+    else decisions[code] = kind;
+    guide = null;
+  }
+  render();
+  const opened = guide ? $("note") : null;
+  (opened || $("question")).focus();
+}
+
+for (const [button, target] of [["context", "case-details"], ["reports", "history"]]) {
+  $(button).onclick = () => {
+    $(target).hidden = !$(target).hidden;
+    $(button).setAttribute("aria-expanded", String(!$(target).hidden));
+    if (target === "history") $("workspace").dataset.history = String(!$(target).hidden);
+  };
+}
+$("scenario").onchange = event => {
+  $("full-result").hidden = true;
+  $("workspace").hidden = false;
+  load(event.target.value);
+};
+$("theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").textContent = dark ? "Light theme" : "Dark theme";
+};
+$("explain").onclick = () => {
+  const show = $("result").dataset.expanded !== "true";
+  $("result").dataset.expanded = String(show);
+  $("explain").setAttribute("aria-expanded", String(show));
+  $("explain").textContent = show ? "Hide explanation" : "Show explanation";
+};
+document.addEventListener("click", event => {
+  const control = event.target.closest("[data-action]");
+  if (control) go(control.dataset.action);
+});
+document.addEventListener("input", event => {
+  if (event.target.id === "note") notes[guide] = event.target.value;
+});
+$("history-p").innerHTML = "Pathogenic " + status;
+$("history-lp").innerHTML = "Likely pathogenic " + status;
+load("published");
+</script>
+</html>

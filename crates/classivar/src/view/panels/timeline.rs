@@ -129,7 +129,9 @@ fn points_in_words(points: i32) -> String {
 /// same total as the history table's. Nothing is drawn (None) unless today's
 /// class is shown, like the points scale.
 fn timeline(re: &Reevaluation) -> Option<Timeline> {
-    let today = re.today.as_ref().ok().filter(|today| today.class().is_some())?;
+    let today = re.today.as_ref().ok()?;
+    // The class shown, not the points class: a gene of uncertain significance lowers it to VUS.
+    let today_class = today.class()?;
     let mut bars = Vec::new();
     let mut parts = Vec::new();
     let mut skipped = Skipped::default();
@@ -146,8 +148,8 @@ fn timeline(re: &Reevaluation) -> Option<Timeline> {
         bars.push(bar(bar_label(record, shares_year), format!("reported {reported}"), *points));
         parts.push(format!("{} {} reported {reported} ({})", record.year, record.label, points_in_words(*points)));
     }
-    bars.push(bar("Today".to_string(), format!("now {}", today.points_class.short()), today.total_points));
-    parts.push(format!("today {}, {}", points_in_words(today.total_points), today.points_class.short()));
+    bars.push(bar("Today".to_string(), format!("now {}", today_class.short()), today.total_points));
+    parts.push(format!("today {}, {}", points_in_words(today.total_points), today_class.short()));
     let summary = format!("{}.{}", parts.join("; "), skipped.sentence());
     Some(Timeline { bars, summary })
 }
@@ -296,8 +298,20 @@ mod tests {
         assert_eq!((old.from, old.to, old.end.as_str()), (0, 4, "= 4"));
         assert_eq!(old.note, "reported VUS", "the lab's class is written, not drawn");
         assert_eq!((now.from, now.to), (0, today_result.total_points));
-        assert_eq!(now.note, format!("now {}", today_result.points_class.short()));
+        assert_eq!(now.note, format!("now {}", today_result.class().unwrap().short()));
         assert!(drawn.bars.iter().all(|b| !b.hollow), "recorded evidence is applied, so it is filled");
+    }
+
+    #[test]
+    fn today_is_named_by_the_class_shown_not_by_the_points_alone() {
+        // PS1 + PS3 is 8 points (Likely pathogenic). With the gene-disease link not
+        // established the class shown is VUS, and the timeline must say the same.
+        let records = [record("Lab A", 2019, Class::Vus, &[("PS1", Strength::Strong)])];
+        let today = [Applied::new("PS1", Strength::Strong), Applied::new("PS3", Strength::Strong)];
+        let re = rules().reevaluate_in(&records, &today, classivar_core::GeneDecision::NotEstablished);
+        let drawn = timeline(&re).expect("today has a class");
+        assert_eq!(drawn.bars[1].note, "now VUS");
+        assert!(drawn.summary.ends_with("today 8 points, VUS."), "{}", drawn.summary);
     }
 
     #[test]

@@ -134,7 +134,7 @@ fn contradicting_criteria_withhold_the_class() {
     assert_eq!(a.class(), None);
 
     // BA1 + PM2 must not be turned into "Likely benign" by adding the points.
-    let a = apply(&[("BA1", StandAlone), ("PM2", Moderate)]);
+    let a = apply(&[("BA1", StandAlone), ("PM2", Supporting)]);
     assert_eq!(a.class(), None);
 
     // PP3 + BP4: computational evidence cannot point both ways.
@@ -200,20 +200,33 @@ fn a_guide_answer_is_not_reported_as_a_manual_strength_change() {
 }
 
 #[test]
+fn pm2_counts_at_supporting_today_and_at_moderate_only_in_an_old_record() {
+    // ClinGen SVI PM2 v1.0 (2020) lowered PM2 from Moderate to Supporting and gives
+    // no general route back. PVS1 + PM2_Moderate would be 10 points (Pathogenic);
+    // with PM2_Supporting it is 9 (Likely pathogenic), the result SVI intended.
+    let today = [Applied::new("PM2", Moderate)];
+    assert_eq!(rules().assess(&today), Err(AssessError::StrengthNotAllowed { code: "PM2".into(), strength: Moderate }));
+    // A record made under the 2015 rules is still read as it was made.
+    let old = rules().assess_as(&applied(&[("PVS1", VeryStrong), ("PM2", Moderate)]), Counting::AsRecorded).unwrap();
+    assert_eq!(old.points_class, Class::Pathogenic);
+    assert_eq!(apply(&[("PVS1", VeryStrong), ("PM2", Supporting)]).class(), Some(Class::LikelyPathogenic));
+}
+
+#[test]
 fn the_reason_for_a_raised_strength_travels_with_the_warning() {
-    let list = [Applied::new("PM2", Moderate).with_reason("founder population")];
+    let list = [Applied::new("PP3", Moderate).with_reason("REVEL 0.80")];
     let a = rules().assess(&list).unwrap();
     assert!(a.warnings.contains(&Warning::StrengthChanged {
-        code: "PM2".into(),
+        code: "PP3".into(),
         from: Supporting,
         to: Moderate,
-        reason: Some("founder population".into())
+        reason: Some("REVEL 0.80".into())
     }));
     // Empty and over-long reasons are refused at the door.
-    let empty = [Applied::new("PM2", Moderate).with_reason("  ")];
-    assert_eq!(rules().assess(&empty), Err(AssessError::BadReason { code: "PM2".into() }));
-    let long = [Applied::new("PM2", Moderate).with_reason("x".repeat(MAX_REASON_CHARS + 1))];
-    assert_eq!(rules().assess(&long), Err(AssessError::BadReason { code: "PM2".into() }));
+    let empty = [Applied::new("PP3", Moderate).with_reason("  ")];
+    assert_eq!(rules().assess(&empty), Err(AssessError::BadReason { code: "PP3".into() }));
+    let long = [Applied::new("PP3", Moderate).with_reason("x".repeat(MAX_REASON_CHARS + 1))];
+    assert_eq!(rules().assess(&long), Err(AssessError::BadReason { code: "PP3".into() }));
 }
 
 #[test]
@@ -240,10 +253,10 @@ fn discouraged_criteria_count_when_rescoring_an_old_record() {
 
 #[test]
 fn changing_a_strength_is_reported() {
-    let a = apply(&[("PM2", Moderate)]);
+    let a = apply(&[("PP3", Moderate)]);
     assert_eq!(a.total_points, 2);
     assert!(a.warnings.contains(&Warning::StrengthChanged {
-        code: "PM2".into(),
+        code: "PP3".into(),
         from: Supporting,
         to: Moderate,
         reason: None

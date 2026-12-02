@@ -47,6 +47,7 @@ impl Workbench {
             .flex_none()
             .flex()
             .items_center()
+            .flex_wrap()
             .gap_3()
             .px_6()
             .pt_4()
@@ -99,8 +100,9 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         body.child(self.hero(result, variant, cx))
-            .children(self.review_strip(cx))
+            .when(!self.review_first(), |body| body.children(self.review_strip(cx)))
             .child(self.explanation_grid(result, variant, cx))
+            .when(combining_table::is_shown(result), |body| body.child(self.table_disclosure(result, cx)))
             .into_any_element()
     }
 
@@ -115,20 +117,10 @@ impl Workbench {
             .gap_x_10()
             .gap_y_6()
             .when(!result.items.is_empty(), |grid| {
-                grid.child(cell(
-                    explanation_section("Composition", "What it is made of", cx).child(self.makeup(result, cx)),
-                ))
-            })
-            .when(combining_table::is_shown(result), |grid| {
-                grid.child(cell(
-                    explanation_section("2015 table", "What the 2015 table says", cx)
-                        .child(self.combining_table(result, cx)),
-                ))
+                grid.child(cell(explanation_section("What it is made of").child(self.makeup(result, cx))))
             })
             .when(result.class().is_some(), |grid| {
-                grid.child(cell(
-                    explanation_section("Moves", "What would change it", cx).child(self.what_changes(result, cx)),
-                ))
+                grid.child(cell(explanation_section("What would change it").child(self.what_changes(result, cx))))
             })
             .when(result.class().is_none() && result.has_evidence, |grid| {
                 grid.child(cell(
@@ -139,16 +131,36 @@ impl Workbench {
                 ))
             })
             .when(self.has_case_data(cx), |grid| {
-                grid.child(cell(
-                    explanation_section("Notes", "Notes on this result", cx).child(self.notes(result, variant, cx)),
-                ))
+                grid.child(cell(explanation_section("Notes on this result").child(self.notes(result, variant, cx))))
             })
             .when(result.class().is_some(), |grid| {
                 grid.child(cell(
-                    explanation_section("Rules", "About these rules", cx)
-                        .child(caption(muted).child(rules_about_text(self.rules))),
+                    explanation_section("About these rules").child(caption(muted).child(rules_about_text(self.rules))),
                 ))
             })
+    }
+
+    fn table_disclosure(&self, result: &Assessment, cx: &mut Context<Self>) -> Div {
+        let button = Button::new("combining-table-toggle")
+            .label(if self.review_layout.table_open {
+                "Hide 2015 combining table"
+            } else {
+                "Show 2015 combining table"
+            })
+            .outline()
+            .small()
+            .toggled(self.review_layout.table_open)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.review_layout.table_open = !this.review_layout.table_open;
+                cx.notify();
+            }));
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap_4()
+            .child(super::focus::tagged("combining-table-toggle".into(), button))
+            .when(self.review_layout.table_open, |body| body.child(self.combining_table(result, cx)))
     }
 
     /// What a reported variant adds under the result: the verdict, what changed, the
@@ -160,45 +172,35 @@ impl Workbench {
         variant: Option<&str>,
         cx: &mut Context<Self>,
     ) -> Vec<Div> {
-        let mut sections =
-            vec![explanation_section("Verdict", "Verdict against the latest report", cx).child(self.verdict_card(
-                reevaluation.filter(|_| incomplete.is_empty()),
-                incomplete,
-                cx,
-            ))];
+        let mut sections = vec![explanation_section("Verdict against the latest report").child(self.verdict_card(
+            reevaluation.filter(|_| incomplete.is_empty()),
+            incomplete,
+            cx,
+        ))];
         if let Some(re) = reevaluation {
             if let Some(focus) = self.report_focus(re, cx) {
                 sections.insert(0, focus);
             }
             if incomplete.is_empty() && re.latest_index.is_some() && re.verdict.is_some() {
-                sections.push(
-                    explanation_section("Changes", "What changed since the latest record", cx)
-                        .child(self.reasons_list(re, cx)),
-                );
+                sections
+                    .push(explanation_section("What changed since the latest record").child(self.reasons_list(re, cx)));
             }
             if !re.records.is_empty() {
                 if re.today.as_ref().is_ok_and(|today| today.class().is_some()) {
-                    sections.push(
-                        explanation_section("Timeline", "Records against today, in points", cx)
-                            .child(self.timeline(re, cx)),
-                    );
+                    sections.push(explanation_section("Records against today, in points").child(self.timeline(re, cx)));
                 }
                 sections.push(
-                    explanation_section("History", "History against today's rules", cx)
+                    explanation_section("History against today's rules")
                         .child(crate::look::card(cx).p_4().child(self.history_table(re, cx))),
                 );
             }
             // Today's own notes stay visible while a record is being edited.
             if let (Editing::Record(_), Ok(today)) = (self.editing, &re.today) {
-                sections.push(
-                    explanation_section("Notes", "Notes on your evidence", cx).child(self.notes(today, variant, cx)),
-                );
+                sections.push(explanation_section("Notes on your evidence").child(self.notes(today, variant, cx)));
             }
         }
         if self.records.iter().any(|r| r.class == Some(Class::Vus)) {
-            sections.push(
-                explanation_section("Reference", "What the VUS sub-tiers mean", cx).child(self.tier_reference(cx)),
-            );
+            sections.push(explanation_section("What the VUS sub-tiers mean").child(self.tier_reference(cx)));
         }
         sections
     }

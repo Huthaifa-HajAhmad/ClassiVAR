@@ -23,7 +23,7 @@ const PUBLISHED_CEILINGS: [(&str, Strength, &str); 26] = [
     ("PS3", Strength::VeryStrong, "Brnich 2019, OddsPath above 350"),
     ("PS4", Strength::Strong, "Richards 2015"),
     ("PM1", Strength::Moderate, "Richards 2015"),
-    ("PM2", Strength::Moderate, "Richards 2015 (ClinGen 2020 lowered the default)"),
+    ("PM2", Strength::Supporting, "ClinGen SVI PM2 v1.0 (2020): Moderate lowered to Supporting"),
     ("PM3", Strength::VeryStrong, "ClinGen SVI PM3 v1.0, Table 2"),
     ("PM4", Strength::Moderate, "Richards 2015"),
     ("PM5", Strength::Moderate, "Richards 2015"),
@@ -40,7 +40,7 @@ const PUBLISHED_CEILINGS: [(&str, Strength, &str); 26] = [
     ("BP1", Strength::Supporting, "Richards 2015"),
     ("BP2", Strength::Supporting, "Richards 2015"),
     ("BP3", Strength::Supporting, "Richards 2015"),
-    ("BP4", Strength::Moderate, "Pejaver 2022"),
+    ("BP4", Strength::Strong, "Pejaver 2022, Table 3 (BP4_Strong)"),
     ("BP5", Strength::Supporting, "Richards 2015"),
     ("BP7", Strength::Strong, "Walker 2023, BP7_Strong (RNA)"),
 ];

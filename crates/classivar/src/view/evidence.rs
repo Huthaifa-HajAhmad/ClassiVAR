@@ -282,12 +282,22 @@ mod tests {
 
     #[test]
     fn a_reason_is_kept_with_its_strength_and_dropped_when_the_strength_is_lowered() {
-        let kept = Applied::new("PM2", Strength::Moderate).with_reason("founder population");
-        let lowered = Applied::new("PP3", Strength::VeryStrong).with_reason("high score");
+        let kept = Applied::new("PP3", Strength::Moderate).with_reason("REVEL 0.80");
+        let lowered = Applied::new("PS1", Strength::VeryStrong).with_reason("high score");
         let (today, _) = carry_forward(rules(), &[kept, lowered]);
         let today: std::collections::BTreeMap<_, _> = today.into_iter().collect();
-        assert_eq!(today["PM2"].reason.as_deref(), Some("founder population"));
-        assert_eq!(today["PP3"].reason, None);
+        assert_eq!(today["PP3"].reason.as_deref(), Some("REVEL 0.80"));
+        assert_eq!(today["PS1"].reason, None);
+    }
+
+    #[test]
+    fn a_2015_pm2_moderate_is_copied_at_supporting_and_said() {
+        // ClinGen SVI PM2 v1.0 (2020) lowered PM2 to Supporting; a 2015-era record's
+        // Moderate must not count at Moderate in today's evidence.
+        let (today, changes) = carry_forward(rules(), &[Applied::new("PM2", Strength::Moderate)]);
+        assert_eq!(today[0].1.strength, Strength::Supporting);
+        assert_eq!(changes, vec![Change::Lowered { code: "PM2".into(), to: Strength::Supporting }]);
+        assert!(copy_note(&changes).unwrap().contains("PM2 to Supporting"));
     }
 
     #[test]

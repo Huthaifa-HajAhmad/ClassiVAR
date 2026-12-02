@@ -2,6 +2,7 @@
 //! explanation. The curator always decides which criteria apply. This code
 //! only adds up and explains; it never picks criteria itself.
 
+mod ba1_exception;
 mod classic;
 mod gene_limit;
 mod item;
@@ -18,6 +19,8 @@ use crate::model::{Class, Direction, Strength};
 use crate::rules::{RuleSet, RuleSetRef};
 use classic::classic_class;
 use pairs::double_counting_warnings;
+
+pub use ba1_exception::TodayLimits;
 
 /// One criterion the curator applied, at the strength they chose.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -173,12 +176,15 @@ pub struct Assessment {
     /// The gene's link to the disease is not established, so a pathogenic class
     /// is shown as VUS (see `gene_limit`). Set by `in_gene_of_uncertain_significance`.
     pub gene_of_uncertain_significance: bool,
+    /// The variant is on the BA1 exception list, so a counted BA1 withholds the class
+    /// (see `ba1_exception`). Set by `on_ba1_exception_list`.
+    pub ba1_exception_listed: bool,
 }
 
 impl Assessment {
     /// The class to show, or None when there is nothing to classify (no evidence),
-    /// the evidence contradicts itself, it meets rules on both sides, or a pair
-    /// exceeds its combined limit. In a gene of uncertain significance a
+    /// the evidence contradicts itself, it meets rules on both sides, a pair
+    /// exceeds its combined limit, or BA1 counts for a variant on the BA1 exception list. In a gene of uncertain significance a
     /// pathogenic class is shown as VUS.
     pub fn class(&self) -> Option<Class> {
         let class = self.class_before_gene_limit()?;
@@ -190,7 +196,8 @@ impl Assessment {
         (self.has_evidence
             && self.conflicts.is_empty()
             && !(self.both_sides_met && self.points_class != Class::Vus)
-            && self.combination_overuse.is_empty())
+            && self.combination_overuse.is_empty()
+            && !self.ba1_excluded())
         .then_some(self.points_class)
     }
 
@@ -272,6 +279,7 @@ impl RuleSet {
             to_upgrade: None,
             to_downgrade: None,
             gene_of_uncertain_significance: false,
+            ba1_exception_listed: false,
             items,
         };
         // A withheld class has no "next class": the hint would contradict the banner.

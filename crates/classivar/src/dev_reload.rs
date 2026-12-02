@@ -263,10 +263,10 @@ mod tests {
         let (state, theme, rules) = PollState::from_watch(watch).poll();
         assert!(theme.is_none() && rules.is_none(), "nothing changed yet");
 
-        file.write(edited(RULES_TOML, "version = \"0.14.0-draft\"", "version = \"0.14.0-poll\"").as_bytes());
+        file.write(edited(RULES_TOML, "version = \"0.15.0-draft\"", "version = \"0.15.0-poll\"").as_bytes());
         let (state, _, rules) = state.poll();
         let Some(Ok(rules)) = rules else { panic!("valid rules are returned") };
-        assert_eq!(rules.meta.version, "0.14.0-poll");
+        assert_eq!(rules.meta.version, "0.15.0-poll");
 
         file.write(b"this is not = [valid toml");
         let (_, _, rules) = state.poll();

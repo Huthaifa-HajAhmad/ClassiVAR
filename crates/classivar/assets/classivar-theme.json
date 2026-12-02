@@ -5,6 +5,8 @@
     {
       "name": "ClassiVAR Light",
       "mode": "light",
+      "font.family": "Source Sans 3",
+      "mono_font.family": "IBM Plex Mono",
       "colors": {
         "background": "#eeede9",
         "foreground": "#141414",
@@ -28,6 +30,8 @@
     {
       "name": "ClassiVAR Dark",
       "mode": "dark",
+      "font.family": "Source Sans 3",
+      "mono_font.family": "IBM Plex Mono",
       "colors": {
         "background": "#0e0f11",
         "foreground": "#eceae4",

@@ -20,7 +20,7 @@ use super::dial_geometry::{Segment, angle_of, labelled, polar, radius_for, segme
 use super::evidence_stack::{bars, steps};
 use super::point_axis::{points_text, widened};
 use super::*;
-use crate::look::{MONO, figure};
+use crate::look::{DIAL_MONO as MONO, dial_figure as figure};
 use crate::view::describe::Scale;
 mod paint;
 use paint::dial_canvas;

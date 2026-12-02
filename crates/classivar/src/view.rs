@@ -45,33 +45,20 @@ mod evidence;
 mod file_io;
 mod gene;
 mod guided;
-#[cfg(test)]
-mod headless;
-#[cfg(test)]
-mod headless_case;
-#[cfg(all(test, debug_assertions))]
-mod headless_dev;
-#[cfg(test)]
-mod headless_focus;
-#[cfg(test)]
-mod headless_guided;
-#[cfg(test)]
-mod headless_guided_keys;
-#[cfg(test)]
-mod headless_keys;
-#[cfg(test)]
-mod headless_layout;
-#[cfg(test)]
-mod headless_polish;
 mod helper_state;
 #[cfg(test)]
+mod layering;
+#[cfg(test)]
 mod real_case;
+#[cfg(test)]
+mod ui_tests;
 
 use helper_state::{AssayRoute, Helpers, PhenotypeGenes, new_box};
 mod panels;
 mod records;
 #[cfg(debug_assertions)]
 mod reload;
+mod review_layout;
 mod rules_window;
 mod types;
 mod unsaved;
@@ -121,6 +108,7 @@ pub struct Workbench {
     /// What the picture remembers between draws.
     stage: StageMemory,
     reading: bool,
+    review_layout: review_layout::ReviewLayout,
     latest_choice: Option<usize>,
     baseline: Option<usize>,
     comparison: bool,
@@ -202,6 +190,7 @@ impl Workbench {
             handles: Handles::new(cx),
             stage: StageMemory::new(),
             reading: false,
+            review_layout: Default::default(),
             latest_choice: None,
             baseline: None,
             comparison: false,

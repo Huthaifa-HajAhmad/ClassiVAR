@@ -8,33 +8,45 @@ impl Workbench {
         if let Some(page) = self.focus_for(width, cx) {
             return page;
         }
+        if self.stage.compact.get() && self.review_layout.history_open {
+            return self.history_page(width, cx);
+        }
+        if self.review_layout.case_open {
+            return self.case_details_page(width, cx);
+        }
+        if self.review_layout.summary {
+            return self.review_summary_page(width, cx);
+        }
+        self.stage.page.borrow_mut().clear();
         let list = div()
             .id("criteria")
             .track_scroll(&self.handles.criteria_scroll)
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .px_3()
-            .py_2()
+            .px_6()
+            .py_5()
             .flex()
             .flex_col()
             .gap_4();
         // In the guided review the open question comes first and the case form follows it.
         let list = match self.guided_path() {
-            Some((path, index)) => list.child(self.guided_body(path, index, cx)).child(self.case_panel(cx)),
+            Some((path, index)) => list.child(self.guided_body(path, index, cx)),
             // Child 1: the category chips under the picture scroll the sheet here.
             None => list.child(self.case_panel(cx)).child(self.criteria_bar(cx)).child(self.criteria_tabs(cx)),
         };
 
         crate::look::panel(cx)
+            .debug_selector(|| "review-editor".into())
             .flex()
             .flex_col()
             .w(px(width))
             .h_full()
             .flex_none()
             .overflow_hidden()
-            .child(self.criteria_header(cx))
+            .child(if self.review_first() { self.review_header(cx) } else { self.criteria_header(cx) })
             .child(list)
+            .when_some(self.guided_path(), |panel, (path, index)| panel.child(self.guided_nav(index, path.len(), cx)))
             .into_any_element()
     }
 
@@ -116,6 +128,21 @@ impl Workbench {
                     .child(div().flex_1().text_lg().font_weight(FontWeight::SEMIBOLD).child("Evidence"))
                     .when(self.editing == Editing::Today, |row| row.children(self.guided_switch(cx))),
             )
-            .child(caption(muted).child("Click a code to apply it. You decide which criteria apply."))
+            .child(caption(muted).child("Review the guidance, then choose which criteria apply."))
+    }
+
+    /// Today's review header, one row: how far the review is and the Guided/Free switch.
+    /// The questions need the height more than a title does.
+    fn review_header(&self, cx: &mut Context<Self>) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .gap_4()
+            .px_6()
+            .py_3()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .child(div().flex_1().min_w_0().child(self.review_progress(true, cx)))
+            .children(self.guided_switch(cx))
     }
 }

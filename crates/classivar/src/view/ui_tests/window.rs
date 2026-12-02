@@ -12,10 +12,10 @@ use gpui::{Entity, TestAppContext, VisualTestContext, WindowOptions};
 use gpui_kit::component::ThemeMode;
 use gpui_kit::{AppContext, init, open_window};
 
-use super::{Choice, Editing, Mode, Workbench};
 use crate::settings::Picture;
 use crate::status::Status;
 use crate::theme;
+use crate::view::{Choice, Editing, Mode, Workbench};
 
 fn rules() -> &'static RuleSet {
     RuleSet::builtin().expect("the built-in rules are valid")
@@ -120,7 +120,7 @@ fn contradicting_evidence_draws_without_panicking_and_has_no_class(cx: &mut Test
     workbench.update_in(cx, |this, _, _| apply_all(this));
     draw(cx);
     let class = workbench.read_with(cx, |this, _| {
-        this.rules.assess(&super::to_applied(&this.today)).expect("the evidence can be scored").class()
+        this.rules.assess(&crate::view::to_applied(&this.today)).expect("the evidence can be scored").class()
     });
     assert_eq!(class, None, "every criterion applied at once contradicts itself, so no class is shown");
 }
@@ -163,7 +163,7 @@ fn a_pathogenic_result_draws_without_panicking(cx: &mut TestAppContext) {
     });
     draw(cx);
     let class = workbench.read_with(cx, |this, _| {
-        this.rules.assess(&super::to_applied(&this.today)).expect("the evidence can be scored").class()
+        this.rules.assess(&crate::view::to_applied(&this.today)).expect("the evidence can be scored").class()
     });
     assert!(matches!(class, Some(Class::Pathogenic | Class::LikelyPathogenic)), "{class:?}");
 }
@@ -286,7 +286,8 @@ fn every_picture_draws_with_a_previewed_block_in_both_themes_and_at_both_window_
                 draw(cx);
                 workbench.read_with(cx, |this, _| {
                     assert_eq!(this.today.len(), 5, "a preview never removes evidence");
-                    assert_eq!(this.stage.rail_shown.get(), size.0 >= 1180., "the rail folds away in a narrow window");
+                    // Today's review keeps the timeline behind "Labs timeline" below 1500 px.
+                    assert!(!this.stage.rail_shown.get(), "the questions get the room in a {}px window", size.0);
                 });
             }
         }
@@ -299,7 +300,8 @@ fn clicking_a_dial_slice_selects_it_and_a_second_click_previews_without_it(cx: &
     workbench.update_in(cx, |this, _, _| this.picture = Picture::Dial);
     draw(cx);
     let target = workbench.update_in(cx, |this, _, cx| {
-        let result = this.rules.assess(&super::to_applied(&this.today)).expect("the published case can be scored");
+        let result =
+            this.rules.assess(&crate::view::to_applied(&this.today)).expect("the published case can be scored");
         this.slice_centre(&result, "PS4", cx)
     });
     let target = target.expect("the dial was painted with a PS4 slice");
@@ -319,10 +321,15 @@ fn clicking_a_dial_slice_selects_it_and_a_second_click_previews_without_it(cx: &
 #[gpui::test]
 fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_hides_it(cx: &mut TestAppContext) {
     let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (960., 600.));
-    workbench.update_in(cx, |this, _, _| this.picture = Picture::Dial);
+    // A narrow window shows the picture once the curator opens the explanation.
+    workbench.update_in(cx, |this, _, _| {
+        this.picture = Picture::Dial;
+        this.reading = true;
+    });
     draw(cx);
     let target = workbench.update_in(cx, |this, _, cx| {
-        let result = this.rules.assess(&super::to_applied(&this.today)).expect("the published case can be scored");
+        let result =
+            this.rules.assess(&crate::view::to_applied(&this.today)).expect("the published case can be scored");
         this.slice_centre(&result, "PS4", cx)
     });
     let away = gpui::point(gpui::px(4.), gpui::px(4.));
@@ -334,10 +341,7 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
 
     workbench.update_in(cx, |this, _, _| this.picture = Picture::Column);
     draw(cx);
-    // Two earlier reports do not fit beside the readout here, so the column sits below it: scroll to it.
-    workbench
-        .update_in(cx, |this, _, _| this.handles.result_scroll.set_offset(gpui::point(gpui::px(0.), gpui::px(-300.))));
-    draw(cx);
+    // With the explanation open, the full window width keeps the column beside the readout.
     let block = cx.debug_bounds("column-PS4").expect("the column has a PS4 block");
     cx.simulate_mouse_move(block.center(), None, Default::default());
     workbench.read_with(cx, |this, _| assert_eq!(this.hovered.as_deref(), Some("PS4")));
@@ -364,6 +368,8 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
 fn the_rail_opens_an_earlier_report_and_returns_to_today(cx: &mut TestAppContext) {
     let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (1240., 900.));
     for (selector, expected) in [("rail-record-0", Editing::Record(0)), ("rail-record-today", Editing::Today)] {
+        // At this width the timeline opens from the case bar's "Labs timeline".
+        workbench.update_in(cx, |this, _, _| this.review_layout.history_open = true);
         draw(cx);
         let bounds = cx.debug_bounds(selector).expect("the stop is on the rail");
         cx.simulate_click(bounds.center(), Default::default());
@@ -377,11 +383,11 @@ fn choosing_a_stronger_strength_from_the_menu_asks_for_a_reason_and_a_weaker_one
 ) {
     let (workbench, cx) = real_case_at(cx, ThemeMode::Light, (1240., 900.));
     workbench.update_in(cx, |this, window, cx| {
-        let pm2 = this.rules.criterion("PM2").expect("PM2 exists").clone();
-        assert!(pm2.allowed_strengths().contains(&Strength::Moderate), "the raise must be one the menu offers");
-        this.choose_strength(&pm2, Strength::Moderate, window, cx);
-        assert!(this.raising.as_ref().is_some_and(|raise| raise.code == "PM2"), "a raise waits for its reason");
-        assert_eq!(this.today["PM2"].strength, Strength::Supporting, "nothing changes before the reason");
+        let pp3 = this.rules.criterion("PP3").expect("PP3 exists").clone();
+        assert!(pp3.allowed_strengths().contains(&Strength::Moderate), "the raise must be one the menu offers");
+        this.choose_strength(&pp3, Strength::Moderate, window, cx);
+        assert!(this.raising.as_ref().is_some_and(|raise| raise.code == "PP3"), "a raise waits for its reason");
+        assert_eq!(this.today["PP3"].strength, Strength::Supporting, "nothing changes before the reason");
         this.raising = None;
         let pm5 = this.rules.criterion("PM5").expect("PM5 exists").clone();
         this.choose_strength(&pm5, Strength::Supporting, window, cx);
@@ -508,7 +514,7 @@ fn closing_a_changed_case_asks_first_and_cancel_keeps_the_window(cx: &mut TestAp
     let (workbench, cx) = open(cx, ThemeMode::Light);
     workbench.update_in(cx, |this, _, _| apply_default(this, "PM2"));
     assert!(!cx.simulate_close(), "unsaved work must not be thrown away by one click on the close button");
-    assert!(workbench.read_with(cx, |this, _| matches!(this.confirm, Some(super::Confirm::CloseWindow))));
+    assert!(workbench.read_with(cx, |this, _| matches!(this.confirm, Some(crate::view::Confirm::CloseWindow))));
     draw(cx);
 
     workbench.update_in(cx, |this, window, cx| this.cancel_confirm(window, cx));
@@ -523,11 +529,11 @@ fn a_close_request_replaces_the_question_that_was_open_and_yes_closes_the_window
     let (workbench, cx) = open(cx, ThemeMode::Light);
     workbench.update_in(cx, |this, _, _| {
         apply_default(this, "PM2");
-        this.ask(super::Confirm::Clear(Editing::Today));
+        this.ask(crate::view::Confirm::Clear(Editing::Today));
     });
     assert!(!cx.simulate_close());
     assert!(
-        workbench.read_with(cx, |this, _| matches!(this.confirm, Some(super::Confirm::CloseWindow))),
+        workbench.read_with(cx, |this, _| matches!(this.confirm, Some(crate::view::Confirm::CloseWindow))),
         "the question about closing must show, not stay hidden behind the older one"
     );
     assert!(
@@ -537,4 +543,52 @@ fn a_close_request_replaces_the_question_that_was_open_and_yes_closes_the_window
 
     workbench.update_in(cx, |this, window, cx| this.apply_confirm(window, cx));
     assert!(cx.windows().is_empty(), "Yes closes the window");
+}
+
+/// HFE p.Cys282Tyr as the Allele Registry returns it: on ClinGen's BA1 exception list.
+fn hfe_c282y() -> classivar_core::variant::VariantIdentity {
+    classivar_core::variant::VariantIdentity {
+        allele_id: Some("CA113795".into()),
+        grch38: None,
+        grch37: None,
+        mane_select: None,
+        coding: Vec::new(),
+        protein: None,
+        gene: Some("HFE".into()),
+        clinvar_variation: Some(9),
+        dbsnp: None,
+        checked_with: "ClinGen Allele Registry".into(),
+        checked_on: "2026-12-02".into(),
+    }
+}
+
+#[gpui::test]
+fn ba1_on_a_variant_from_the_exception_list_withholds_the_class_everywhere(cx: &mut TestAppContext) {
+    for theme in [ThemeMode::Light, ThemeMode::Dark] {
+        let (workbench, cx) = real_case_at(cx, theme, (1240., 900.));
+        workbench.update_in(cx, |this, _, _| {
+            this.today.clear();
+            this.today.insert("BA1".to_string(), Choice::new(Strength::StandAlone));
+            assert_eq!(
+                this.score_on_screen().unwrap().class(),
+                Some(Class::Benign),
+                "an unchecked variant is not matched"
+            );
+            this.variant.identity = Some(hfe_c282y());
+            let result = this.score_on_screen().unwrap();
+            assert!(result.ba1_excluded());
+            assert_eq!(result.class(), None, "the result withholds the class");
+            let comparison = this.compare_with_records().1.expect("reported mode compares");
+            assert_eq!(comparison.today.as_ref().unwrap().class(), None, "the comparison uses the same limit");
+            assert_eq!(comparison.verdict, None);
+            assert_eq!(this.today_limits().gene, this.gene_link);
+            // The "what if" preview uses the same limits: without BS2, BA1 still counts.
+            this.today.insert("BS2".to_string(), Choice::new(Strength::Strong));
+            let without = this.preview_without("BS2").unwrap();
+            assert_eq!(without.class(), None, "the preview must not show the class the result withholds");
+            this.inspected = Some("BS2".to_string());
+            this.preview = true;
+        });
+        draw(cx);
+    }
 }

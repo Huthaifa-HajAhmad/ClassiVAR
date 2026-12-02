@@ -116,26 +116,31 @@ impl Workbench {
         ]
     }
 
-    /// The helpers about families and patients, and the dated BA1 list (which also shows for earlier records).
-    fn patient_entries(&self) -> [(bool, Entry); 5] {
+    /// The dated BA1 list, which also shows for earlier records.
+    fn ba1_entry(&self) -> (bool, Entry) {
+        let (rules, helpers) = (self.rules, &self.helpers);
+        (
+            !rules.ba1_exceptions.is_empty(),
+            entry(
+                (
+                    "ba1-reference",
+                    "BA1 exceptions",
+                    "BA1 exceptions (July 2018)",
+                    "BA1 exceptions reference",
+                    "The dated list of variants that are common in population data but are not benign, so BA1 must not be used for them.",
+                ),
+                &["BA1"],
+                helpers.ba1_open,
+                |this| this.helpers.ba1_open = !this.helpers.ba1_open,
+                Self::ba1_reference,
+            ),
+        )
+    }
+
+    /// The helpers about how the variant behaves in families.
+    fn family_entries(&self) -> [(bool, Entry); 2] {
         let (rules, helpers, today) = (self.rules, &self.helpers, self.editing == Editing::Today);
         [
-            (
-                !rules.ba1_exceptions.is_empty(),
-                entry(
-                    (
-                        "ba1-reference",
-                        "BA1 exceptions",
-                        "BA1 exceptions (July 2018)",
-                        "BA1 exceptions reference",
-                        "The dated list of variants that are common in population data but are not benign, so BA1 must not be used for them.",
-                    ),
-                    &["BA1"],
-                    helpers.ba1_open,
-                    |this| this.helpers.ba1_open = !this.helpers.ba1_open,
-                    Self::ba1_reference,
-                ),
-            ),
             (
                 today && rules.locus_evidence.is_some(),
                 helper_entry(
@@ -166,6 +171,13 @@ impl Workbench {
                     Self::non_segregation_helper,
                 ),
             ),
+        ]
+    }
+
+    /// The helpers that add up patients: a second variant in trans (PM3) and de novo cases.
+    fn patient_count_entries(&self) -> [(bool, Entry); 2] {
+        let (rules, helpers, today) = (self.rules, &self.helpers, self.editing == Editing::Today);
+        [
             (
                 today && rules.pm3.is_some(),
                 helper_entry(
@@ -201,7 +213,11 @@ impl Workbench {
 
     /// Every helper, whether or not it applies to what is being edited.
     fn all_helper_entries(&self) -> Vec<(bool, Entry)> {
-        self.measurement_entries().into_iter().chain(self.patient_entries()).collect()
+        let mut all: Vec<(bool, Entry)> = self.measurement_entries().into_iter().collect();
+        all.push(self.ba1_entry());
+        all.extend(self.family_entries());
+        all.extend(self.patient_count_entries());
+        all
     }
 
     /// Each helper's key and criteria list, for tests checking parity with `HELPER_CRITERIA`.

@@ -8,7 +8,7 @@ impl Workbench {
     pub(in crate::view) fn preview_without(&self, code: &str) -> Result<Assessment, classivar_core::AssessError> {
         let mut evidence = to_applied(&self.today);
         evidence.retain(|item| item.code != code);
-        self.rules.assess(&evidence)
+        self.rules.assess_today(&evidence, self.today_limits())
     }
 
     pub(super) fn inspector(&self, assessment: &Assessment, cx: &mut Context<Self>) -> Div {
@@ -120,6 +120,7 @@ fn outcome_tile(
     let (class, line) = match outcome {
         Ok(result) => match result.class() {
             Some(class) => (Some(class), format!("{} points", points_text(result.total_points))),
+            None if result.has_evidence => (None, "No class: withheld".to_string()),
             None => (None, "No class: no counted evidence".to_string()),
         },
         Err(error) => (None, format!("Cannot be scored: {error}")),

@@ -68,11 +68,8 @@ impl Workbench {
             return None;
         }
         let muted = cx.theme().muted_foreground;
-        let mut panel = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(div().font_weight(FontWeight::BOLD).child("Used with other criteria"));
+        // The page heads this part "Used with other criteria", so the lines need no title of their own.
+        let mut panel = div().flex().flex_col().gap_2();
         for line in &lines {
             panel = panel.child(div().text_color(muted).child(format!("• {}", line.sentence(&c.code))));
         }

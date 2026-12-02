@@ -13,6 +13,7 @@
 use super::*;
 
 mod block_tip;
+mod case_context;
 mod column;
 mod combining_table;
 mod condition_pick;
@@ -29,13 +30,11 @@ mod frame;
 mod gene_cards;
 mod gene_drawer;
 mod guide_page;
-mod guided_facts;
-mod guided_page;
-mod guided_row;
-mod guided_strip;
+mod guided;
 mod helper_bar;
 mod helper_cards;
 mod helpers;
+mod review_summary;
 mod source_inheritance;
 
 pub(super) use helpers::POPULATION_BOXES;
@@ -70,16 +69,22 @@ mod what_if;
 impl Workbench {
     /// Today's evidence, scored. An earlier record is scored the way it was made, as in the history table.
     pub(super) fn score_on_screen(&self) -> Result<Assessment, classivar_core::AssessError> {
-        let counting = match self.editing {
-            Editing::Today => classivar_core::Counting::Current,
-            Editing::Record(_) => classivar_core::Counting::AsRecorded,
-        };
-        let result = self.rules.assess_as(&to_applied(self.current()), counting)?;
-        // A gene of uncertain significance limits today's class (Richards 2015), not a lab's record.
-        Ok(match (self.editing, self.gene_link) {
-            (Editing::Today, GeneDecision::NotEstablished) => result.in_gene_of_uncertain_significance(),
-            _ => result,
-        })
+        let evidence = to_applied(self.current());
+        // The gene link and the BA1 exception list limit today's class, not a lab's record.
+        match self.editing {
+            Editing::Today => self.rules.assess_today(&evidence, self.today_limits()),
+            Editing::Record(_) => self.rules.assess_as(&evidence, classivar_core::Counting::AsRecorded),
+        }
+    }
+
+    /// What today's class must respect beyond the evidence: the curator's gene-link answer,
+    /// and whether the checked variant is on ClinGen's BA1 exception list.
+    pub(super) fn today_limits(&self) -> classivar_core::TodayLimits {
+        let allele = self.variant.identity.as_ref().and_then(|identity| identity.allele_id.as_deref());
+        classivar_core::TodayLimits {
+            gene: self.gene_link,
+            on_ba1_exception_list: self.rules.on_ba1_exception_list(allele),
+        }
     }
 
     /// The records that still lack a class (they are named in the verdict), and the
@@ -110,7 +115,7 @@ impl Workbench {
             .filter(|&i| self.records[i].class.is_some())
             .map(|i| self.records[..i].iter().filter(|r| r.class.is_some()).count());
         let comparison =
-            self.rules.reevaluate_selected(&submissions, &to_applied(&self.today), self.gene_link, selected);
+            self.rules.reevaluate_selected(&submissions, &to_applied(&self.today), self.today_limits(), selected);
         (incomplete, Some(comparison))
     }
 }
@@ -138,6 +143,7 @@ impl Workbench {
             cx,
         ));
 
+        let compact = self.review_first() && f32::from(window.viewport_size().width) < 1100. && !self.reading;
         div()
             .size_full()
             .relative()
@@ -147,6 +153,8 @@ impl Workbench {
             .text_color(foreground)
             .child(self.top_bar(unsaved, cx))
             .children(self.file_status_banner(unsaved, cx))
+            .when(self.review_first(), |body| body.child(self.case_context(cx)))
+            .when(compact, |body| body.child(self.compact_assessment(&result, cx)))
             .child(self.stage_row(middle, (rail, sheet), variant.as_deref(), cx))
             .children(self.confirm_modal(cx))
             .into_any_element()
@@ -172,10 +180,34 @@ impl Workbench {
     /// Returns whether the rail shows and how wide the editor sheet is (0 when hidden).
     fn measure_stage(&self, window: &Window) -> (bool, f32) {
         let (width, height) = (f32::from(window.viewport_size().width), f32::from(window.viewport_size().height));
-        let (rail, sheet) = (width >= rail::RAIL_FROM, if self.reading { 0. } else { sheet_width(width) });
+        let review = self.review_first();
+        let rail = if review {
+            self.mode == Mode::ReportedVariant && (width >= 1500. || self.review_layout.history_open)
+        } else {
+            width >= rail::RAIL_FROM
+        };
+        let focused = self.about.is_some()
+            || self.guide_open.is_some()
+            || self.raising.is_some()
+            || self.gene_cards_open
+            || self.review_layout.case_open
+            || self.review_layout.summary
+            || self.helper_entries().iter().any(|entry| entry.open);
+        let sheet = if self.reading {
+            0.
+        } else if review {
+            super::review_layout::review_width(
+                width,
+                if rail && width >= 1100. { rail_width(width) + 16. } else { 0. },
+                focused,
+            )
+        } else {
+            sheet_width(width)
+        };
         self.stage.rail_shown.set(rail);
         self.stage.rail_width.set(rail_width(width));
         self.stage.width.set(stage_width(width, rail.then(|| rail_width(width)), sheet));
+        self.stage.compact.set(review && width < 1100.);
         // The top bar, the banner, the stage toolbar and the class readout under the dial take about 330 px.
         self.stage.height.set(height - 330.);
         (rail, sheet)
@@ -190,9 +222,18 @@ impl Workbench {
             .gap_4()
             .px_4()
             .pb_4()
-            .when(rail, |body| body.child(self.rail(variant, cx)))
-            .child(middle)
-            .when(!self.reading, |body| body.child(self.criteria_panel(sheet, cx)))
+            .when(rail && !self.stage.compact.get(), |body| body.child(self.rail(variant, cx)))
+            .when(self.review_first() && !self.reading, |body| body.child(self.criteria_panel(sheet, cx)))
+            .when(!self.stage.compact.get() || self.reading, |body| body.child(middle))
+            .when(!self.review_first() && !self.reading, |body| body.child(self.criteria_panel(sheet, cx)))
+    }
+}
+
+impl Workbench {
+    /// Today's evidence, guided or free, uses the review layout: the case bar on top and the
+    /// questions or criteria in the widest column. An earlier lab's record keeps the sheet.
+    pub(super) fn review_first(&self) -> bool {
+        self.editing == Editing::Today
     }
 }
 
@@ -207,16 +248,17 @@ impl Render for Workbench {
             .size_full()
             .flex()
             .flex_col()
+            .font_family(crate::look::SANS)
             .track_focus(&self.handles.page_focus)
             .child(frame)
             .child(div().flex_1().min_h_0().child(self.workspace(window, cx)))
     }
 }
 
-/// A section of the explanation inside the stage: its label and title, then its
-/// content (usually a card). Space separates sections, not lines.
-fn explanation_section(label: &str, title: &str, cx: &Context<Workbench>) -> Div {
-    div().pt_4().flex().flex_col().gap_3().child(crate::look::section_head(label, title, cx))
+/// A section of the explanation inside the stage: its title, then its content
+/// (usually a card). Space separates sections, not lines.
+fn explanation_section(title: &str) -> Div {
+    div().pt_4().flex().flex_col().gap_3().child(crate::look::section_head(title))
 }
 
 /// The width of the criteria sheet at the right for a window `window` pixels wide:

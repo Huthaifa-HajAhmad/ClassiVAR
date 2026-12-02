@@ -69,10 +69,10 @@ mod tests {
         assert_eq!(
             arrange(504., 0),
             Arrangement::Beside,
-            "no earlier report: 212 px of column leaves 292 for the readout (at least 200 needed)"
+            "no earlier report: 188 px of column leaves 316 for the readout (at least 200 needed)"
         );
-        assert_eq!(arrange(504., 1), Arrangement::Stacked, "one earlier report needs 276 + 200 + 32 = 508 px");
-        assert_eq!(arrange(508., 1), Arrangement::Beside);
+        assert_eq!(arrange(483., 1), Arrangement::Stacked, "one earlier report needs 252 + 200 + 32 = 484 px");
+        assert_eq!(arrange(484., 1), Arrangement::Beside);
         assert_eq!(arrange(504., 2), Arrangement::Stacked, "two earlier reports would squeeze the readout");
         assert_eq!(arrange(256., 0), Arrangement::Stacked, "the narrowest stage");
     }
@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn the_hover_card_never_covers_the_capsule_when_a_free_side_can_hold_it() {
         // The stage beside an open editor at 1240 px is 504 px wide; two reports stack the readout above.
-        for (stage, earlier) in [(504., 2), (504., 1), (508., 1), (400., 0), (892., 3), (892., 0)] {
+        for (stage, earlier) in [(504., 2), (504., 1), (484., 1), (400., 0), (892., 3), (892., 0)] {
             let capsule = earlier as f32 * EARLIER_PITCH;
             let left = tip_left(earlier, stage);
             let clear = left + TIP_WIDTH <= capsule || left >= capsule + TODAY_WIDTH;

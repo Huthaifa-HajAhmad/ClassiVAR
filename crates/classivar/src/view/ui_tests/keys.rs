@@ -9,10 +9,10 @@ use gpui::{Entity, FocusHandle, KeyDownEvent, KeyUpEvent, Keystroke, TestAppCont
 use gpui_kit::Focusable;
 use gpui_kit::component::ThemeMode;
 
-use super::headless::{draw, open};
+use super::window::{draw, open};
 use classivar_core::Strength;
 
-use super::{Choice, Confirm, Editing, Workbench};
+use crate::view::{Choice, Confirm, Editing, Workbench};
 
 /// A window past the opening screen, where the editor and its text boxes are.
 fn open_editor(cx: &mut TestAppContext) -> (Entity<Workbench>, &mut VisualTestContext) {
@@ -158,4 +158,23 @@ fn escape_cancels_a_question_even_while_an_answer_has_the_focus(cx: &mut TestApp
     press(cx, "tab"); // on "Yes, continue"
     press(cx, "escape");
     assert!(workbench.read_with(cx, |this, _| this.confirm.is_none() && !this.today.is_empty()), "Escape means Cancel");
+}
+
+/// On a narrow window the labs timeline is a page: Escape closes it as it closes the
+/// other pages, and opening the case details closes it, so one page never hides another.
+#[gpui::test]
+fn escape_and_case_details_close_the_labs_timeline(cx: &mut TestAppContext) {
+    let (workbench, cx) = open_editor(cx);
+    cx.simulate_resize(gpui::size(gpui::px(960.), gpui::px(600.)));
+    workbench.update_in(cx, |this, _, _| this.review_layout.history_open = true);
+    draw(cx);
+    press(cx, "escape");
+    workbench.read_with(cx, |this, _| assert!(!this.review_layout.history_open, "Escape closes the timeline"));
+    workbench.update_in(cx, |this, _, _| {
+        this.review_layout.history_open = true;
+        this.toggle_case_details();
+    });
+    workbench.read_with(cx, |this, _| {
+        assert!(this.review_layout.case_open && !this.review_layout.history_open, "only the case details stay open")
+    });
 }

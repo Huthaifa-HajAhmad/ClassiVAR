@@ -20,7 +20,9 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
 /// The monospaced face for numbers, codes and small labels. It is built into the program.
-pub const MONO: &str = "JetBrains Mono";
+pub const MONO: &str = "IBM Plex Mono";
+pub const SANS: &str = "Source Sans 3";
+pub const DIAL_MONO: &str = "JetBrains Mono";
 
 /// The smallest text on screen, in pixels. Smaller text is hard to read on a dense or
 /// high-resolution display, so labels, counts and codes never go below it.
@@ -33,6 +35,12 @@ pub const CARD_RADIUS: f32 = 10.;
 /// Make the built-in fonts available. A failure only means the system font is used instead.
 pub fn install_fonts(cx: &mut App) {
     let fonts: Vec<Cow<'static, [u8]>> = vec![
+        Cow::Borrowed(include_bytes!("../assets/fonts/SourceSans3-Regular.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/SourceSans3-Semibold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/SourceSans3-Bold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/IBMPlexMono-Regular.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/IBMPlexMono-SemiBold.ttf")),
+        Cow::Borrowed(include_bytes!("../assets/fonts/IBMPlexMono-Bold.ttf")),
         Cow::Borrowed(include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf")),
         Cow::Borrowed(include_bytes!("../assets/fonts/JetBrainsMono-SemiBold.ttf")),
         Cow::Borrowed(include_bytes!("../assets/fonts/JetBrainsMono-Bold.ttf")),
@@ -111,12 +119,12 @@ pub fn card(cx: &App) -> Div {
 /// A small label above a value: monospaced capitals in the quiet text colour.
 pub fn eyebrow(text: impl AsRef<str>, cx: &App) -> Div {
     div()
-        .font_family(MONO)
-        .text_size(px(SMALL_TEXT))
-        .line_height(px(14.))
+        .font_family(SANS)
+        .text_size(px(13.))
+        .line_height(px(18.))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(cx.theme().muted_foreground)
-        .child(text.as_ref().to_uppercase())
+        .child(text.as_ref().to_string())
 }
 
 /// One titled group of the editor's form, for example "Variant" or "Gene": a small
@@ -130,15 +138,14 @@ pub fn form_section(label: &str, first: bool, cx: &App) -> Div {
         .child(eyebrow(label, cx))
 }
 
-/// The head of a section: a small label over a title, for example "2015 TABLE"
-/// over "What the 2015 table says".
-pub fn section_head(label: &str, title: &str, cx: &App) -> Div {
+/// The head of a section: its title alone, for example "What it is made of". The
+/// title says enough, so there is no small label above it.
+pub fn section_head(title: &str) -> Div {
     div()
         .flex()
         .flex_col()
         .gap(px(2.))
-        .child(eyebrow(label, cx))
-        .child(div().text_size(px(18.)).line_height(px(24.)).font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
+        .child(div().text_size(px(20.)).line_height(px(24.)).font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
 }
 
 /// Monospaced text for numbers and codes, at `size` pixels.
@@ -147,6 +154,14 @@ pub fn figure(size: f32) -> Div {
 }
 
 /// The largest words on screen: the class.
+pub fn question() -> Div {
+    div().text_size(px(28.)).line_height(px(34.)).font_weight(FontWeight::SEMIBOLD).whitespace_normal()
+}
+
+pub fn dial_figure(size: f32) -> Div {
+    figure(size).font_family(DIAL_MONO)
+}
+
 pub fn display() -> Div {
     div().text_size(px(34.)).line_height(px(40.)).font_weight(FontWeight::SEMIBOLD)
 }

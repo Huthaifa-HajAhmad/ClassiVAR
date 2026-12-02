@@ -3,7 +3,7 @@
 //!
 //! The answer is a candidate, never a decision. The curator reviews the reasons.
 
-use crate::assess::{Applied, AssessError, Assessment, Counting};
+use crate::assess::{Applied, AssessError, Assessment, Counting, TodayLimits};
 use crate::case::GeneDecision;
 use crate::condition::ConditionMatch;
 use crate::model::{Class, Strength};
@@ -156,14 +156,14 @@ impl RuleSet {
             [i] => Some(*i),
             _ => None,
         };
-        self.reevaluate_selected(submissions, today, gene, latest)
+        self.reevaluate_selected(submissions, today, TodayLimits { gene, ..TodayLimits::default() }, latest)
     }
 
     pub fn reevaluate_selected(
         &self,
         submissions: &[Submission],
         today: &[Applied],
-        gene: GeneDecision,
+        limits: TodayLimits,
         latest: Option<usize>,
     ) -> Reevaluation {
         let latest_index =
@@ -180,10 +180,8 @@ impl RuleSet {
                 assessment: self.assess_as(&s.criteria, Counting::AsRecorded),
             })
             .collect();
-        let today_assessment = self.assess(today).map(|a| match gene {
-            GeneDecision::NotEstablished => a.in_gene_of_uncertain_significance(),
-            _ => a,
-        });
+        // The gene link and the BA1 exception list limit today's class, not a lab's record.
+        let today_assessment = self.assess_today(today, limits);
         let rows = self.history_rows(submissions, today);
 
         let (reasons, verdict) = match latest_index {

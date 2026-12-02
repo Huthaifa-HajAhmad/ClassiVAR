@@ -81,6 +81,8 @@ impl Workbench {
     fn no_verdict_hint(&self, today: &Assessment) -> &'static str {
         if self.records.is_empty() {
             "Add the earlier records, then apply your own evidence to get a verdict."
+        } else if today.ba1_excluded() {
+            "BA1 is applied to a variant on ClinGen's BA1 exception list, so there is no class to compare. Remove BA1."
         } else if !today.conflicts.is_empty() {
             "Your evidence contradicts itself, so there is no class to compare. Remove one of the pair."
         } else if today.both_sides_met {

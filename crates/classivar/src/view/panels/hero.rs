@@ -14,7 +14,7 @@ impl Workbench {
         };
         // With the rail folded away, the case name moves here as one small line. A
         // withheld result has no readout, so it says here whose evidence it is.
-        let rail = self.stage.rail_shown.get();
+        let rail = self.stage.rail_shown.get() || self.review_first();
         let header = div()
             .flex()
             .flex_wrap()
@@ -26,6 +26,7 @@ impl Workbench {
         let hero = div().flex().flex_col().gap_4().child(header);
         match result.class() {
             Some(class) => self.hero_class(hero, result, class, cx),
+            None if result.ba1_excluded() => hero_ba1_exception(hero, result, muted),
             None if !result.conflicts.is_empty() => hero_conflicts(hero, result, muted),
             None if result.both_sides_met => hero_both_sides(hero, result),
             None if !result.combination_overuse.is_empty() => hero_overuse(hero, result),
@@ -128,6 +129,33 @@ impl Workbench {
     }
 }
 
+/// BA1 counts for a variant on ClinGen's BA1 exception list: no class until BA1 is removed.
+fn hero_ba1_exception(hero: Div, result: &Assessment, muted: Hsla) -> Div {
+    hero.child(notice(
+        "Class withheld: this variant is on ClinGen's BA1 exception list (July 2018), so BA1 must not be applied.",
+        warning_fill(),
+        warning_ink(),
+    ))
+    .child(div().text_sm().child(
+        "These variants are common but may still be pathogenic or uncertain (Ghosh 2018). Remove BA1 and score the rest of the evidence.",
+    ))
+    .children(also_withheld_because(result).into_iter().map(|reason| div().text_sm().child(format!("• Also: {reason}"))))
+    .child(caption(muted).child(format!("Points so far: {} (not a classification).", result.total_points)))
+}
+
+/// The other reasons the class is withheld, so removing BA1 is not the only advice shown.
+fn also_withheld_because(result: &Assessment) -> Vec<String> {
+    let mut reasons: Vec<String> =
+        result.conflicts.iter().map(|c| format!("{} and {} cannot both apply. {}", c.a, c.b, c.reason)).collect();
+    if result.both_sides_met {
+        reasons.push("the evidence meets a pathogenic and a benign rule of the 2015 table.".to_string());
+    }
+    reasons.extend(result.combination_overuse.iter().map(|over| {
+        format!("{} + {} are {} points together; the limit is {}.", over.a, over.b, over.points, over.max_points)
+    }));
+    reasons
+}
+
 /// Criteria that contradict each other: no class until one of each pair is removed.
 fn hero_conflicts(hero: Div, result: &Assessment, muted: Hsla) -> Div {
     hero.child(notice(
@@ -224,7 +252,22 @@ pub(super) fn classic_comparison(result: &Assessment) -> String {
 mod tests {
     use classivar_core::{Applied, RuleSet, Strength};
 
-    use super::classic_comparison;
+    use super::{also_withheld_because, classic_comparison};
+
+    #[test]
+    fn the_ba1_notice_also_names_the_other_reasons_the_class_is_withheld() {
+        let rules = RuleSet::builtin().unwrap();
+        let alone = rules.assess(&[Applied::new("BA1", Strength::StandAlone)]).unwrap().on_ba1_exception_list();
+        assert!(also_withheld_because(&alone).is_empty());
+        // BA1 and PM2 contradict each other, so removing BA1 alone does not bring a class back.
+        let both = rules
+            .assess(&[Applied::new("BA1", Strength::StandAlone), Applied::new("PM2", Strength::Supporting)])
+            .unwrap()
+            .on_ba1_exception_list();
+        let reasons = also_withheld_because(&both);
+        assert_eq!(reasons.len(), 1, "{reasons:?}");
+        assert!(reasons[0].contains("PM2 and BA1 cannot both apply"), "{reasons:?}");
+    }
 
     #[test]
     fn the_comparison_says_when_the_two_methods_agree_differ_or_do_not_apply() {

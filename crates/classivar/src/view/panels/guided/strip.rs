@@ -2,13 +2,13 @@
 //! reviewed, how many are deferred, and any saved answers these rules set aside.
 //! It shows how far the review has got, never that the class is settled.
 
-use super::guided_page::progress_words;
-use super::guided_row::state_cell;
+use super::page::progress_words;
+use super::row::state_cell;
 use super::*;
 
 impl Workbench {
     /// The strip, when editing today's evidence and the rules have a guided path or the case holds review answers.
-    pub(super) fn review_strip(&self, cx: &mut Context<Self>) -> Option<Div> {
+    pub(in crate::view::panels) fn review_strip(&self, cx: &mut Context<Self>) -> Option<Div> {
         if self.editing != Editing::Today {
             return None;
         }
@@ -18,7 +18,8 @@ impl Workbench {
         }
         let today = to_applied(&self.today);
         let progress = self.review.total_progress(self.rules, &today);
-        let cells = self.rules.criteria.iter().map(|c| state_cell(self.review_state(&c.code), c.direction, 10., cx));
+        let cells =
+            self.rules.criteria.iter().map(|c| state_cell(self.review_state(&c.code), Some(c.direction), 10., cx));
         let muted = cx.theme().muted_foreground;
         let mut summary = progress_words(progress);
         if progress.deferred > 0 {

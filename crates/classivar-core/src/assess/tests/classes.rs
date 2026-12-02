@@ -52,8 +52,8 @@ fn classic_table_pathogenic_and_likely_pathogenic() {
     assert_eq!(apply(&[("PVS1", VeryStrong), ("PS3", Strong)]).classic_class, Some(Class::Pathogenic));
     // Two strong -> Pathogenic
     assert_eq!(apply(&[("PS1", Strong), ("PS3", Strong)]).classic_class, Some(Class::Pathogenic));
-    // PVS1 + PM2 at moderate -> Likely pathogenic
-    assert_eq!(apply(&[("PVS1", VeryStrong), ("PM2", Moderate)]).classic_class, Some(Class::LikelyPathogenic));
+    // PVS1 + one Moderate -> Likely pathogenic
+    assert_eq!(apply(&[("PVS1", VeryStrong), ("PM1", Moderate)]).classic_class, Some(Class::LikelyPathogenic));
     // Three moderate -> Likely pathogenic
     assert_eq!(
         apply(&[("PM1", Moderate), ("PM3", Moderate), ("PM4", Moderate)]).classic_class,
@@ -110,6 +110,18 @@ fn moderate_benign_evidence_meets_the_likely_benign_row_pejaver_added() {
     assert_eq!(apply(&[("BS1", Strong), ("BP4", Moderate)]).classic_class, Some(Class::LikelyBenign));
     // The points agree: -2 is Likely benign.
     assert_eq!(a.class(), Some(Class::LikelyBenign));
+}
+
+#[test]
+fn bp4_strong_counts_as_a_strong_benign_criterion_of_the_2015_table() {
+    // Pejaver 2022 Table 3 recommends BP4 up to Strong. Alone it is Likely benign by
+    // points (-4) and by the table (one Strong + nothing is no Benign row); with a second
+    // Strong benign criterion it meets the 2015 "two Strong" Benign row.
+    let a = apply(&[("BP4", Strong)]);
+    assert_eq!(a.class(), Some(Class::LikelyBenign));
+    let b = apply(&[("BS1", Strong), ("BP4", Strong)]);
+    assert_eq!(b.classic_class, Some(Class::Benign));
+    assert_eq!(b.class(), Some(Class::Benign));
 }
 
 #[test]

@@ -3,6 +3,7 @@
 use super::*;
 use crate::model::Strength::*;
 
+mod ba1_exception;
 mod classes;
 mod gene_limit;
 mod safety;

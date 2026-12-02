@@ -162,6 +162,9 @@ pub(super) struct Handles {
     /// Scroll state of the criteria list and of the result pane, so the keyboard can scroll them.
     pub(super) criteria_scroll: ScrollHandle,
     pub(super) result_scroll: ScrollHandle,
+    /// Scroll state of the page open in place of the list. It is separate from the list's,
+    /// so a page starts at its top and Back returns to the same place in the list.
+    pub(super) page_scroll: ScrollHandle,
     /// The confirmation window holds the keyboard focus while it is open, so a
     /// stray Tab or Enter cannot reach the controls behind the question.
     pub(super) confirm_focus: FocusHandle,
@@ -177,6 +180,7 @@ impl Handles {
         Self {
             criteria_scroll: ScrollHandle::new(),
             result_scroll: ScrollHandle::new(),
+            page_scroll: ScrollHandle::new(),
             confirm_focus: cx.focus_handle(),
             page_focus: cx.focus_handle(),
             step_previous: cx.focus_handle(),
@@ -199,6 +203,10 @@ pub(super) struct StageMemory {
     pub(super) rail_shown: Cell<bool>,
     /// The rail's width at the last layout.
     pub(super) rail_width: Cell<f32>,
+    pub(super) compact: Cell<bool>,
+    /// The page drawn last in place of the list, empty while the list shows. A new page
+    /// starts at its top.
+    pub(super) page: std::cell::RefCell<String>,
 }
 
 impl StageMemory {
@@ -210,6 +218,8 @@ impl StageMemory {
             height: Cell::new(330.),
             rail_shown: Cell::new(false),
             rail_width: Cell::new(236.),
+            compact: Cell::new(false),
+            page: Default::default(),
         }
     }
 }

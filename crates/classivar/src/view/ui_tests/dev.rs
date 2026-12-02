@@ -1,20 +1,20 @@
 //! Headless GPUI tests for debug-only live theme reload, live rules reload,
 //! and startup `--open` case loading.
 //!
-//! Explicit imports on purpose (see `headless.rs`).
+//! Explicit imports on purpose (see `window.rs`).
 
 use classivar_core::{RuleSet, Strength};
 use gpui::TestAppContext;
 use gpui_kit::component::{ActiveTheme, ThemeMode};
 
-use super::headless::{draw, open};
-use super::types::{Choice, Raise};
+use super::window::{draw, open};
 use crate::dev_reload::{apply_rules_poll, apply_theme_poll};
 use crate::status::Tone;
 use crate::theme;
+use crate::view::types::{Choice, Raise};
 
-const THEME_JSON: &str = include_str!("../../assets/classivar-theme.json");
-const RULES_TOML: &str = include_str!("../../../../rules/acmg-amp-points.toml");
+const THEME_JSON: &str = include_str!("../../../assets/classivar-theme.json");
+const RULES_TOML: &str = include_str!("../../../../../rules/acmg-amp-points.toml");
 
 fn edited(text: &str, from: &str, to: &str) -> String {
     let out = text.replace(from, to);
@@ -24,7 +24,7 @@ fn edited(text: &str, from: &str, to: &str) -> String {
 
 /// The built-in rules under another version, leaked like a rule file read from disk.
 fn rules_with_version(version: &str) -> &'static RuleSet {
-    let text = edited(RULES_TOML, "version = \"0.14.0-draft\"", &format!("version = \"{version}\""));
+    let text = edited(RULES_TOML, "version = \"0.15.0-draft\"", &format!("version = \"{version}\""));
     Box::leak(Box::new(RuleSet::parse(&text).expect("valid rules")))
 }
 
@@ -78,11 +78,11 @@ fn a_rules_poll_applies_good_rules_and_keeps_the_old_ones_when_it_fails(cx: &mut
     let (workbench, vcx) = open(cx, ThemeMode::Light);
     let original = workbench.read_with(vcx, |this, _| this.rules.meta.version.clone());
 
-    let loaded = Ok(rules_with_version("0.14.0-poll"));
+    let loaded = Ok(rules_with_version("0.15.0-poll"));
     workbench.update_in(vcx, |this, window, cx| apply_rules_poll(this, loaded, window, cx));
     draw(vcx);
     workbench.read_with(vcx, |this, _| {
-        assert_eq!(this.rules.meta.version, "0.14.0-poll");
+        assert_eq!(this.rules.meta.version, "0.15.0-poll");
         assert!(this.file_status.as_ref().is_some_and(|s| s.text.contains("Reloaded rules")));
     });
 
@@ -90,7 +90,7 @@ fn a_rules_poll_applies_good_rules_and_keeps_the_old_ones_when_it_fails(cx: &mut
     workbench.update_in(vcx, |this, window, cx| apply_rules_poll(this, failed, window, cx));
     workbench.read_with(vcx, |this, _| {
         assert_ne!(this.rules.meta.version, original, "the last good rules stay");
-        assert_eq!(this.rules.meta.version, "0.14.0-poll");
+        assert_eq!(this.rules.meta.version, "0.15.0-poll");
         let status = this.file_status.as_ref().expect("the failure is announced");
         assert_eq!(status.tone, Tone::Attention);
         assert_eq!(status.text, "Rules reload skipped: rules.toml is not a valid rule file: expected a table");
@@ -104,11 +104,11 @@ fn live_rules_reload_updates_workbench_and_sanitizes_focus_state(cx: &mut TestAp
         this.load_real_case(window, cx);
         this.about = Some("PS4".into());
         this.inspected = Some("PS4".into());
-        this.reload_rules(rules_with_version("0.14.0-live"), window, cx);
+        this.reload_rules(rules_with_version("0.15.0-live"), window, cx);
     });
     draw(vcx);
     workbench.read_with(vcx, |this, _| {
-        assert_eq!(this.rules.meta.version, "0.14.0-live");
+        assert_eq!(this.rules.meta.version, "0.15.0-live");
         assert_eq!(this.about.as_deref(), Some("PS4"));
         assert_eq!(this.inspected.as_deref(), Some("PS4"));
         assert!(this.file_status.as_ref().is_some_and(|s| s.text.contains("Reloaded rules")));
@@ -183,7 +183,7 @@ fn a_rules_reload_is_not_a_change_the_curator_made(cx: &mut TestAppContext) {
         let saved = this.case_file(cx);
         this.remember_saved(saved);
         assert!(!this.has_unsaved_changes(cx));
-        this.reload_rules(rules_with_version("0.14.0-live"), window, cx);
+        this.reload_rules(rules_with_version("0.15.0-live"), window, cx);
         assert!(!this.has_unsaved_changes(cx), "new rules alone do not make the case unsaved");
         this.today.insert("ZZ9".into(), Choice::new(Strength::Supporting));
         assert!(this.has_unsaved_changes(cx), "a change the curator makes still does");
@@ -202,7 +202,7 @@ fn startup_case_file_loads_through_read_case_file_and_draws(cx: &mut TestAppCont
 
     let (fresh, fresh_cx) = open(cx, ThemeMode::Light);
     fresh.update_in(fresh_cx, |this, window, cx| {
-        let case = super::read_case_file(&path, this.rules).expect("temp case file parses");
+        let case = crate::view::read_case_file(&path, this.rules).expect("temp case file parses");
         this.apply_case(case, window, cx);
     });
     draw(fresh_cx);
