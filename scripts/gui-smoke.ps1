@@ -684,13 +684,13 @@ try {
     # the row beside the code button. PM1 is under Variant type.
     Scroll-To-Button "Variant type criteria*"
     Click-Button-Like "Variant type criteria*"
-    Scroll-To-Button "PM1:*not applied*"
-    $pm1Row = (Find-Button-Like "PM1:*not applied*").Current.BoundingRectangle
+    Scroll-To-Button "*PM1:*not applied*"
+    $pm1Row = (Find-Button-Like "*PM1:*not applied*").Current.BoundingRectangle
     Click-Point ([int]($pm1Row.X + $pm1Row.Width + 60)) ([int]($pm1Row.Y + $pm1Row.Height / 2))
     Find-Button "Back to the criteria from PM1" | Out-Null
     $titleClick = Capture "05j-title-click"
     Click-Button "Back to the criteria from PM1"
-    Find-Button-Like "PM1:*not applied*" | Out-Null
+    Find-Button-Like "*PM1:*not applied*" | Out-Null
 
     # "More" opens the criterion's page, with the strength ladder and the rule's own words.
     Scroll-To-Button "More about PM1*"
@@ -708,10 +708,10 @@ try {
     # BS1 and BS2 belong to Population, while the open tab is still Variant type.
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
-    Scroll-To-Button "BS1:*not applied*"
-    Click-Button-Like "BS1:*not applied*"
-    Scroll-To-Button "BS2:*not applied*"
-    Click-Button-Like "BS2:*not applied*"
+    Scroll-To-Button "*BS1:*not applied*"
+    Click-Button-Like "*BS1:*not applied*"
+    Scroll-To-Button "*BS2:*not applied*"
+    Click-Button-Like "*BS2:*not applied*"
     Point-At-Result 600
     for ($i = 0; $i -lt 10; $i++) { Press-Key "{PGUP}" }
     Capture "05m-withheld-top" | Out-Null
@@ -719,27 +719,27 @@ try {
     Press-Key "{PGDN}"
     Capture "05m-withheld-table" | Out-Null
     for ($i = 0; $i -lt 4; $i++) { Press-Key "{PGUP}" }
-    Scroll-To-Button "BS1:*applied*"
-    Click-Button-Like "BS1:*applied*"
-    Scroll-To-Button "BS2:*applied*"
-    Click-Button-Like "BS2:*applied*"
-    Find-Button-Like "BS2:*not applied*" | Out-Null
-    Find-Button-Like "BS1:*not applied*" | Out-Null
+    Scroll-To-Button "*BS1:*applied*"
+    Click-Button-Like "*BS1:*applied*"
+    Scroll-To-Button "*BS2:*applied*"
+    Click-Button-Like "*BS2:*applied*"
+    Find-Button-Like "*BS2:*not applied*" | Out-Null
+    Find-Button-Like "*BS1:*not applied*" | Out-Null
 
     # Page Down and Page Up scroll the list under the mouse pointer.
     # PS1 belongs to Variant type; the open tab is still Population after BS1/BS2.
     Scroll-To-Button "Variant type criteria*"
     Click-Button-Like "Variant type criteria*"
-    Scroll-To-Button "PS1:*"
-    $ps1 = Find-Button-Like "PS1:*"
+    Scroll-To-Button "*PS1:*applied)"
+    $ps1 = Find-Button-Like "*PS1:*applied)"
     $r = $ps1.Current.BoundingRectangle
     $before = $r.Y
     [ClassiVarSmokeWin]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
     Press-Key "{PGDN}"
-    $down = (Find-Button-Like "PS1:*").Current.BoundingRectangle.Y
+    $down = (Find-Button-Like "*PS1:*applied)").Current.BoundingRectangle.Y
     if ($down -ge $before) { throw "Page Down did not scroll the criteria list" }
     Press-Key "{PGUP}"
-    $up = (Find-Button-Like "PS1:*").Current.BoundingRectangle.Y
+    $up = (Find-Button-Like "*PS1:*applied)").Current.BoundingRectangle.Y
     # A tab has fewer rows than the old full list, so the page steps need not be
     # symmetric (Page Down may hit the bottom early); Page Up must still move back.
     if ($up -le $down) { throw "Page Up did not scroll the criteria list back" }
@@ -772,9 +772,9 @@ try {
     # Opening a report resets the tab to the first one; PM2 belongs to Population.
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
-    Scroll-To-Button "PM2:*not applied*"
-    Click-Button-Like "PM2:*not applied*"
-    Find-Button-Like "PM2:*applied*" | Out-Null
+    Scroll-To-Button "*PM2:*not applied*"
+    Click-Button-Like "*PM2:*not applied*"
+    Find-Button-Like "*PM2:*applied*" | Out-Null
     Click-Button-Like "Record 1*"
     # The name box renames the record as you type.
     Set-BoxText "Lab or source name" "Quest Dx"
@@ -783,7 +783,7 @@ try {
     # PM2 was on Population; PS1 is in Variant type and stays behind the modal.
     Scroll-To-Button "Variant type criteria*"
     Click-Button-Like "Variant type criteria*"
-    $c = (Find-Button-Like "PS1:*").Current.BoundingRectangle
+    $c = (Find-Button-Like "*PS1:*applied)").Current.BoundingRectangle
     [ClassiVarSmokeWin]::SetCursorPos([int]($c.X + $c.Width / 2), [int]($c.Y + $c.Height / 2)) | Out-Null
     Press-Key "{PGUP}"
     Press-Key "{PGUP}"
@@ -817,11 +817,11 @@ try {
     # is read with the window already open and after the Tab presses, so the only
     # thing that can move it between the two readings is a scroll: opening the
     # question and moving focus inside it are already settled by then.
-    $c = (Find-Button-Like "PS1:*").Current.BoundingRectangle
+    $c = (Find-Button-Like "*PS1:*applied)").Current.BoundingRectangle
     $ps1Top = $c.Y
     [ClassiVarSmokeWin]::SetCursorPos([int]($c.X + $c.Width / 2), [int]($c.Y + $c.Height / 2)) | Out-Null
     Press-Key "{PGDN}"
-    $ps1Behind = (Find-Button-Like "PS1:*").Current.BoundingRectangle.Y
+    $ps1Behind = (Find-Button-Like "*PS1:*applied)").Current.BoundingRectangle.Y
     if ($ps1Behind -ne $ps1Top) {
         throw "Page Down scrolled the list behind the confirmation window (PS1 at $ps1Top before, $ps1Behind after)"
     }
@@ -854,7 +854,7 @@ try {
     # Compare reports reset the tab; PM2 is in Population even at the minimum width.
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
-    Find-Button-Like "PM2:*applied*" | Out-Null
+    Find-Button-Like "*PM2:*applied*" | Out-Null
 
     Click-Button "Light theme"
     $back = Capture "08-light-again"
@@ -901,7 +901,7 @@ try {
     Click-Button "Free review: every criterion by kind"
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
-    Find-Button-Like "PM2:*applied*" | Out-Null
+    Find-Button-Like "*PM2:*applied*" | Out-Null
 
     Write-Host "GUI smoke passed. Screenshots:" -ForegroundColor Green
     $shots | ForEach-Object { Write-Host "  $_" }
