@@ -77,9 +77,9 @@ fn change_row(code: &str, earlier: Option<&str>, today: Option<&str>, cx: &App) 
         .flex()
         .items_center()
         .gap_3()
-        .child(crate::look::figure(12.).w(px(56.)).child(code.to_owned()))
+        .child(crate::look::figure(12., cx).w(px(56.)).child(code.to_owned()))
         .child(strength(earlier, muted))
-        .child(crate::look::figure(13.).text_color(muted).child("→"))
+        .child(crate::look::figure(13., cx).text_color(muted).child("→"))
         .child(strength(today, ink).font_weight(FontWeight::SEMIBOLD))
 }
 

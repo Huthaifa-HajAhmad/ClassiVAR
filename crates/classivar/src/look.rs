@@ -4,8 +4,9 @@
 //!
 //! The idea is "a calm instrument". Panels float on a soft canvas with real
 //! shadows. Numbers, criterion codes and small labels use a monospaced face
-//! (JetBrains Mono), so values line up and read as measurements; everything
-//! else uses the system's own interface font. One accent per state, never two.
+//! (IBM Plex Mono by default, JetBrains Mono on the dial), so values line up and
+//! read as measurements; everything else uses the interface font (Source Sans 3
+//! by default). One accent per state, never two.
 //!
 //! Spacing follows a 4 px grid: 4, 8, 12, 16, 24, 32. Corners: 16 for panels,
 //! 10 for controls and cards inside a panel, 6 for chips.
@@ -19,10 +20,10 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
-/// The monospaced face for numbers, codes and small labels. It is built into the program.
-pub const MONO: &str = "IBM Plex Mono";
+#[cfg(test)]
 pub const SANS: &str = "Source Sans 3";
-pub const DIAL_MONO: &str = "JetBrains Mono";
+#[cfg(test)]
+pub const MONO: &str = "IBM Plex Mono";
 
 /// The smallest text on screen, in pixels. Smaller text is hard to read on a dense or
 /// high-resolution display, so labels, counts and codes never go below it.
@@ -113,15 +114,15 @@ pub fn edge(cx: &App) -> Hsla {
 
 /// A card inside a panel: a quieter fill, no shadow.
 pub fn card(cx: &App) -> Div {
-    div().bg(cx.theme().muted).rounded(px(CARD_RADIUS)).p_3()
+    div().bg(cx.theme().muted).rounded(px(CARD_RADIUS)).p(px(12. * crate::settings::current(cx).density.scale()))
 }
 
-/// A small label above a value: monospaced capitals in the quiet text colour.
+/// A small label above a value: semibold interface text in the quiet text colour.
 pub fn eyebrow(text: impl AsRef<str>, cx: &App) -> Div {
     div()
-        .font_family(SANS)
-        .text_size(px(13.))
-        .line_height(px(18.))
+        .font_family(cx.theme().font_family.clone())
+        .text_size(rems((13.) / 16.))
+        .line_height(rems((18.) / 16.))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(cx.theme().muted_foreground)
         .child(text.as_ref().to_string())
@@ -133,7 +134,7 @@ pub fn form_section(label: &str, first: bool, cx: &App) -> Div {
     div()
         .flex()
         .flex_col()
-        .gap_3()
+        .gap(px(12. * crate::settings::current(cx).density.scale()))
         .when(!first, |d| d.pt_5().border_t_1().border_color(cx.theme().border))
         .child(eyebrow(label, cx))
 }
@@ -141,29 +142,39 @@ pub fn form_section(label: &str, first: bool, cx: &App) -> Div {
 /// The head of a section: its title alone, for example "What it is made of". The
 /// title says enough, so there is no small label above it.
 pub fn section_head(title: &str) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(2.))
-        .child(div().text_size(px(20.)).line_height(px(24.)).font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
+    div().flex().flex_col().gap(px(2.)).child(
+        div()
+            .text_size(rems((20.) / 16.))
+            .line_height(rems((24.) / 16.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .child(title.to_string()),
+    )
 }
 
-/// Monospaced text for numbers and codes, at `size` pixels.
-pub fn figure(size: f32) -> Div {
-    div().font_family(MONO).text_size(px(size)).font_weight(FontWeight::SEMIBOLD)
+/// Monospaced text for numbers and codes. `size` is the pixel size at 100% text;
+/// it grows with the text-size setting.
+pub fn figure(size: f32, cx: &App) -> Div {
+    div()
+        .font_family(cx.theme().mono_font_family.clone())
+        .text_size(rems((size) / 16.))
+        .font_weight(FontWeight::SEMIBOLD)
 }
 
 /// The largest words on screen: the class.
 pub fn question() -> Div {
-    div().text_size(px(28.)).line_height(px(34.)).font_weight(FontWeight::SEMIBOLD).whitespace_normal()
+    div()
+        .text_size(rems((28.) / 16.))
+        .line_height(rems((34.) / 16.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .whitespace_normal()
 }
 
-pub fn dial_figure(size: f32) -> Div {
-    figure(size).font_family(DIAL_MONO)
+pub fn dial_figure(size: f32, cx: &App) -> Div {
+    figure(size, cx).font_family(crate::settings::current(cx).number_font.dial_family())
 }
 
 pub fn display() -> Div {
-    div().text_size(px(34.)).line_height(px(40.)).font_weight(FontWeight::SEMIBOLD)
+    div().text_size(rems((34.) / 16.)).line_height(rems((40.) / 16.)).font_weight(FontWeight::SEMIBOLD)
 }
 
 /// One choice of a segmented control. Pass the buttons to `segmented`.
@@ -229,7 +240,7 @@ pub fn pill(cx: &App) -> Div {
         .bg(theme.popover)
         .border_1()
         .border_color(theme.border)
-        .font_family(MONO)
-        .text_size(px(11.))
+        .font_family(cx.theme().mono_font_family.clone())
+        .text_size(rems((11.) / 16.))
         .text_color(theme.muted_foreground)
 }

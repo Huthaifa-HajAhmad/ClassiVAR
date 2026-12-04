@@ -21,7 +21,7 @@ impl Workbench {
             .flex_col()
             .gap_1()
             .px_2()
-            .py_1p5()
+            .py(px(6. * crate::settings::current(cx).density.scale()))
             .rounded(px(crate::look::CARD_RADIUS))
             .when(strength.is_some(), |d| d.bg(applied_fill))
             .child(
@@ -90,7 +90,7 @@ impl Workbench {
                 .w_full()
                 .rounded(px(7.))
                 .when(!applied, |b| b.border_1().border_color(theme.border))
-                .child(crate::look::figure(12.).child(if self.review_first() {
+                .child(crate::look::figure(12., cx).child(if self.review_first() {
                     format!("{action} {}", c.code)
                 } else {
                     c.code.clone()
@@ -128,7 +128,7 @@ impl Workbench {
                 }
                 cx.notify();
             }))
-            .child(div().text_size(px(16.)).line_height(px(23.)).min_w_0().child(c.title.clone()))
+            .child(div().text_size(rems(1.)).line_height(rems((23.) / 16.)).min_w_0().child(c.title.clone()))
             .when_some(discouraged_row_note(c.discouraged, self.editing), |row, note| {
                 row.child(caption(muted).child(note))
             })

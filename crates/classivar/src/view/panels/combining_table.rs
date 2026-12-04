@@ -119,7 +119,7 @@ fn table_line(row: &TableRow, met: bool, hint: Option<String>, counts: &Counts, 
         .flex()
         .flex_col()
         .child(
-            figure(12.)
+            figure(12., cx)
                 .text_color(if met { ink } else { muted })
                 .when(!met, |text| text.font_weight(FontWeight::NORMAL))
                 .child(if met { format!("{} · met", row.text()) } else { row.text() }),

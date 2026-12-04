@@ -11,7 +11,7 @@ use classivar_core::Counting;
 
 use super::point_axis::{fraction, points_text};
 use super::*;
-use crate::look::{MONO, eyebrow, lift};
+use crate::look::{eyebrow, lift};
 use crate::view::describe::Scale;
 
 /// The rail's width, and the window width below which it folds away (the record chips then show in the case card).
@@ -61,7 +61,9 @@ impl Workbench {
                     )
                     .when(!self.review_first(), |d| {
                         d.child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title))
-                            .when(!self.case_gene.is_empty(), |d| d.child(figure_line(self.case_gene.clone(), muted)))
+                            .when(!self.case_gene.is_empty(), |d| {
+                                d.child(figure_line(self.case_gene.clone(), muted, cx))
+                            })
                     }),
             )
             .child(eyebrow(if reported { "Reports over time" } else { "Your evidence" }, cx))
@@ -181,7 +183,7 @@ impl Workbench {
                     .py_1()
                     .child(stop_title(&stop.title, ink))
                     .child(match stop.marked {
-                        Some(class) => class_letter(class, scale, ink),
+                        Some(class) => class_letter(class, scale, ink, cx),
                         None => div().text_xs().text_color(muted).child(stop.class.clone()),
                     })
                     .child(mini_scale(stop, scale, theme.is_dark(), ink))
@@ -194,7 +196,7 @@ impl Workbench {
                                 .justify_end()
                                 .text_xs()
                                 .text_color(muted)
-                                .font_family(MONO)
+                                .font_family(cx.theme().mono_font_family.clone())
                                 .child(points),
                         )
                     }),
@@ -218,8 +220,8 @@ fn with_dot(button: Button, chosen: bool, cx: &App) -> Div {
     div().relative().child(dot).child(button)
 }
 
-fn figure_line(text: String, muted: Hsla) -> Div {
-    div().font_family(MONO).text_sm().text_color(muted).child(text)
+fn figure_line(text: String, muted: Hsla, cx: &App) -> Div {
+    div().font_family(cx.theme().mono_font_family.clone()).text_sm().text_color(muted).child(text)
 }
 
 /// How strongly a class band is drawn on a report's scale: the report's own class
@@ -241,7 +243,7 @@ fn stop_title(title: &str, ink: Hsla) -> Div {
 }
 
 /// The report's class letter, set over its own band of the scale just below.
-fn class_letter(class: Class, scale: &Scale, ink: Hsla) -> Div {
+fn class_letter(class: Class, scale: &Scale, ink: Hsla, cx: &App) -> Div {
     let row = div().relative().w_full().h(px(14.));
     let Some((_, from, to)) = scale.zones.iter().find(|(zone, _, _)| *zone == class) else { return row };
     let (left, right) = (fraction(*from, scale), fraction(*to, scale));
@@ -252,7 +254,7 @@ fn class_letter(class: Class, scale: &Scale, ink: Hsla) -> Div {
             .w(relative(right - left))
             .flex()
             .justify_center()
-            .font_family(MONO)
+            .font_family(cx.theme().mono_font_family.clone())
             .text_xs()
             .font_weight(FontWeight::BOLD)
             .text_color(ink)

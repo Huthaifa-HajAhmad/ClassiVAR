@@ -11,6 +11,7 @@ impl Workbench {
         div()
             .flex()
             .items_center()
+            .flex_wrap()
             .gap_3()
             .px_4()
             .py_2()
@@ -24,7 +25,8 @@ impl Workbench {
             .child(crate::icons::rule(cx))
             .child(self.file_buttons(unsaved, cx))
             .child(crate::icons::rule(cx))
-            .child(self.theme_button(cx))
+            .when(!self.stage.compact.get(), |bar| bar.child(self.theme_button(cx)))
+            .child(self.settings_button(cx))
             .into_any_element()
     }
 
@@ -85,6 +87,16 @@ impl Workbench {
                         this.save_case(cx);
                     })),
             )
+    }
+
+    pub(super) fn settings_button(&self, cx: &mut Context<Self>) -> Button {
+        Button::new("open-settings").label("Settings").icon(Icon::new(IconName::Settings2)).small().ghost().on_click(
+            cx.listener(|this, _, _, cx| {
+                if let Err(message) = crate::settings_window::open(this.rules, cx) {
+                    this.set_file_status(Status::attention(message), cx);
+                }
+            }),
+        )
     }
 
     /// Light or dark, as a two-part switch with a sun and a moon; the theme in use is the raised half.

@@ -86,3 +86,8 @@ A stable id, a visible label, and an `accessibility_label` when the label is a g
 
 - Spacing and type scale: the 2026-11-08 decision to keep GPUI's own scale was replaced on 2026-11-20 by the roles in `look.rs` (see Type, and Space and shape).
 - Frame times: not measured. A timer around `render` would only measure building the element tree, so a real number needs a way to see layout and drawing too.
+
+
+## Settings (2026-12-03)
+
+A dedicated native window groups Appearance, Layout, Help and About. Appearance offers Light/Dark, Source Sans 3 or the system font, Original fonts, IBM Plex Mono or JetBrains Mono for numbers, and 100/115/130 percent text size. Original fonts preserves the existing dial; either named choice also applies to the dial. Type dimensions use rem units so labels and toolkit inputs scale together. Layout offers three spacing presets, three evidence-panel widths and the existing chart choices. The default density and widths preserve the existing layout. Density changes panel and row spacing rather than shrinking button targets. Larger text switches the review to its narrow layout sooner. The Settings body scrolls; navigation and Reset appearance remain separate from it. Choices apply immediately across open windows and persist locally. About identifies the originating window's rules and review status. Saving a preference failure is visible in Settings.

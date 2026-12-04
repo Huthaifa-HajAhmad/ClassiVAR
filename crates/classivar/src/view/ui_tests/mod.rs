@@ -9,4 +9,5 @@ mod guided_keys;
 mod keys;
 mod layout;
 mod polish;
+mod settings;
 mod window;

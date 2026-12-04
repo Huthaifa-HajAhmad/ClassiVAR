@@ -44,7 +44,7 @@ impl Workbench {
         let this = cx.entity().downgrade();
         let newest = classivar_sources::current_year().clamp(classivar_core::MIN_YEAR, classivar_core::MAX_YEAR);
         Button::new(SharedString::from(format!("year-{i}")))
-            .child(crate::look::figure(12.).child(format!("{year} ▾")))
+            .child(crate::look::figure(12., cx).child(format!("{year} ▾")))
             .accessibility_label(format!("Year: {year}. Choose a year"))
             .small()
             .ghost()

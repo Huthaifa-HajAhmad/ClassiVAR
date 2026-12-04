@@ -30,7 +30,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_2()
-            .child(inspector_title(item))
+            .child(inspector_title(item, cx))
             .child(div().text_base().child(criterion.summary.clone()));
         if let Some(reason) = &choice.reason {
             body = body.child(div().text_sm().child(format!("Recorded reason: {reason}")));
@@ -86,14 +86,14 @@ impl Workbench {
 }
 
 /// "PM5" on its direction colour, then the strength and the points it adds.
-fn inspector_title(item: &Item) -> Div {
+fn inspector_title(item: &Item, cx: &App) -> Div {
     let sign = if item.points > 0 { "+" } else { "" };
     div()
         .flex()
         .items_center()
         .gap_3()
         .child(
-            crate::look::figure(13.)
+            crate::look::figure(13., cx)
                 .px_2()
                 .py(px(2.))
                 .rounded(px(7.))

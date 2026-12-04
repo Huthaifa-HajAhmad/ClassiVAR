@@ -5,8 +5,15 @@ impl Workbench {
     pub(super) fn welcome_screen(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
         let (paper, ink) = (theme.background, theme.foreground);
-        let header =
-            div().flex().items_center().gap_4().px_6().py_3().child(div().flex_1()).child(self.theme_button(cx));
+        let header = div()
+            .flex()
+            .items_center()
+            .gap_4()
+            .px_6()
+            .py_3()
+            .child(div().flex_1())
+            .child(self.theme_button(cx))
+            .child(self.settings_button(cx));
         let spread =
             div().w_full().flex().items_center().gap_8().child(self.welcome_intro(cx)).child(self.empty_figure(cx));
         let page = div()
@@ -94,8 +101,8 @@ impl Workbench {
             .child(crate::look::eyebrow("ACMG / AMP · variant evidence", cx))
             .child(
                 div()
-                    .text_size(px(46.))
-                    .line_height(px(52.))
+                    .text_size(rems((46.) / 16.))
+                    .line_height(rems((52.) / 16.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child("What explains a variant’s classification?"),
             )

@@ -111,7 +111,7 @@ fn lane_row(lane: &Lane, drawn: &Makeup, cx: &App) -> Div {
         .gap_3()
         .child(div().flex_1().min_w(px(NAME_WIDTH)).child(eyebrow(lane.category.label(), cx)))
         .child(two_sided(lane, drawn, cx))
-        .child(figure(13.).w(px(NET_WIDTH)).flex_none().flex().justify_end().child(signed(net)));
+        .child(figure(13., cx).w(px(NET_WIDTH)).flex_none().flex().justify_end().child(signed(net)));
     div().flex().flex_col().gap_2().py(px(10.)).child(line).child(chips)
 }
 
@@ -119,7 +119,7 @@ fn lane_row(lane: &Lane, drawn: &Makeup, cx: &App) -> Div {
 /// One that is listed but not counted has a dashed outline and says so.
 fn chip(item: &Item, cx: &App) -> Div {
     let theme = cx.theme();
-    let tag = figure(11.).px_2().h(px(20.)).flex().items_center().rounded_full().child(item.code.clone());
+    let tag = figure(11., cx).px_2().h(px(20.)).flex().items_center().rounded_full().child(item.code.clone());
     let (tag, words) = if item.counted {
         let tag = tag.bg(direction_colour(item.direction)).text_color(direction_ink());
         (tag, format!("{} {}", signed(item.points), item.strength.label()))

@@ -102,7 +102,7 @@ impl Workbench {
                 .selected(chosen)
                 .toggled(chosen)
                 .child(div().size(px(10.)).rounded_full().bg(class_fill(zone, dark)))
-                .child(figure(11.).text_color(ink).child(zone.short()))
+                .child(figure(11., cx).text_color(ink).child(zone.short()))
                 .on_hover(cx.listener(move |this, over: &bool, _, cx| {
                     if *over && this.pointed_zone != Some(zone) {
                         this.pointed_zone = Some(zone);

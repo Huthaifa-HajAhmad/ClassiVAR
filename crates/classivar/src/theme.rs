@@ -37,6 +37,9 @@ pub fn apply_theme_set(set: ThemeSet, mode: ThemeMode, cx: &mut App) {
     });
     // The theme file names the fonts, so this and the light/dark switch both set them.
     Theme::change(mode, None, cx);
+    if cx.has_global::<crate::settings::Appearance>() {
+        crate::settings::apply(cx);
+    }
 }
 
 /// Install the ClassiVAR themes, then switch to `mode`. The file is built into

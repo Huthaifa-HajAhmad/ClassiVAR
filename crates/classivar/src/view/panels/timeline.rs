@@ -171,7 +171,7 @@ impl Workbench {
         let mut rows = div().flex().flex_col();
         if let Some(class) = today {
             let head = div().pl(px(LABEL_WIDTH)).pr(px(END_WIDTH)).pb_1().flex().flex_col().gap_1();
-            rows = rows.child(head.child(zone_labels(&scale, Some(class), (ink, muted), None)).child(class_strip(
+            rows = rows.child(head.child(zone_labels(&scale, Some(class), (ink, muted), None, cx)).child(class_strip(
                 &scale,
                 class,
                 (theme.popover, ink),
@@ -179,7 +179,7 @@ impl Workbench {
             )));
         }
         for (i, bar) in bars.iter().enumerate() {
-            rows = rows.child(record_row(bar, i == last, &scale, (ink, muted, border, paper)));
+            rows = rows.child(record_row(bar, i == last, &scale, (ink, muted, border, paper), cx));
         }
         rows = rows.child(div().pl(px(LABEL_WIDTH)).pr(px(END_WIDTH)).child(tick_row(&scale, muted)));
         crate::look::card(cx)
@@ -195,13 +195,19 @@ impl Workbench {
 
 /// One record (or today, which is drawn a little heavier): its year and what
 /// it reported, its bar from zero, and its total.
-fn record_row(bar: &Bar, now: bool, scale: &Scale, (ink, muted, border, paper): (Hsla, Hsla, Hsla, Hsla)) -> Div {
+fn record_row(
+    bar: &Bar,
+    now: bool,
+    scale: &Scale,
+    (ink, muted, border, paper): (Hsla, Hsla, Hsla, Hsla),
+    cx: &App,
+) -> Div {
     let label = div()
         .w(px(LABEL_WIDTH))
         .flex_none()
         .flex()
         .flex_col()
-        .child(figure(12.).text_color(ink).child(bar.label.clone()))
+        .child(figure(12., cx).text_color(ink).child(bar.label.clone()))
         .child(caption(muted).child(bar.note.clone()));
     let track = div()
         .relative()
@@ -212,7 +218,7 @@ fn record_row(bar: &Bar, now: bool, scale: &Scale, (ink, muted, border, paper): 
         .children(limit_lines(scale, border))
         .child(div().absolute().top_0().h_full().left(relative(fraction(0, scale))).w(px(1.)).bg(muted))
         .child(fluid_bar(bar, scale, (paper, muted), if now { 12. } else { 8. }));
-    let end = figure(12.).w(px(END_WIDTH)).flex_none().flex().justify_end().child(bar.end.clone());
+    let end = figure(12., cx).w(px(END_WIDTH)).flex_none().flex().justify_end().child(bar.end.clone());
     div()
         .flex()
         .items_center()

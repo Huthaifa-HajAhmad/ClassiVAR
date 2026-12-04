@@ -140,25 +140,30 @@ pub(super) fn fraction(points: i32, scale: &Scale) -> f32 {
 
 /// Whether a zone name fits in a zone that takes `share` of a picture `width` pixels wide
 /// (about 6.5 px per letter of 12 px text, plus a little room at each side).
-pub(super) fn name_fits(name: &str, share: f32, width: f32) -> bool {
-    share * width >= name.chars().count() as f32 * 6.5 + 12.
+pub(super) fn name_fits(name: &str, share: f32, width: f32, text_scale: f32) -> bool {
+    share * width >= (name.chars().count() as f32 * 6.5 + 12.) * text_scale
 }
 
 /// Whether every zone's full name fits in a picture `width` pixels wide. The names are
 /// all full or all short, so the row never mixes "Likely benign" with "LP".
-pub(super) fn full_names_fit(scale: &Scale, width: f32) -> bool {
-    scale
-        .zones
-        .iter()
-        .all(|(zone, from, to)| name_fits(zone.label(), fraction(*to, scale) - fraction(*from, scale), width))
+pub(super) fn full_names_fit(scale: &Scale, width: f32, text_scale: f32) -> bool {
+    scale.zones.iter().all(|(zone, from, to)| {
+        name_fits(zone.label(), fraction(*to, scale) - fraction(*from, scale), width, text_scale)
+    })
 }
 
 /// The class names over the zones; the class shown is in full ink. With the picture's `width` in pixels, every
 /// zone gets its full name when all of them fit, otherwise every zone gets its short one
 /// (B, LB, VUS, LP, P); without a width, the short names in the monospaced face.
-pub(super) fn zone_labels(scale: &Scale, class: Option<Class>, (ink, muted): (Hsla, Hsla), width: Option<f32>) -> Div {
-    let full = width.is_some_and(|width| full_names_fit(scale, width));
-    let mut row = div().relative().w_full().h(px(18.));
+pub(super) fn zone_labels(
+    scale: &Scale,
+    class: Option<Class>,
+    (ink, muted): (Hsla, Hsla),
+    width: Option<f32>,
+    cx: &App,
+) -> Div {
+    let full = width.is_some_and(|width| full_names_fit(scale, width, crate::settings::current(cx).text_size.scale()));
+    let mut row = div().relative().w_full().h(rems(18. / 16.));
     for (zone, from, to) in &scale.zones {
         let (left, right) = (fraction(*from, scale), fraction(*to, scale));
         let active = Some(*zone) == class;
@@ -171,7 +176,9 @@ pub(super) fn zone_labels(scale: &Scale, class: Option<Class>, (ink, muted): (Hs
                 .justify_center()
                 .overflow_hidden()
                 .text_xs()
-                .when(width.is_none(), |name| name.font_family(crate::look::MONO).text_size(px(11.)))
+                .when(width.is_none(), |name| {
+                    name.font_family(cx.theme().mono_font_family.clone()).text_size(rems((11.) / 16.))
+                })
                 .text_color(if active { ink } else { muted })
                 .font_weight(if active { FontWeight::BOLD } else { FontWeight::NORMAL })
                 .child(if full { zone.label() } else { zone.short() }),
@@ -182,7 +189,7 @@ pub(super) fn zone_labels(scale: &Scale, class: Option<Class>, (ink, muted): (Hs
 
 /// The point value at each class limit.
 pub(super) fn tick_row(scale: &Scale, muted: Hsla) -> Div {
-    let mut row = div().relative().w_full().h(px(16.));
+    let mut row = div().relative().w_full().h(rems(1.));
     for (_, from, _) in scale.zones.iter().skip(1) {
         row = row.child(
             div()
@@ -210,9 +217,9 @@ mod tests {
     #[test]
     fn zone_names_are_all_full_or_all_short_never_mixed() {
         let scale = scale_for(RuleSet::builtin().unwrap());
-        assert!(full_names_fit(&scale, 4000.), "a very wide picture spells every class out");
-        assert!(!full_names_fit(&scale, 300.), "a narrow one uses the short names for all");
-        assert!(!full_names_fit(&scale, 0.));
+        assert!(full_names_fit(&scale, 4000., 1.), "a very wide picture spells every class out");
+        assert!(!full_names_fit(&scale, 300., 1.), "a narrow one uses the short names for all");
+        assert!(!full_names_fit(&scale, 0., 1.));
     }
 
     #[test]
@@ -234,9 +241,10 @@ mod tests {
     #[test]
     fn a_full_zone_name_is_used_only_where_it_fits() {
         let name = "Uncertain significance (VUS)";
-        assert!(!name_fits(name, 0.3, 500.), "150 px is too narrow for the long name");
-        assert!(name_fits(name, 0.3, 1000.), "300 px holds it");
-        assert!(name_fits("Benign", 0.1, 600.));
-        assert!(!name_fits("Benign", 0.05, 600.), "30 px is too narrow even for a short name");
+        assert!(!name_fits(name, 0.3, 500., 1.), "150 px is too narrow for the long name");
+        assert!(name_fits(name, 0.3, 1000., 1.), "300 px holds it");
+        assert!(name_fits("Benign", 0.1, 600., 1.));
+        assert!(!name_fits("Benign", 0.1, 600., 1.3), "enlarged text needs more room");
+        assert!(!name_fits("Benign", 0.05, 600., 1.), "30 px is too narrow even for a short name");
     }
 }

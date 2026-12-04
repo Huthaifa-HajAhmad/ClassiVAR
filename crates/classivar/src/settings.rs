@@ -1,12 +1,19 @@
-//! The preferences worth keeping between runs: the theme, and which picture
-//! explains the class (a dial, a column or a track).
-//!
-//! The file is deliberately tiny (`key=value` lines) and failure never stops the
-//! app: if it cannot be read or written, ClassiVAR starts with the defaults.
+//! Local appearance preferences, separate from case files and clinical rules.
+//! Existing key=value files remain readable. Unknown choices use defaults;
+//! a failed save is reported in Settings while the session keeps the choice.
 
 use std::path::PathBuf;
 
 use gpui_kit::component::ThemeMode;
+
+mod preferences;
+mod runtime;
+pub use preferences::*;
+pub use runtime::{Appearance, apply, current, initialize, set_picture, update};
+
+#[cfg(test)]
+#[path = "settings/tests.rs"]
+mod preference_tests;
 
 /// The picture that explains the class. All three draw the same numbers from
 /// the engine; they differ only in shape, so the curator can pick the one that
@@ -41,7 +48,7 @@ impl Picture {
 
 /// Where the preferences live: the user's configuration folder, not next to the
 /// program, so an install in a read-only folder still remembers the choice.
-fn settings_file() -> Option<PathBuf> {
+pub fn settings_file() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from))
@@ -67,34 +74,6 @@ fn with_value(text: &str, key: &str, value: &str) -> String {
         .collect();
     lines.push(format!("{key}={value}"));
     lines.join("\n") + "\n"
-}
-
-/// Remember one preference. A failure is ignored on purpose: losing a preference
-/// is not worth an error message in the middle of a case.
-fn save(key: &str, value: &str) {
-    let Some(path) = settings_file() else { return };
-    if let Some(folder) = path.parent() {
-        let _ = std::fs::create_dir_all(folder);
-    }
-    let _ = std::fs::write(&path, with_value(&read_file(), key, value));
-}
-
-/// The theme last chosen, or the light theme if there is no readable choice.
-pub fn load_theme() -> ThemeMode {
-    parse_theme(&read_file()).unwrap_or(ThemeMode::Light)
-}
-
-pub fn save_theme(mode: ThemeMode) {
-    save("theme", mode.name());
-}
-
-/// The picture last chosen, or the dial if there is no readable choice.
-pub fn load_picture() -> Picture {
-    value_of(&read_file(), "picture").and_then(Picture::parse).unwrap_or_default()
-}
-
-pub fn save_picture(picture: Picture) {
-    save("picture", picture.name());
 }
 
 /// Read the theme out of the settings text. A file with no usable line means "no choice".

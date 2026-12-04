@@ -61,7 +61,7 @@ impl Workbench {
             id: format!("guide-page-{}", c.code),
             back,
             kicker: criterion_kicker(c, Some("Strength guide")),
-            title: criterion_heading(c),
+            title: criterion_heading(c, cx),
             intro: Some(intro),
             body,
             footer: Some(self.guide_footer(c, cx)),

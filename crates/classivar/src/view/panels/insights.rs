@@ -100,7 +100,7 @@ impl Workbench {
             }
             None => String::new(),
         };
-        let total = figure(13.).child(format!("At {} points", points_text(result.total_points)));
+        let total = figure(13., cx).child(format!("At {} points", points_text(result.total_points)));
         crate::look::card(cx)
             .flex_1()
             .min_w(px(180.))

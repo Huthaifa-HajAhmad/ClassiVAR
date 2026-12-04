@@ -41,6 +41,7 @@ pub(super) fn earlier_column(
     scale: &Scale,
     dark: bool,
     (ink, muted): (Hsla, Hsla),
+    cx: &App,
 ) -> Div {
     let (zero, at) = (level(0, scale) * HEIGHT, level(report.total, scale) * HEIGHT);
     let (top, height) = (zero.min(at), (zero - at).abs().max(3.));
@@ -71,7 +72,7 @@ pub(super) fn earlier_column(
                 .bg(ink),
         )
         .child(
-            figure(11.)
+            figure(11., cx)
                 .absolute()
                 .left(px(left - 10.))
                 .w(px(EARLIER_WIDTH + 20.))
@@ -102,7 +103,7 @@ pub(super) fn foot(name: &str, note: &str, left: f32, width: f32, ink: Hsla, mut
         .flex_col()
         .items_center()
         .text_xs()
-        .line_height(px(15.))
+        .line_height(rems((15.) / 16.))
         .child(
             div()
                 .w_full()
@@ -118,10 +119,10 @@ pub(super) fn foot(name: &str, note: &str, left: f32, width: f32, ink: Hsla, mut
 }
 
 /// The total as a line across the capsule with its value at the right; outlined when `paper` is `None` (the preview).
-pub(super) fn marker(points: i32, scale: &Scale, left: f32, ink: Hsla, paper: Option<Hsla>) -> Div {
+pub(super) fn marker(points: i32, scale: &Scale, left: f32, ink: Hsla, paper: Option<Hsla>, cx: &App) -> Div {
     let at = level(points, scale) * HEIGHT;
     let sign = if points > 0 { "+" } else { "" };
-    let tag = figure(13.)
+    let tag = figure(13., cx)
         .absolute()
         .left(px(left + TODAY_WIDTH + 8.))
         .top(px(at - 11.))
@@ -151,13 +152,13 @@ pub(super) fn marker(points: i32, scale: &Scale, left: f32, ink: Hsla, paper: Op
 }
 
 /// The band names beside the capsule, and the point value at each class limit.
-pub(super) fn zone_names(scale: &Scale, class: Option<Class>, left: f32, (ink, muted): (Hsla, Hsla)) -> Div {
+pub(super) fn zone_names(scale: &Scale, class: Option<Class>, left: f32, (ink, muted): (Hsla, Hsla), cx: &App) -> Div {
     let mut names = div();
     for (_, from, _) in scale.zones.iter().skip(1) {
         let at = level(*from, scale) * HEIGHT;
         names =
             names.child(div().absolute().left(px(left - 12.)).top(px(at - 0.5)).w(px(8.)).h(px(1.)).bg(muted)).child(
-                figure(10.)
+                figure(10., cx)
                     .absolute()
                     .left(px(left))
                     .top(px(at - 7.))
@@ -170,7 +171,7 @@ pub(super) fn zone_names(scale: &Scale, class: Option<Class>, left: f32, (ink, m
         let middle = (level(*from, scale) + level(*to, scale)) / 2. * HEIGHT;
         let active = Some(*zone) == class;
         names = names.child(
-            figure(11.)
+            figure(11., cx)
                 .absolute()
                 .left(px(left + 40.))
                 .top(px(middle - 8.))

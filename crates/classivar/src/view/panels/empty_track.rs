@@ -31,7 +31,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_1()
-            .child(zone_labels(&scale, pointed, (ink, muted), Some(width)))
+            .child(zone_labels(&scale, pointed, (ink, muted), Some(width), cx))
             .child(band)
             .child(tick_row(&scale, muted))
             .into_any_element()
