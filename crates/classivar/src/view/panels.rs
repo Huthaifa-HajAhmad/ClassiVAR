@@ -134,7 +134,7 @@ impl Workbench {
         // Worked out once per draw: the Save marker and the file message must agree.
         let unsaved = self.has_unsaved_changes(cx);
         let (background, foreground) = (cx.theme().background, cx.theme().foreground);
-        let (rail, sheet) = self.measure_stage(window);
+        let (rail, sheet) = self.measure_stage(window, cx);
         let middle = div().flex_1().min_w_0().h_full().flex().flex_col().child(self.results_panel(
             &result,
             reevaluation.as_ref(),
@@ -143,7 +143,7 @@ impl Workbench {
             cx,
         ));
 
-        let compact = self.review_first() && f32::from(window.viewport_size().width) < 1100. && !self.reading;
+        let compact = self.stage.compact.get() && !self.reading;
         div()
             .size_full()
             .relative()
@@ -178,9 +178,10 @@ impl Workbench {
 
     /// Note how much room the picture and the rail have in a window this size.
     /// Returns whether the rail shows and how wide the editor sheet is (0 when hidden).
-    fn measure_stage(&self, window: &Window) -> (bool, f32) {
+    fn measure_stage(&self, window: &Window, cx: &App) -> (bool, f32) {
         let (width, height) = (f32::from(window.viewport_size().width), f32::from(window.viewport_size().height));
         let review = self.review_first();
+        let scale = crate::settings::current(cx).text_size.scale();
         let rail = if review {
             self.mode == Mode::ReportedVariant && (width >= 1500. || self.review_layout.history_open)
         } else {
@@ -195,19 +196,21 @@ impl Workbench {
             || self.helper_entries().iter().any(|entry| entry.open);
         let sheet = if self.reading {
             0.
+        } else if review && width < 1100. * scale {
+            width - 32.
         } else if review {
-            super::review_layout::review_width(
+            crate::settings::current(cx).panel_width.review_width(
                 width,
                 if rail && width >= 1100. { rail_width(width) + 16. } else { 0. },
                 focused,
             )
         } else {
-            sheet_width(width)
+            crate::settings::current(cx).panel_width.sheet_width(width)
         };
         self.stage.rail_shown.set(rail);
         self.stage.rail_width.set(rail_width(width));
         self.stage.width.set(stage_width(width, rail.then(|| rail_width(width)), sheet));
-        self.stage.compact.set(review && width < 1100.);
+        self.stage.compact.set(review && width < 1100. * scale);
         // The top bar, the banner, the stage toolbar and the class readout under the dial take about 330 px.
         self.stage.height.set(height - 330.);
         (rail, sheet)
@@ -248,7 +251,7 @@ impl Render for Workbench {
             .size_full()
             .flex()
             .flex_col()
-            .font_family(crate::look::SANS)
+            .font_family(cx.theme().font_family.clone())
             .track_focus(&self.handles.page_focus)
             .child(frame)
             .child(div().flex_1().min_h_0().child(self.workspace(window, cx)))
@@ -259,12 +262,6 @@ impl Render for Workbench {
 /// (usually a card). Space separates sections, not lines.
 fn explanation_section(title: &str) -> Div {
     div().pt_4().flex().flex_col().gap_3().child(crate::look::section_head(title))
-}
-
-/// The width of the criteria sheet at the right for a window `window` pixels wide:
-/// it grows with the window, so a maximized window gives the form room too.
-fn sheet_width(window: f32) -> f32 {
-    (window * 0.3).clamp(340., 560.)
 }
 
 /// The width of the reports rail at the left, growing with the window like the sheet.
@@ -282,16 +279,17 @@ fn stage_width(window: f32, rail: Option<f32>, sheet: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{rail_width, sheet_width, stage_width};
+    use super::{rail_width, stage_width};
+    use crate::settings::PanelWidth;
 
     #[test]
     fn the_rail_and_the_sheet_grow_with_a_wide_window_and_keep_their_size_in_a_small_one() {
-        assert_eq!(sheet_width(960.), 340.);
-        assert_eq!(sheet_width(1240.), 372.);
-        assert_eq!(sheet_width(1920.), 560.);
+        assert_eq!(PanelWidth::Balanced.sheet_width(960.), 340.);
+        assert_eq!(PanelWidth::Balanced.sheet_width(1240.), 372.);
+        assert_eq!(PanelWidth::Balanced.sheet_width(1920.), 560.);
         assert_eq!(rail_width(1240.), 236.);
         assert_eq!(rail_width(1920.), 300.);
-        let wide = stage_width(1920., Some(rail_width(1920.)), sheet_width(1920.));
+        let wide = stage_width(1920., Some(rail_width(1920.)), PanelWidth::Balanced.sheet_width(1920.));
         assert!(wide > 900., "a maximized window leaves room for two columns of sections ({wide})");
     }
 }

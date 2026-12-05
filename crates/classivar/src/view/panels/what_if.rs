@@ -97,11 +97,11 @@ impl Workbench {
             let label = div()
                 .flex()
                 .flex_col()
-                .child(figure(12.).child(bar.label.clone()))
+                .child(figure(12., cx).child(bar.label.clone()))
                 .child(caption(muted).child(bar.note.clone()));
             row(label, div().child(fluid_bar(bar, &scale, (paper, muted), 14.)))
         };
-        let pill = figure(12.)
+        let pill = figure(12., cx)
             .absolute()
             .left(relative(at))
             .ml(px(-20.))
@@ -120,7 +120,7 @@ impl Workbench {
         div()
             .flex()
             .flex_col()
-            .child(div().pl(px(LABEL_WIDTH)).child(zone_labels(&scale, Some(class), (ink, muted), None)))
+            .child(div().pl(px(LABEL_WIDTH)).child(zone_labels(&scale, Some(class), (ink, muted), None, cx)))
             .children(ups.into_iter().map(lane))
             .child(strip)
             .children(downs.into_iter().map(lane))

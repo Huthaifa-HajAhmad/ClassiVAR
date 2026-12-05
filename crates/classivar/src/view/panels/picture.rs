@@ -11,7 +11,7 @@ use classivar_core::Assessment;
 use super::evidence_stack::{Step, steps};
 use super::point_axis::points_text;
 use super::*;
-use crate::look::{MONO, display, eyebrow, figure, segment, segmented};
+use crate::look::{display, eyebrow, figure, segment, segmented};
 use crate::settings::Picture;
 
 impl Workbench {
@@ -34,7 +34,9 @@ impl Workbench {
     pub(super) fn choose_picture(&mut self, picture: Picture, cx: &mut Context<Self>) {
         self.picture = picture;
         self.hovered = None;
-        crate::settings::save_picture(picture);
+        let mut settings = crate::settings::current(cx);
+        settings.picture = picture;
+        crate::settings::set_picture(settings, cx);
         cx.notify();
     }
 
@@ -84,7 +86,7 @@ impl Workbench {
                     .flex()
                     .items_baseline()
                     .gap_2()
-                    .child(figure(28.).child(format!("{sign}{}", points_text(result.total_points))))
+                    .child(figure(28., cx).child(format!("{sign}{}", points_text(result.total_points))))
                     .child(
                         div().text_sm().text_color(muted).child(format!("point{}", plural(result.total_points.abs()))),
                     )
@@ -129,7 +131,7 @@ impl Workbench {
                     .selected(selected)
                     .toggled(selected)
                     .child(div().size(px(8.)).rounded_full().bg(colour))
-                    .child(figure(11.).text_color(ink).child(format!("{} {}", code, step.change())))
+                    .child(figure(11., cx).text_color(ink).child(format!("{} {}", code, step.change())))
                     .child(div().text_xs().text_color(muted).child(step.strength.label()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.inspected = Some(code.clone());
@@ -149,5 +151,5 @@ pub(super) fn status_pill(rules: &RuleSet, cx: &App) -> Div {
         .when(unverified, |pill| {
             pill.child(div().size(px(8.)).rounded_full().bg(warning_fill()).border_1().border_color(warning_ink()))
         })
-        .child(div().font_family(MONO).child(rules_tag(rules)))
+        .child(div().font_family(cx.theme().mono_font_family.clone()).child(rules_tag(rules)))
 }

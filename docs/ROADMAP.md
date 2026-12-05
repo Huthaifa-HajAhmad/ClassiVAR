@@ -1,5 +1,15 @@
 # Roadmap
 
+## Settings window (2026-12-03)
+
+Built a dedicated Settings window available from the welcome screen and workbench. Appearance controls theme, interface and number fonts, and text size; Layout controls spacing, evidence-panel width and chart. Shared preferences update open windows and keep the existing preference-file format. Help explains keyboard navigation, file storage and external queries. About shows app version, the originating window's rule status, licenses and project links. Reset affects appearance only. Save failures remain visible while the session keeps its choices. Clinical rules and saved case contents are unchanged.
+
+Verification: preference parsing and persistence tests; Settings page rendering in both themes, at both supported workbench sizes, with every text-size and spacing preset; keyboard window-scope regression; font-choice interaction and save-failure feedback; shared appearance updates preserving a published RYR1 case. The HTML prototype was checked in both themes and sizes, including empty and withheld states. The Windows mouse-and-keyboard smoke check needs the owner to confirm the machine is free. macOS visual verification remains outstanding.
+
+The final `scripts/check.ps1` passed, including 314 desktop tests, formatting, workspace Clippy, offline tests, debug build and release check. Nine live-service source tests were intentionally ignored. A separate code review found no blocking defects; its minor robustness and documentation findings were fixed and covered by tests (panel-width clamping, a Settings window drawn before preferences are initialized, a parentless preference path, and stale font/sizing comments and counts). Native visual approval remains pending.
+
+Next: run the real-window Settings paths and the Windows smoke script with permission. Automatic system theme, arbitrary palettes, custom key bindings and autosave remain separate features.
+
 ## Source-anchored rule audit (2026-12-02, rules 0.15.0-draft)
 
 Every point value, class limit, strength limit, exclusive pair and combined limit was compared with its source, and each was traced into `classivar-core`. The full findings are in `.clavix/outputs/reviews/acmg-rule-audit-2026-12-02.md`. The sources were downloaded again with curl (Europe PMC full text for Pejaver 2022, ClinGen 2024, Brnich 2019 and Whiffin 2017; the PDFs of Bergquist 2025, SVI PM2, SVI de novo v1.1 and SVI PM3; Walker 2023 from PMC). The points, class limits, all 18 rows of the 2015 table, the predictor limits, the OddsPath limits, the de novo and PM3 tables and the PP4 yield table match.

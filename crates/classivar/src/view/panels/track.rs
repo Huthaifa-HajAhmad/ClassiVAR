@@ -64,10 +64,10 @@ struct Block {
 /// The words on a block in a track `track_width` pixels wide: the whole label where it
 /// fits, else the code alone, else nothing (the hover card still names it), so no
 /// label is ever cut in half.
-fn block_text(block: &Block, track_width: f32) -> &str {
-    if name_fits(&block.label, block.width, track_width) {
+fn block_text(block: &Block, track_width: f32, text_scale: f32) -> &str {
+    if name_fits(&block.label, block.width, track_width, text_scale) {
         &block.label
-    } else if name_fits(&block.code, block.width, track_width) {
+    } else if name_fits(&block.code, block.width, track_width, text_scale) {
         &block.code
     } else {
         ""
@@ -151,7 +151,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_1()
-            .child(zone_labels(&scale, Some(class), (ink, muted), Some(self.stage.width.get())))
+            .child(zone_labels(&scale, Some(class), (ink, muted), Some(self.stage.width.get()), cx))
             .child(div().relative().child(band).children(tip))
             .child(tick_row(&scale, muted))
             .child(self.track_buttons(&steps, cx))
@@ -177,7 +177,9 @@ impl Workbench {
             .when(!set_aside, |face| face.bg(colour).text_color(direction_ink()))
             .when(set_aside, |face| face.border_2().border_dashed().border_color(colour).text_color(ink))
             .when(selected && !set_aside, |face| face.border_2().border_color(ink))
-            .child(block_text(block, self.stage.width.get()).to_string());
+            .child(
+                block_text(block, self.stage.width.get(), crate::settings::current(cx).text_size.scale()).to_string(),
+            );
         let (code, hover) = (block.code.clone(), block.code.clone());
         let width = block.width;
         let selector = format!("block-{}", block.code);
@@ -306,10 +308,10 @@ mod tests {
         let rules = RuleSet::builtin().unwrap();
         let result = rules.assess(&[Applied::new("PM2", Strength::Supporting)]).unwrap();
         let block = blocks(&steps(&result.items), &scale_for(rules)).remove(0);
-        assert_eq!(block_text(&block, 4000.), "PM2 +1", "wide enough for the whole label");
-        let code_only = (0..4000).map(|w| w as f32).find(|w| block_text(&block, *w) == "PM2 +1").unwrap() - 1.;
-        assert_eq!(block_text(&block, code_only), "PM2", "just too narrow for the points: the code alone");
-        assert_eq!(block_text(&block, 10.), "", "too narrow for the code: the hover card names it");
+        assert_eq!(block_text(&block, 4000., 1.), "PM2 +1", "wide enough for the whole label");
+        let code_only = (0..4000).map(|w| w as f32).find(|w| block_text(&block, *w, 1.) == "PM2 +1").unwrap() - 1.;
+        assert_eq!(block_text(&block, code_only, 1.), "PM2", "just too narrow for the points: the code alone");
+        assert_eq!(block_text(&block, 10., 1.), "", "too narrow for the code: the hover card names it");
     }
 
     #[test]

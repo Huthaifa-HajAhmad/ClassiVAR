@@ -11,6 +11,7 @@ mod labs;
 mod look;
 mod rule_file;
 mod settings;
+mod settings_window;
 mod status;
 mod theme;
 mod view;
@@ -140,7 +141,8 @@ fn main() {
     application().with_assets(assets::Assets).run(move |cx| {
         init(cx);
         look::install_fonts(cx);
-        let mode = settings::load_theme();
+        settings::initialize(cx);
+        let mode = settings::current(cx).theme;
         theme::install(mode, cx);
         #[cfg(debug_assertions)]
         if let Some(set) = dev.theme {

@@ -340,8 +340,9 @@ impl Workbench {
         if (mode == ThemeMode::Dark) == cx.theme().is_dark() {
             return;
         }
-        Theme::change(mode, Some(window), cx);
-        crate::settings::save_theme(mode);
+        let mut settings = crate::settings::current(cx);
+        settings.theme = mode;
+        crate::settings::update(settings, window, cx);
         cx.notify();
     }
 }

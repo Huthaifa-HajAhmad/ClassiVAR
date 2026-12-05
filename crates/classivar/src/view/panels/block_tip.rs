@@ -51,7 +51,7 @@ impl Workbench {
             .items_center()
             .gap_2()
             .child(
-                figure(12.)
+                figure(12., cx)
                     .px_2()
                     .h(px(20.))
                     .flex()
@@ -62,7 +62,7 @@ impl Workbench {
                     .child(words.code),
             )
             .child(div().flex_1().text_sm().child(words.strength))
-            .child(figure(12.).child(words.points));
+            .child(figure(12., cx).child(words.points));
         Some(
             crate::look::panel(cx)
                 .rounded(px(crate::look::CARD_RADIUS))

@@ -23,7 +23,7 @@ use classivar_sources::{
     panelapp::{self, Confidence, Instance, PanelAppGene},
 };
 use gpui_kit::component::{
-    ActiveTheme, Disableable, Icon, IconName, Selectable, Sizable, Theme, ThemeMode,
+    ActiveTheme, Disableable, Icon, IconName, Selectable, Sizable, ThemeMode,
     button::{Button, ButtonCustomVariant, ButtonVariants},
     input::{Input, InputEvent, InputState},
 };
@@ -168,7 +168,13 @@ pub struct Workbench {
 
 impl Workbench {
     pub fn new(rules: &'static RuleSet, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        crate::settings::initialize(cx);
         let mut subscriptions = Vec::new();
+        subscriptions.push(cx.observe_global::<crate::settings::Appearance>(|this, cx| {
+            this.picture = crate::settings::current(cx).picture;
+            this.hovered = None;
+            cx.notify();
+        }));
         let boxes = Boxes::new(&mut subscriptions, window, cx);
         subscriptions.push(watch_keys(cx));
         watch_close(window, cx);
@@ -197,7 +203,7 @@ impl Workbench {
             inspected: None,
             hovered: None,
             preview: false,
-            picture: crate::settings::load_picture(),
+            picture: crate::settings::current(cx).picture,
             raising: None,
             helpers,
             gene: GeneChecks::idle(),
@@ -226,6 +232,11 @@ impl Workbench {
             _subscriptions: subscriptions,
         }
     }
+}
+
+/// The rule status shown in Settings is the same one used beside classifications.
+pub(crate) fn settings_rules_tag(rules: &RuleSet) -> String {
+    rules_tag(rules)
 }
 
 #[cfg(test)]

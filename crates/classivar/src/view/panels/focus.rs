@@ -23,7 +23,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_2()
-            .px_6()
+            .px(px(24. * crate::settings::current(cx).density.scale()))
             .pt_3()
             .pb_4()
             .border_b_1()
@@ -42,7 +42,11 @@ impl Workbench {
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
-            .child(page.body.px_6().py_5());
+            .child(
+                page.body
+                    .px(px(24. * crate::settings::current(cx).density.scale()))
+                    .py(px(20. * crate::settings::current(cx).density.scale())),
+            );
         let id = page.id;
         crate::look::panel(cx)
             .debug_selector(move || id)
@@ -62,7 +66,7 @@ impl Workbench {
                         .flex_wrap()
                         .items_center()
                         .gap_2()
-                        .px_6()
+                        .px(px(24. * crate::settings::current(cx).density.scale()))
                         .py_3()
                         .border_t_1()
                         .border_color(border),
@@ -102,7 +106,7 @@ pub(super) fn tagged(selector: String, element: impl IntoElement) -> Div {
 
 /// Text meant to be read, not scanned: the body size with room between the lines.
 pub(super) fn reading(text: impl Into<SharedString>) -> Div {
-    div().text_size(px(16.)).line_height(px(25.)).whitespace_normal().child(text.into())
+    div().text_size(rems(1.)).line_height(rems((25.) / 16.)).whitespace_normal().child(text.into())
 }
 
 /// One part of a page: a small label over its content.
@@ -111,13 +115,13 @@ pub(super) fn page_part(label: impl AsRef<str>, cx: &App) -> Div {
 }
 
 /// A criterion's code, in its direction's colour, and its title: the head of its pages.
-pub(super) fn criterion_heading(c: &Criterion) -> AnyElement {
+pub(super) fn criterion_heading(c: &Criterion, cx: &App) -> AnyElement {
     div()
         .flex()
         .items_start()
         .gap_3()
         .child(
-            crate::look::figure(13.)
+            crate::look::figure(13., cx)
                 .flex_none()
                 .mt(px(2.))
                 .px_2()
@@ -131,8 +135,8 @@ pub(super) fn criterion_heading(c: &Criterion) -> AnyElement {
             div()
                 .flex_1()
                 .min_w_0()
-                .text_size(px(24.))
-                .line_height(px(30.))
+                .text_size(rems((24.) / 16.))
+                .line_height(rems((30.) / 16.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .whitespace_normal()
                 .child(c.title.clone()),
@@ -195,7 +199,7 @@ pub(super) fn choice_card(id: String, words: (String, String, String), chosen: b
                         .child(reading(body).text_color(theme.muted_foreground)),
                 )
                 .child(
-                    crate::look::figure(11.)
+                    crate::look::figure(11., cx)
                         .flex_none()
                         .whitespace_nowrap()
                         .px_2()

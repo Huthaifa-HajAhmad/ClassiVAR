@@ -153,6 +153,8 @@
   --panel-radius: 16px;
   --card-radius: 10px;
   --chip-radius: 7px;
+  --text-scale: 1;
+  --density-scale: 1;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

@@ -25,6 +25,10 @@ fn rules() -> &'static RuleSet {
 pub(super) fn open(cx: &mut TestAppContext, theme_mode: ThemeMode) -> (Entity<Workbench>, &mut VisualTestContext) {
     cx.update(|cx| {
         init(cx);
+        cx.set_global(crate::settings::Appearance {
+            preferences: crate::settings::Preferences { theme: theme_mode, ..Default::default() },
+            ..Default::default()
+        });
         theme::install(theme_mode, cx);
     });
     // The same call `main` makes, so the window has the toolkit's root around it (which owns Tab).

@@ -20,7 +20,7 @@ use super::block_tip::floating;
 use super::evidence_stack::{Step, bars, steps};
 use super::point_axis::{fraction, points_text, widened};
 use super::*;
-use crate::look::{MONO, figure};
+use crate::look::figure;
 use crate::view::describe::Scale;
 mod layout;
 mod parts;
@@ -116,7 +116,7 @@ impl Workbench {
             // The zone names hang to the right; the same room on the left centres the column.
             .ml(px(LABEL_ROOM))
             .child(zones)
-            .child(zone_names(&scale, pointed, TODAY_WIDTH + 12., (ink, muted)))
+            .child(zone_names(&scale, pointed, TODAY_WIDTH + 12., (ink, muted), cx))
             .child(foot("Today", "your evidence", 0., TODAY_WIDTH, ink, muted))
             .into_any_element()
     }
@@ -137,7 +137,7 @@ impl Workbench {
         let width = left + TODAY_WIDTH + LABEL_ROOM;
         let mut picture = div().relative().flex_none().mt(px(HEAD)).w(px(width)).h(px(HEIGHT + FOOT));
         for (i, report) in earlier.iter().enumerate() {
-            picture = picture.child(earlier_column(report, i as f32 * EARLIER_PITCH, &scale, dark, (ink, muted)));
+            picture = picture.child(earlier_column(report, i as f32 * EARLIER_PITCH, &scale, dark, (ink, muted), cx));
         }
         let today_level = level(result.total_points, &scale);
         if !earlier.is_empty() {
@@ -155,7 +155,7 @@ impl Workbench {
         picture
             .child(self.capsule(&steps, result.total_points, &scale, class, left, cx))
             .children(tip)
-            .child(zone_names(&scale, Some(class), left + TODAY_WIDTH + 12., (ink, muted)))
+            .child(zone_names(&scale, Some(class), left + TODAY_WIDTH + 12., (ink, muted), cx))
             .child(foot("Today", "your evidence", left, TODAY_WIDTH, ink, muted))
             .into_any_element()
     }
@@ -191,12 +191,13 @@ impl Workbench {
             .and_then(|code| self.preview_without(code).ok())
             .filter(|outcome| outcome.class().is_some())
             .map(|outcome| outcome.total_points);
-        div().child(capsule).children(ghost.map(|points| marker(points, scale, left, ink, None))).child(marker(
+        div().child(capsule).children(ghost.map(|points| marker(points, scale, left, ink, None, cx))).child(marker(
             total,
             scale,
             left,
             ink,
             Some(paper),
+            cx,
         ))
     }
 
@@ -231,8 +232,8 @@ impl Workbench {
                     .justify_between()
                     .px_2()
                     .overflow_hidden()
-                    .font_family(MONO)
-                    .text_size(px(11.))
+                    .font_family(cx.theme().mono_font_family.clone())
+                    .text_size(rems((11.) / 16.))
                     .font_weight(FontWeight::BOLD)
                     .when(!set_aside, |face| face.bg(colour).text_color(direction_ink()))
                     .when(set_aside, |face| face.border_2().border_dashed().border_color(colour).text_color(ink))

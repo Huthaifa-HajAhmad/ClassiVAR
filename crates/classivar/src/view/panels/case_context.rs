@@ -66,7 +66,7 @@ impl Workbench {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(crate::look::figure(16.).font_weight(FontWeight::SEMIBOLD).child(variant))
+                    .child(crate::look::figure(16., cx).font_weight(FontWeight::SEMIBOLD).child(variant))
                     .child(self.case_facts(cx)),
             )
             .when(self.guided.is_some(), |row| row.child(super::focus::tagged("case-details-toggle".into(), details)))
@@ -165,9 +165,9 @@ fn fact_chip(label: &str, value: String, id: Option<String>, warn: bool, cx: &Ap
         .py(px(3.))
         .rounded(px(6.))
         .bg(fill)
-        .text_size(px(13.))
-        .line_height(px(18.))
+        .text_size(rems((13.) / 16.))
+        .line_height(rems((18.) / 16.))
         .child(div().text_color(quiet).child(label.to_string()))
         .child(div().text_color(ink).font_weight(FontWeight::SEMIBOLD).child(value))
-        .children(id.map(|id| crate::look::figure(12.).text_color(quiet).child(id)))
+        .children(id.map(|id| crate::look::figure(12., cx).text_color(quiet).child(id)))
 }

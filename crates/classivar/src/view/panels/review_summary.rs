@@ -125,7 +125,7 @@ impl Workbench {
             .items_center()
             .gap_2()
             .child(super::guided::row::state_cell(state, None, 10., cx))
-            .child(div().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).child(title));
+            .child(div().text_size(rems((17.) / 16.)).font_weight(FontWeight::SEMIBOLD).child(title));
         let criteria: Vec<&'static Criterion> = codes.iter().filter_map(|code| self.rules.criterion(code)).collect();
         let group = div().debug_selector(move || format!("summary-{state:?}")).flex().flex_col().gap_2().child(head);
         if matches!(state, ReviewState::Applied | ReviewState::Deferred) {
@@ -140,7 +140,7 @@ impl Workbench {
     fn summary_code(&self, criterion: &'static Criterion, cx: &mut Context<Self>) -> Button {
         let code = criterion.code.clone();
         Button::new(SharedString::from(format!("summary-code-{code}")))
-            .child(crate::look::figure(12.).child(code.clone()))
+            .child(crate::look::figure(12., cx).child(code.clone()))
             .accessibility_label(format!("Review {code}: {}", criterion.title))
             .tooltip(criterion.title.clone())
             .small()
@@ -183,7 +183,7 @@ impl Workbench {
                     .flex()
                     .items_start()
                     .gap_3()
-                    .child(crate::look::figure(14.).w(px(55.)).child(criterion.code.clone()))
+                    .child(crate::look::figure(14., cx).w(px(55.)).child(criterion.code.clone()))
                     .child(
                         div()
                             .flex_1()

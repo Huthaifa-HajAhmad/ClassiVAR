@@ -20,7 +20,7 @@ use super::dial_geometry::{Segment, angle_of, labelled, polar, radius_for, segme
 use super::evidence_stack::{bars, steps};
 use super::point_axis::{points_text, widened};
 use super::*;
-use crate::look::{DIAL_MONO as MONO, dial_figure as figure};
+use crate::look::dial_figure as figure;
 use crate::view::describe::Scale;
 mod paint;
 use paint::dial_canvas;
@@ -136,7 +136,7 @@ impl Workbench {
         let dial = div().id("dial").relative().flex_none().w(px(w)).h(px(h));
         self.dial_pointer(dial, &face, interactive, cx)
             .child(drawing)
-            .children(labels(&face))
+            .children(labels(&face, cx))
             .children(tip)
             .into_any_element()
     }
@@ -204,7 +204,7 @@ impl Workbench {
 }
 
 /// A short text centred on a point of the dial.
-fn place(face: &Face, text: String, (radius, angle): (f32, f32), colour: Hsla, bold: bool) -> AnyElement {
+fn place(face: &Face, text: String, (radius, angle): (f32, f32), colour: Hsla, bold: bool, cx: &App) -> AnyElement {
     let (x, y) = polar(face.centre(), radius, angle);
     div()
         .absolute()
@@ -213,9 +213,9 @@ fn place(face: &Face, text: String, (radius, angle): (f32, f32), colour: Hsla, b
         .w(px(80.))
         .flex()
         .justify_center()
-        .font_family(MONO)
-        .text_size(px(11.))
-        .line_height(px(16.))
+        .font_family(crate::settings::current(cx).number_font.dial_family())
+        .text_size(rems((11.) / 16.))
+        .line_height(rems(1.))
         .text_color(colour)
         .when(bold, |d| d.font_weight(FontWeight::BOLD))
         .child(text)
@@ -223,23 +223,23 @@ fn place(face: &Face, text: String, (radius, angle): (f32, f32), colour: Hsla, b
 }
 
 /// The band names outside the arc, the point value at each class limit, and the code on each slice wide enough for it.
-fn labels(face: &Face) -> Vec<AnyElement> {
+fn labels(face: &Face, cx: &App) -> Vec<AnyElement> {
     let mut out = Vec::new();
     for (zone, from, to) in &face.scale.zones {
         let middle = angle_of((*from + *to) as f32 / 2., &face.scale);
         let active = face.class.or(face.pointed) == Some(*zone);
         let colour = if active { face.ink } else { face.muted };
-        out.push(place(face, zone.short().to_string(), (face.radius + 22., middle), colour, active));
+        out.push(place(face, zone.short().to_string(), (face.radius + 22., middle), colour, active, cx));
     }
     for (_, from, _) in face.scale.zones.iter().skip(1) {
         let at = (face.ring().0 - 30., angle_of(*from as f32, &face.scale));
-        out.push(place(face, points_text(*from), at, face.muted, false));
+        out.push(place(face, points_text(*from), at, face.muted, false, cx));
     }
     let middle = (face.ring().0 + face.ring().1) / 2.;
-    for slice in labelled(&face.slices, middle, 34.) {
+    for slice in labelled(&face.slices, middle, 34. * crate::settings::current(cx).text_size.scale()) {
         let (x, y) = polar(face.centre(), middle, (slice.start + slice.end) / 2.);
         out.push(
-            figure(11.)
+            figure(11., cx)
                 .absolute()
                 .left(px(x - 30.))
                 .top(px(y - 8.))

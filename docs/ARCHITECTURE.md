@@ -240,4 +240,13 @@ Five engine tests cover the published PAH example, strength edges, both row limi
 
 Case layout 2 stores a year, an exact date string or null. The core selects eligible reports by condition and date precision. The desktop passes the selected report to the verdict and copy actions. Layout 1 remains readable. External reviewed rules must pass the same per-entry sign-off check as the review packet.
 
-The Windows offline checks cover 559 tests, including 283 desktop tests. The nine live source tests run separately. The narrow-window test measures the space allocated to an applied criterion title in both themes.
+The Windows offline checks cover 598 tests, including 314 desktop tests. The nine live source tests run separately. The narrow-window test measures the space allocated to an applied criterion title in both themes.
+
+
+## Shared appearance and Settings (2026-12-03)
+
+`settings/preferences.rs` validates stored appearance values into typed preferences. `settings/runtime.rs` owns shared GPUI application state, preference-file writes and theme fonts/text size. `settings_window.rs` owns one reusable Settings window; `settings_window/appearance.rs` draws the appearance/layout choices and preview, and `information.rs` draws Help/About. About receives the rules from the workbench that opened the window. Workbenches observe appearance changes to synchronize their chart. Fonts come from the active theme, with the Original fonts preset retaining JetBrains Mono on the dial; explicit text sizes use rem units. Density changes shared card/form spacing, evidence rows and editor/detail padding. Panel-width presets preserve room for the result; enlarged text triggers the compact review sooner. Settings never enters the case file or scoring engine. The existing preference file is extended compatibly, preserving unrelated keys; failed writes leave the in-memory choice in place and expose an error in Settings. Tests use isolated or unavailable preference storage, not the user's preference file.
+
+New tests cover old files/defaults, preference round trips, file writes and failure, Settings reuse, scoped Escape, a real font-control click, rendering combinations and unchanged case contents after shared appearance updates. Headless draws do not prove the native window looks correct: the Windows smoke script and a manual Settings pass still require an available desktop; macOS appearance remains unverified.
+
+Automated verification on Windows: `scripts/check.ps1` passed after Settings integration (314 desktop tests; nine live-service source tests intentionally ignored). Formatting, workspace Clippy, offline tests, debug build and release check all passed. Native visual and installed-package license-opening checks remain pending.

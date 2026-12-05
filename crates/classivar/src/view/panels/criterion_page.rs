@@ -42,7 +42,7 @@ impl Workbench {
             id: format!("about-page-{}", c.code),
             back,
             kicker: criterion_kicker(c, None),
-            title: criterion_heading(c),
+            title: criterion_heading(c, cx),
             intro: None,
             body,
             footer: Some(self.criterion_page_footer(c, strength, cx)),

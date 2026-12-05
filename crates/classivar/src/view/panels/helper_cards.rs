@@ -30,7 +30,7 @@ impl Workbench {
     fn helper_card(&self, entry: &Entry, cx: &mut Context<Self>) -> AnyElement {
         let border = cx.theme().border;
         let codes = entry.codes.iter().map(|code| {
-            crate::look::figure(crate::look::SMALL_TEXT)
+            crate::look::figure(crate::look::SMALL_TEXT, cx)
                 .px(px(6.))
                 .py(px(1.))
                 .rounded(px(5.))
@@ -86,8 +86,8 @@ impl Workbench {
             back,
             kicker: "Evidence helper".to_string(),
             title: div()
-                .text_size(px(18.))
-                .line_height(px(24.))
+                .text_size(rems((18.) / 16.))
+                .line_height(rems((24.) / 16.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(first.title)
                 .into_any_element(),

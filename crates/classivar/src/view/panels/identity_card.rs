@@ -74,19 +74,21 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_0p5()
-            .children(view.name.map(|name| crate::look::figure(14.).line_height(px(20.)).child(name)))
+            .children(view.name.map(|name| crate::look::figure(14., cx).line_height(rems((20.) / 16.)).child(name)))
             .children(
                 view.more_names
                     .into_iter()
-                    .map(|name| div().font_family(crate::look::MONO).text_color(muted).child(name)),
+                    .map(|name| div().font_family(cx.theme().mono_font_family.clone()).text_color(muted).child(name)),
             )
-            .children(view.protein.map(|p| div().font_family(crate::look::MONO).text_color(muted).child(p)));
+            .children(
+                view.protein.map(|p| div().font_family(cx.theme().mono_font_family.clone()).text_color(muted).child(p)),
+            );
         let builds = div().flex().flex_col().gap_1().children(view.builds.iter().map(|(label, value)| {
             div()
                 .flex()
                 .gap_2()
                 .child(div().w(px(52.)).flex_none().text_color(muted).child(*label))
-                .child(div().min_w_0().font_family(crate::look::MONO).child(value.clone()))
+                .child(div().min_w_0().font_family(cx.theme().mono_font_family.clone()).child(value.clone()))
         }));
         let ids = div().flex().flex_wrap().gap_1().children(view.ids.iter().map(|id| {
             div()
@@ -95,7 +97,7 @@ impl Workbench {
                 .rounded(px(5.))
                 .border_1()
                 .border_color(border)
-                .font_family(crate::look::MONO)
+                .font_family(cx.theme().mono_font_family.clone())
                 .child(id.clone())
         }));
         let band = |content: Div| div().pt_2().border_t_1().border_color(border).child(content);
@@ -128,7 +130,7 @@ fn gene_badge(gene: String, cx: &App) -> Div {
         .rounded(px(5.))
         .bg(theme.foreground)
         .text_color(theme.background)
-        .font_family(crate::look::MONO)
+        .font_family(cx.theme().mono_font_family.clone())
         .font_weight(FontWeight::SEMIBOLD)
         .child(gene)
 }
