@@ -5,6 +5,7 @@ mod crash_log;
 mod design;
 #[cfg(debug_assertions)]
 mod dev_reload;
+mod diagnostics;
 mod genes;
 mod icons;
 mod labs;

@@ -316,6 +316,38 @@ fn the_real_case_never_compares_a_record_for_another_condition(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn copying_the_rasopathy_panel_record_requires_one_de_novo_total_today(cx: &mut TestAppContext) {
+    // CA261739, RASopathy VCEP, ERepo snapshot 2026-11-21.
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.set_mode(Mode::ReportedVariant);
+        this.add_record(window, cx);
+        let met = "PP2, PS3, PS2, PS4_Moderate, PM2, PM6";
+        for item in classivar_core::benchmark::parse_met(this.rules, met).unwrap() {
+            this.records[0].evidence.insert(item.code, Choice::new(item.strength));
+        }
+        this.records[0].class = Some(Class::Pathogenic);
+        let historical = this.score_on_screen().unwrap();
+        assert_eq!(historical.class(), Some(Class::Pathogenic));
+        assert_eq!(historical.total_points, 15);
+
+        this.editing = Editing::Today;
+        this.start_from_latest();
+        assert_eq!(this.today["PM2"].strength, Strength::Supporting);
+        let copied = this.score_on_screen().unwrap();
+        assert_eq!(copied.class(), None);
+        assert_eq!(copied.conflicts.len(), 1);
+        assert_eq!((&*copied.conflicts[0].a, &*copied.conflicts[0].b), ("PS2", "PM6"));
+        this.remove_criterion("PM6");
+        assert_eq!(this.score_on_screen().unwrap().class(), Some(Class::Pathogenic));
+
+        this.show_record(0, window, cx);
+        assert_eq!(this.score_on_screen().unwrap(), historical);
+    });
+    draw(cx);
+}
+
+#[gpui::test]
 fn copy_and_verdict_follow_the_selected_report_after_reopening(cx: &mut TestAppContext) {
     use classivar_core::ReportDate;
     let (workbench, cx) = open(cx, ThemeMode::Light);

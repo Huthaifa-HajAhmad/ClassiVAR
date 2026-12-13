@@ -21,6 +21,11 @@ fn check_applied(a: &Applied, c: &Criterion, counting: Counting) -> Result<(), A
     if !allowed.contains(&a.strength) {
         return Err(AssessError::StrengthNotAllowed { code: a.code.clone(), strength: a.strength });
     }
+    if counting == Counting::Current
+        && ((c.guide.is_empty() && a.situation.is_some()) || (c.gene_level.is_empty() && a.gene_level.is_some()))
+    {
+        return Err(AssessError::UnexpectedAnswer { code: a.code.clone() });
+    }
     // A guide answer is required for a new assessment: the engine must not
     // fall back to a strength the tree did not give. Earlier records may
     // predate the guide, so their saved strength is read as it was made.

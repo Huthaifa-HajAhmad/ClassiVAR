@@ -31,7 +31,7 @@ criteria = ['{0}']
 #[test]
 fn the_built_in_path_has_the_approved_ten_steps() {
     let rules = RuleSet::parse(FILE).unwrap();
-    let path = rules.path.expect("built-in rules carry a review path");
+    let path = rules.path.as_ref().expect("built-in rules carry a review path");
     let ids: Vec<&str> = path.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(
         ids,
@@ -218,6 +218,28 @@ fn built_in_facts_and_hints_separate_predicted_and_observed_splicing_and_match_a
     assert!(matched.iter().any(|h| h.source == "walker2023" && h.text.contains("BP7_Strong (RNA)")));
     assert_eq!(classivar_core::rules::helper_criteria("population"), Some(&["BA1", "BS1", "PM2"][..]));
     assert_eq!(classivar_core::rules::helper_criteria("unknown"), None);
+}
+
+#[test]
+fn rna_hints_keep_splicing_separate_from_protein_function() {
+    let rules = RuleSet::parse(FILE).unwrap();
+    let steps = rules.path.as_ref().unwrap();
+    let hints = |step: &str, answer: &str| {
+        let step = steps.iter().find(|s| s.id == step).unwrap();
+        let answers = [("splicing".into(), answer.into())].into();
+        let matched = step.matching_hints(&answers);
+        assert_eq!(matched.len(), 1);
+        assert_eq!(matched[0].source, "walker2023");
+        matched[0].text.as_str()
+    };
+    let abnormal = "observed abnormal splicing (RNA)";
+    let normal = "observed normal splicing (RNA)";
+    let functional = hints("functional", abnormal);
+    assert!(functional.contains("PVS1") && functional.contains("Do not use PS3"));
+    let prediction = hints("predictors", abnormal);
+    assert!(prediction.contains("PP3") && prediction.contains("BP4") && !prediction.contains("or PS3"));
+    let coding = hints("variant-type", normal);
+    assert!(coding.contains("BP7_Strong (RNA)") && coding.contains("protein"));
 }
 
 #[test]

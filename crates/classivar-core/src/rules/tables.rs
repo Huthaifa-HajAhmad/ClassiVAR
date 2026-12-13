@@ -249,12 +249,6 @@ pub struct Pm3Reading {
 /// published list of common pathogenic-variant exceptions (July 2018).
 pub const BA1_SOURCE: &str = "clingen-ba1-2018";
 
-/// The criteria this program's helpers fill in from published tables. The
-/// helpers cannot answer a strength guide (that is what the PVS1-style guide
-/// screen is for), so a guide on one of these would produce evidence the
-/// engine refuses; the loader rejects it instead.
-pub const HELPER_CODES: [&str; 10] = ["PP3", "BP4", "PS3", "BS3", "PP1", "PP4", "BS4", "PS2", "PM6", "PM3"];
-
 /// A dated reference entry, not an automatic variant match.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]

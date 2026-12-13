@@ -151,6 +151,8 @@ mod tests {
         assert_eq!(rivals(rules(), |code| code == "PM2", "BS1"), vec!["PM2"]);
         assert_eq!(rivals(rules(), |code| code == "PM2", "BA1"), vec!["PM2"]);
         assert_eq!(rivals(rules(), |code| code == "BA1" || code == "BS1", "PM2"), vec!["BA1", "BS1"]);
+        assert_eq!(rivals(rules(), |code| code == "PM6", "PS2"), vec!["PM6"]);
+        assert_eq!(rivals(rules(), |code| code == "PS2", "PM6"), vec!["PS2"]);
         assert_eq!(rivals(rules(), |code| code == "BP4", "PP3"), vec!["BP4"]);
         assert!(rivals(rules(), |_| false, "BS1").is_empty(), "nothing applied, nothing to replace");
         assert!(rivals(rules(), |code| code == "BA1", "BS1").is_empty(), "BA1 and BS1 may stand together");

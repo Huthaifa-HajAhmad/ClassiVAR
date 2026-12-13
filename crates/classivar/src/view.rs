@@ -38,6 +38,7 @@ use crate::status::{Status, Tone};
 
 mod actions;
 mod case_io;
+mod clinvar_import;
 mod clinvar_records;
 mod confirm;
 mod describe;

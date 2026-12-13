@@ -58,7 +58,23 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 ./scripts/check.sh
 ```
 
-Both run, in order: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo build --workspace --locked`. CI runs the same set and adds `cargo audit`.
+Both scripts require Python 3.11+ and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests and `scripts/check_quality.py`. The last check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
+
+Use `python scripts/check_quality.py reports` to check just the reports. Use `python scripts/check_quality.py sources release` for size and release checks. Run commands from the workspace root. See [Robustness checks](ROBUSTNESS.md) for parser tests and mutation testing.
+
+### Human review of external rules
+
+Only a qualified reviewer can supply a human approval. Keep the file unverified while reviewing it. Prepare the final file with its intended status, named reviewer and date. Review that exact file. Compute its SHA-256 fingerprint with line endings normalized to LF, for example on Windows with Python 3.11+.
+
+```powershell
+python -c "import hashlib,pathlib,sys; data=pathlib.Path(sys.argv[1]).read_bytes().replace(b'\r\n',b'\n'); print(hashlib.sha256(data).hexdigest())" path\to\rules.toml
+```
+
+Each approving human entry in the adjacent `review-signoff.toml` needs that lowercase hash in `rules_sha256`. A change to the file, including a comment or review metadata, requires a new review. Never copy the hash from a draft into an approval for the final file. A human entry for that exact hash marked `disagrees` or `not checked` blocks reviewed status even when another entry approves. Resolve the issue with the reviewers before issuing a final sign-off file. Keep earlier review records for audit. A fingerprint detects changed content. It cannot establish who performed a review or whether the rules are clinically correct. The embedded rules remain unverified.
+
+### Local diagnostics
+
+Set `CLASSIVAR_DIAGNOSTICS=1` before launch to log source name, outcome category, elapsed time and program version in `diagnostics.log` beside the crash log. It is off by default. No case fields, queries or raw error messages are included. Nothing is uploaded. A cancelled request may produce no event.
 
 Targeted runs:
 

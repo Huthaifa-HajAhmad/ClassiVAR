@@ -4,9 +4,8 @@ use classivar_core::variant::{self, Build, Notation, VariantIdentity};
 use classivar_core::{Condition, Inheritance, MAX_CONDITION_CHARS};
 use classivar_sources::allele_registry::{self, Lookup as Found};
 use classivar_sources::clingen::Curation;
-use classivar_sources::clinvar;
 
-use super::clinvar_records::{decision_for_validity, import_plan, import_summary};
+use super::clinvar_records::decision_for_validity;
 use super::*;
 
 /// Did this ClinGen curation supply the case's current condition? The same disease (its
@@ -86,9 +85,15 @@ impl Workbench {
             .map_err(|problem| problem.message())
             .and_then(|notation| notation.query(self.variant.build).map_err(|p| p.message().to_string()));
         match query {
-            Ok(query) => self.start_registry_lookup(typed, query, cx),
+            Ok(query) => self.start_registry_lookup(
+                typed,
+                move || crate::diagnostics::timed("allele_registry", || allele_registry::lookup(&query)),
+                cx,
+            ),
             Err(problem) => {
                 self.invalidate_checked_identity();
+                // A check still running is for the text that was there before, so its answer must not show.
+                self.variant.lookup_id += 1;
                 self.variant.problem = Some(problem);
                 self.variant.lookup = Lookup::Idle;
             }
@@ -106,14 +111,21 @@ impl Workbench {
         self.check_variant(cx);
     }
 
-    fn start_registry_lookup(&mut self, typed: String, query: variant::RegistryQuery, cx: &mut Context<Self>) {
+    /// Start one registry check in the background. `work` makes the call, so a
+    /// test can supply the answer without the network.
+    pub(super) fn start_registry_lookup(
+        &mut self,
+        typed: String,
+        work: impl FnOnce() -> Result<Fetched<Found>, SourceError> + Send + 'static,
+        cx: &mut Context<Self>,
+    ) {
         self.invalidate_checked_identity();
         self.variant.problem = None;
         self.variant.checked_text = Some(typed);
         self.variant.lookup = Lookup::Loading;
         self.variant.lookup_id += 1;
         let id = self.variant.lookup_id;
-        let pending = cx.background_spawn(async move { allele_registry::lookup(&query) });
+        let pending = cx.background_spawn(async move { work() });
         self.variant._tasks = vec![cx.spawn(async move |this, cx| {
             let result = pending.await;
             this.update(cx, |this, cx| {
@@ -255,49 +267,6 @@ impl Workbench {
             && checked == typed.as_deref()
             && self.variant.identity.is_some()
             && self.variant.problem.is_none()
-    }
-
-    /// Fetch the variation's submissions from ClinVar, then add them as records.
-    pub(super) fn import_clinvar(&mut self, cx: &mut Context<Self>) {
-        let Some(id) = self.clinvar_variation_id(cx) else { return };
-        self.variant.clinvar = Lookup::Loading;
-        self.variant.clinvar_id += 1;
-        let clinvar_id = self.variant.clinvar_id;
-        let pending = cx.background_spawn(async move { clinvar::lookup_variation(id) });
-        self.variant._tasks.push(cx.spawn(async move |this, cx| {
-            let result = pending.await;
-            this.update(cx, |this, cx| {
-                if this.variant.clinvar_id == clinvar_id {
-                    this.finish_clinvar_import(result, cx);
-                }
-            })
-            .ok();
-        }));
-        cx.notify();
-    }
-
-    pub(super) fn finish_clinvar_import(
-        &mut self,
-        result: Result<Fetched<Option<clinvar::ClinVarVariation>>, SourceError>,
-        cx: &mut Context<Self>,
-    ) {
-        match result {
-            Ok(fetched) => {
-                if let Some(variation) = &fetched.value {
-                    let existing = self.records.iter().filter_map(|r| r.source.as_ref().map(|s| s.accession.clone()));
-                    let room = MAX_RECORDS.saturating_sub(self.records.len());
-                    let plan = import_plan(variation, &existing.collect(), room, &fetched.fetched_on);
-                    self.file_status = Some(Status::attention(import_summary(&plan, &variation.accession)));
-                    self.records.extend(plan.records);
-                    self.next_record = Self::next_record_number(&self.records);
-                } else {
-                    self.file_status = Some(Status::attention("ClinVar says it has no such variation."));
-                }
-                self.variant.clinvar = Lookup::Done(fetched);
-            }
-            Err(error) => self.variant.clinvar = Lookup::Failed(error.to_string()),
-        }
-        cx.notify();
     }
 
     /// Show the identity and the condition an opened case saved.

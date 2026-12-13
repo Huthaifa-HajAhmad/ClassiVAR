@@ -19,14 +19,14 @@ impl Assessment {
     /// shown Pathogenic or Likely pathogenic class becomes VUS, and the hints
     /// stop pointing at classes the gene link rules out.
     pub fn in_gene_of_uncertain_significance(mut self) -> Assessment {
-        self.gene_of_uncertain_significance = true;
+        self.0.gene_of_uncertain_significance = true;
         // No pathogenic class is reachable until the link is established.
         if self.to_upgrade.is_some_and(|next| next.class > Class::Vus) {
-            self.to_upgrade = None;
+            self.0.to_upgrade = None;
         }
         // From a lowered class, "the way down" from Likely pathogenic is not the way down from VUS.
         if self.points_class > Class::Vus {
-            self.to_downgrade = None;
+            self.0.to_downgrade = None;
         }
         self
     }

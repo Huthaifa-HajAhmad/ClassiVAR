@@ -5,6 +5,9 @@
 # what and when. That is not a line-by-line review of every entry. A qualified
 # reviewer must verify every entry before the content is used for anything
 # beyond research and learning.
+# The 0.15.1 draft also clarifies the RNA hints (Walker 2023, Table 3),
+# the questions about case evidence and phase, and the VUS descriptions.
+# These are explanations only. They do not apply criteria or change scores.
 #
 # How to read this file:
 #   [meta]           which rule set this is, and its review status
@@ -34,9 +37,9 @@
 [meta]
 id = "acmg-amp-points"
 name = "ACMG/AMP 2015 criteria, points scoring (draft)"
-version = "0.15.0-draft"
+version = "0.15.1-draft"
 status = "unverified"
-note = "Draft. On 2026-11-03 the builder checked, against the sources on the web, the criteria wording (Richards 2015 Tables 3 and 4), the combining table (Table 5), the points and class thresholds (Tavtigian 2020, via its published summary), the PM2 recommendation (4 Sept 2020) and the PP5/BP6 recommendation (Biesecker and Harrison 2018). On 2026-11-04 an audit (docs/AUDIT-2026-11-04.md) found problems, and this version fixes them: PVS1 wording and strength guidance, the ClinGen 2020 combining addition, BP1 and PS4 wording, contradictory pairs now withhold the class, PP3 capped at Strong, discouraged criteria no longer counted. A later pass added the PVS1 situation guide, strength caps for weak evidence, PM4/PVS1 exclusivity, the PP1+PP4 combined cap, the BP4 Moderate ceiling, and saves the chosen PVS1 situation. Version 0.5.0 added the calibrated PP3/BP4 score limits for four tools (Pejaver 2022, Table 2) and the PM1+PP3 combined limit. Version 0.6.0 adds the functional-evidence limits for PS3/BS3 (Brnich 2019): the control-count route and the OddsPath limits. Version 0.7.0 adds the PP1/PP4 points arithmetic (ClinGen 2024, Tables 2 to 4) as a helper: points from diagnostic yield and from co-segregations, the 5 point limit, and the strength choices the paper allows. Version 0.8.0 adds a BS4 situation helper (same paper): BS4 stays Strong, and the helper applies it only where the paper supports it (not for compound heterozygotes, reduced penetrance with unaffected carriers, or high phenocopy rates). No points changed. The PP1/PP4 helper does not count PP1 when only one gene can cause the phenotype (the paper's locus homogeneity), and for several variants on one allele it divides the PP4 yield as the paper does and refuses PP1 (the paper's sharing worksheet is not built in). Version 0.9.0 adds a de novo helper for PS2 (ClinGen SVI recommendation v1.1, 2018): points per patient from how well the phenotype fits and whether the parents were confirmed, the total read as a strength (0.5, 1, 2 and 4 points for Supporting to Very Strong), and the paper's rule that a recessive gene with no second variant lowers the strength one level. No existing points or limits changed. Version 0.10.0 adds the PM3 patient points (ClinGen SVI v1.0, 2 May 2019) and raises its ceiling to Very Strong, correcting the earlier unsupported claim that no published route exists. It also adds the nine BA1 exceptions as a dated manual reference. Version 0.12.0 adds SpliceAI to the predictor table (Walker 2023, Table 1): the paper's calibrated Moderate evidence is recorded separately from the Supporting code it advises, and the helper accepts only 0-1 and asks the curator to confirm the variant is outside donor/acceptor +/-1,2. It also lets the de novo total be applied as PS2 or as PM6 (ClinGen SVI v1.1, Table 2), with PM6 still capped at Strong, and PS2 and PM6 together now raise a double-counting warning. No existing points or limits changed. Version 0.13.0 adds no numbers: the loader now refuses a strength guide on a criterion the app's helpers set (the helpers cannot answer one), and the engine flags PP4 and PS4 together as one family observation counted twice, like the PP1/PP4 caution ('not both'). Version 0.14.0 (2026-11-21, after the scientific audit in docs/AUDIT-2026-11-21-scientific.md): every max_strength is now the highest level a cited general source supports (PM1, PM4 and PM5 stop at Moderate; PP2, BP1, BP2, BP3 and BP5 at Supporting; BP7 offers Supporting or Strong (RNA) per Walker 2023, no Moderate); PM6 may reach Very Strong as SVI de novo Table 2 lists; BA1 uses the Ghosh 2018 wording (continental population, at least 2,000 alleles); the PVS1 guide states the NMD rule and the in-frame splicing branch (Abou Tayoun 2018) and points whole-gene deletions to the CNV framework (Riggs 2020); the PS1/PM5 pair is named as this program's safeguard. The ClinGen Evidence Repository benchmark (docs/review/BENCHMARK-erepo.md) then showed 8 expert panels applying PS1 and PM5 together, so that pair is now a double-counting caution rather than a contradiction, and BA1 is also withheld against pathogenic points that alone reach Likely pathogenic (PVS1 alone meets no 2015 row). The program's combining table (code, not this file) also gives two Very Strong criteria Pathogenic, from the Tavtigian 2020 points; see docs/ROADMAP.md. Version 0.15.0 (2026-12-02, after a source-anchored audit with the sources downloaded again): PM2 stops at Supporting for a new assessment, as the ClinGen SVI PM2 recommendation (2020) sets it; earlier records keep the Moderate they used. BP4 may now reach Strong, as Pejaver 2022 Table 3 recommends (the earlier Moderate limit came from misreading 'moderate for benignity', which is the paper's rule for which tools to use); a Very Strong benign score applies Strong. A hand-applied BA1 on a variant on the BA1 exception list now withholds the class. Comments on PM6 and the BA1 exception list were brought up to date. No other number changed. This is not a qualified review. Research and learning use only."
+note = "Draft. Version 0.15.1 rejects scores outside the published 0 to 1 scales for REVEL, MutPred2, VEST4, AlphaMissense and VARITY_R. For new assessments PS2 and PM6 are alternatives for one de novo total. Earlier records retain their counts. No evidence thresholds changed. On 2026-11-03 the builder checked, against the sources on the web, the criteria wording (Richards 2015 Tables 3 and 4), the combining table (Table 5), the points and class thresholds (Tavtigian 2020, via its published summary), the PM2 recommendation (4 Sept 2020) and the PP5/BP6 recommendation (Biesecker and Harrison 2018). On 2026-11-04 an audit (docs/AUDIT-2026-11-04.md) found problems, and this version fixes them: PVS1 wording and strength guidance, the ClinGen 2020 combining addition, BP1 and PS4 wording, contradictory pairs now withhold the class, PP3 capped at Strong, discouraged criteria no longer counted. A later pass added the PVS1 situation guide, strength caps for weak evidence, PM4/PVS1 exclusivity, the PP1+PP4 combined cap, the BP4 Moderate ceiling, and saves the chosen PVS1 situation. Version 0.5.0 added the calibrated PP3/BP4 score limits for four tools (Pejaver 2022, Table 2) and the PM1+PP3 combined limit. Version 0.6.0 adds the functional-evidence limits for PS3/BS3 (Brnich 2019): the control-count route and the OddsPath limits. Version 0.7.0 adds the PP1/PP4 points arithmetic (ClinGen 2024, Tables 2 to 4) as a helper: points from diagnostic yield and from co-segregations, the 5 point limit, and the strength choices the paper allows. Version 0.8.0 adds a BS4 situation helper (same paper): BS4 stays Strong, and the helper applies it only where the paper supports it (not for compound heterozygotes, reduced penetrance with unaffected carriers, or high phenocopy rates). No points changed. The PP1/PP4 helper does not count PP1 when only one gene can cause the phenotype (the paper's locus homogeneity), and for several variants on one allele it divides the PP4 yield as the paper does and refuses PP1 (the paper's sharing worksheet is not built in). Version 0.9.0 adds a de novo helper for PS2 (ClinGen SVI recommendation v1.1, 2018): points per patient from how well the phenotype fits and whether the parents were confirmed, the total read as a strength (0.5, 1, 2 and 4 points for Supporting to Very Strong), and the paper's rule that a recessive gene with no second variant lowers the strength one level. No existing points or limits changed. Version 0.10.0 adds the PM3 patient points (ClinGen SVI v1.0, 2 May 2019) and raises its ceiling to Very Strong, correcting the earlier unsupported claim that no published route exists. It also adds the nine BA1 exceptions as a dated manual reference. Version 0.12.0 adds SpliceAI to the predictor table (Walker 2023, Table 1): the paper's calibrated Moderate evidence is recorded separately from the Supporting code it advises, and the helper accepts only 0-1 and asks the curator to confirm the variant is outside donor/acceptor +/-1,2. It also lets the de novo total be applied as PS2 or as PM6 (ClinGen SVI v1.1, Table 2), with PM6 still capped at Strong, and PS2 and PM6 together now raise a double-counting warning. No existing points or limits changed. Version 0.13.0 adds no numbers: the loader now refuses a strength guide on a criterion the app's helpers set (the helpers cannot answer one), and the engine flags PP4 and PS4 together as one family observation counted twice, like the PP1/PP4 caution ('not both'). Version 0.14.0 (2026-11-21, after the scientific audit in docs/AUDIT-2026-11-21-scientific.md): every max_strength is now the highest level a cited general source supports (PM1, PM4 and PM5 stop at Moderate; PP2, BP1, BP2, BP3 and BP5 at Supporting; BP7 offers Supporting or Strong (RNA) per Walker 2023, no Moderate); PM6 may reach Very Strong as SVI de novo Table 2 lists; BA1 uses the Ghosh 2018 wording (continental population, at least 2,000 alleles); the PVS1 guide states the NMD rule and the in-frame splicing branch (Abou Tayoun 2018) and points whole-gene deletions to the CNV framework (Riggs 2020); the PS1/PM5 pair is named as this program's safeguard. The ClinGen Evidence Repository benchmark (docs/review/BENCHMARK-erepo.md) then showed 8 expert panels applying PS1 and PM5 together, so that pair is now a double-counting caution rather than a contradiction, and BA1 is also withheld against pathogenic points that alone reach Likely pathogenic (PVS1 alone meets no 2015 row). The program's combining table (code, not this file) also gives two Very Strong criteria Pathogenic, from the Tavtigian 2020 points; see docs/ROADMAP.md. Version 0.15.0 (2026-12-02, after a source-anchored audit with the sources downloaded again): PM2 stops at Supporting for a new assessment, as the ClinGen SVI PM2 recommendation (2020) sets it; earlier records keep the Moderate they used. BP4 may now reach Strong, as Pejaver 2022 Table 3 recommends (the earlier Moderate limit came from misreading 'moderate for benignity', which is the paper's rule for which tools to use); a Very Strong benign score applies Strong. A hand-applied BA1 on a variant on the BA1 exception list now withholds the class. Comments on PM6 and the BA1 exception list were brought up to date. No other number changed. This is not a qualified review. Research and learning use only."
 
 [[sources]]
 id = "richards2015"
@@ -168,22 +171,21 @@ likely_benign = -6
 # published). So no numeric cut-offs are set here. Add min_points to every
 # tier when official ranges exist, and the program will start using them
 # (the loader checks that the ranges are different and cover the VUS range).
-# Two different papers describe the tiers, so each description keeps its own
-# paper's wording. VUS-high and VUS-mid follow the ACMG 2026 statement, whose
-# full text was not read (paywalled). VUS-low follows Bennett 2025.
+# VUS-high and VUS-mid follow the ACMG 2026 statement. The VUS-low
+# observation comes from Bennett 2025, Table 2, and is limited to that study.
 [[vus_tiers]]
 name = "VUS-high"
-description = "The upper part of the VUS range, bordering Likely Pathogenic. Most likely to be reclassified upward."
+description = "The upper part of the uncertain range, close to Likely pathogenic."
 source = "mighton2026"
 
 [[vus_tiers]]
 name = "VUS-mid"
-description = "Equivocal evidence: balanced, conflicting, or absent."
+description = "The middle of the uncertain range, where evidence of pathogenicity is equivocal."
 source = "mighton2026"
 
 [[vus_tiers]]
 name = "VUS-low"
-description = "Bennett 2025: the evidence may be benign but is not enough for Likely benign. In the four laboratories they studied, no variant at this level was later reclassified to Likely pathogenic or Pathogenic."
+description = "Evidence leans toward benign but falls short of Likely benign. In the four laboratories studied by Bennett et al. (2025), no VUS-low variant moved to Likely pathogenic or Pathogenic for a Mendelian disorder during the study."
 source = "bennett2025"
 
 # Criteria that cannot both be true. While both are applied the program shows no
@@ -212,6 +214,15 @@ a = "PVS1"
 b = "PM4"
 reason = "PM4 should not be applied to a variant that also has PVS1 at any strength, because it counts the same change twice."
 source = "abou-tayoun2018"
+
+# ClinGen SVI de novo v1.1 combines confirmed and assumed observations before
+# assigning one code in Table 2. Withholding until one is chosen is an app safeguard.
+[[exclusive_pairs]]
+a = "PS2"
+b = "PM6"
+current_only = true
+reason = "For today's assessment, combine all de novo observations into one total. Use PS2 or PM6 once for that total."
+source = "clingen-svi-de-novo"
 
 [[exclusive_pairs]]
 a = "PS3"
@@ -255,11 +266,17 @@ source = "pejaver2022"
 # checked by a reviewer. The paper's own caveat: pick one tool, and pick it
 # before looking at its result.
 # ---------------------------------------------------------------------------
+# Input scales for REVEL, VEST4, AlphaMissense and VARITY_R follow the dbNSFP 4.9a field definitions
+# https://grr.iossifovlab.com/hg38/scores/dbNSFP4.9a/index.html
+# MutPred2 reports a probability from 0 to 1 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7680112/).
+# BayesDel is on a different scale that includes negative values.
 [[predictors]]
 id = "revel"
 name = "REVEL"
 source = "pejaver2022"
 reference = "Pejaver 2022, Table 2"
+min_score = 0.0
+max_score = 1.0
 pathogenic = [{ strength = "supporting", at = 0.644 }, { strength = "moderate", at = 0.773 }, { strength = "strong", at = 0.932 }]
 benign = [{ strength = "supporting", at = 0.290 }, { strength = "moderate", at = 0.183 }, { strength = "strong", at = 0.016 }, { strength = "very_strong", at = 0.003 }]
 
@@ -277,6 +294,8 @@ id = "mutpred2"
 name = "MutPred2"
 source = "pejaver2022"
 reference = "Pejaver 2022, Table 2"
+min_score = 0.0
+max_score = 1.0
 pathogenic = [{ strength = "supporting", at = 0.737 }, { strength = "moderate", at = 0.829 }, { strength = "strong", at = 0.932 }]
 benign = [{ strength = "supporting", at = 0.391 }, { strength = "moderate", at = 0.197 }, { strength = "strong", at = 0.010 }]
 
@@ -285,6 +304,8 @@ id = "vest4"
 name = "VEST4"
 source = "pejaver2022"
 reference = "Pejaver 2022, Table 2"
+min_score = 0.0
+max_score = 1.0
 pathogenic = [{ strength = "supporting", at = 0.764 }, { strength = "moderate", at = 0.861 }, { strength = "strong", at = 0.965 }]
 benign = [{ strength = "supporting", at = 0.449 }, { strength = "moderate", at = 0.302 }]
 
@@ -301,6 +322,8 @@ name = "AlphaMissense"
 source = "bergquist2025"
 reference = "Bergquist 2025, Table 1"
 note = "The developers' own cut-off (0.564) does not reach even Supporting evidence. Scores from 0.972 to 0.989 are the paper's 3-point level and count as Moderate here."
+min_score = 0.0
+max_score = 1.0
 pathogenic = [{ strength = "supporting", at = 0.792 }, { strength = "moderate", at = 0.906 }, { strength = "strong", at = 0.990 }]
 benign = [{ strength = "supporting", at = 0.169 }, { strength = "moderate", at = 0.099 }]
 
@@ -310,6 +333,8 @@ name = "VARITY_R"
 source = "bergquist2025"
 reference = "Bergquist 2025, Table 1"
 note = "Use VARITY_R, the model trained on rare variants only. Scores from 0.915 to 0.964 are the paper's 3-point level and count as Moderate here."
+min_score = 0.0
+max_score = 1.0
 pathogenic = [{ strength = "supporting", at = 0.675 }, { strength = "moderate", at = 0.842 }, { strength = "strong", at = 0.965 }]
 benign = [{ strength = "supporting", at = 0.251 }, { strength = "moderate", at = 0.116 }, { strength = "strong", at = 0.036 }]
 
@@ -1074,7 +1099,7 @@ note = "Walker 2023 extends BP7 to intronic variants at or beyond +7 and -21 tha
 
 [[facts]]
 id = "consequence"
-question = "What is the variant's predicted coding consequence?"
+question = "What is the variant's predicted consequence?"
 answers = ["null", "missense", "in-frame indel", "synonymous", "intronic", "other", "unknown"]
 
 [[facts]]
@@ -1115,7 +1140,7 @@ text = "Null variants (nonsense, frameshift, canonical ±1,2 splice, start-loss,
 fact = "consequence"
 answer = "missense"
 source = "richards2015"
-text = "Missense variants are typically considered under PS1, PM1, PM5, PP2 and BP1. PVS1, PM4, BP3 and BP7 normally do not apply to a missense change unless splicing is affected."
+text = "For a missense change, check the amino acid and location (PS1, PM1, PM5) and the disease mechanism (PP2 or BP1). Assess any potential effect on splicing separately."
 
 [[path.hints]]
 fact = "consequence"
@@ -1127,43 +1152,43 @@ text = "In-frame deletions and insertions are typically evaluated under PM4 (non
 fact = "consequence"
 answer = "synonymous"
 source = "walker2023"
-text = "Synonymous (silent) variants are relevant to BP7 when no splicing impact is predicted (outside the first base and last three bases of an exon). Check splicing predictions before applying BP7."
+text = "For a synonymous variant, check BP4 before considering BP7 Supporting. Exclude the first base and the last three bases of the exon from this prediction-based use."
 
 [[path.hints]]
 fact = "consequence"
 answer = "intronic"
 source = "walker2023"
-text = "Walker 2023 extends BP7 Supporting to intronic variants at or beyond +7 and -21 that also meet BP4; canonical ±1,2 splice variants go through the PVS1 guide instead."
+text = "For intronic variants meeting BP4, Walker 2023 suggests BP7 Supporting at or beyond +7 or -21. Check gene-specific boundaries. Review canonical ±1,2 positions with the PVS1 guide."
 
 [[path.hints]]
 fact = "splicing"
 answer = "canonical splice (±1,2)"
-source = "walker2023"
-text = "Canonical ±1,2 splice variants go through the PVS1 guide (consider exon skipping and cryptic splice sites, using the lowest strength). Do not also apply PP3 for the splice prediction."
+source = "abou-tayoun2018"
+text = "Use the PVS1 guide for canonical ±1,2 splice variants. Consider exon skipping and cryptic splice sites and use the lowest applicable strength. Do not also apply PP3 for the splice prediction."
 
 [[path.hints]]
 fact = "splicing"
 answer = "predicted splicing impact"
 source = "walker2023"
-text = "A predicted splicing impact outside ±1,2 is assessed via PP3 on the predictors step (not PVS1); BP7 does not apply when a splicing impact is predicted."
+text = "Outside ±1,2, if no splicing assay is available, check calibrated predictions for PP3. A predicted splice effect alone does not establish PVS1 and does not support prediction-based BP7."
 
 [[path.hints]]
 fact = "splicing"
 answer = "no predicted splicing impact"
 source = "walker2023"
-text = "With no predicted splicing impact (BP4 met), BP7 Supporting may apply to synonymous variants (outside the first base and last three bases of an exon) or intronic variants at or beyond +7 and -21."
+text = "Check that BP4 is met. BP7 Supporting may apply to synonymous variants outside the first base and last three bases of an exon, or to intronic variants at or beyond +7 or -21. Check gene-specific guidance."
 
 [[path.hints]]
 fact = "splicing"
 answer = "observed abnormal splicing (RNA)"
 source = "walker2023"
-text = "Observed abnormal splicing from an RNA assay can inform PVS1 (as PVS1 (RNA)) rather than adding PP3 on top; check assay quality and transcript relevance before counting."
+text = "If loss of function causes the disease, review the RNA assay, relevant transcripts and possible rescue. Use the PVS1 guide to assess the observed effect. Do not add PP3 for the same splicing effect."
 
 [[path.hints]]
 fact = "splicing"
 answer = "observed normal splicing (RNA)"
 source = "walker2023"
-text = "Observed normal splicing from an RNA assay can support BP7 at Strong (BP7_Strong (RNA)); record the assay details in the reason."
+text = "A suitable assay showing normal splicing may support BP7_Strong (RNA) for an intronic or synonymous variant. For a missense or in-frame change, assess the protein effect separately before using this code. Record the assay details."
 
 [[path]]
 id = "predictors"
@@ -1199,7 +1224,7 @@ text = "Do not apply SpliceAI PP3/BP4 for canonical ±1,2 splice variants: those
 fact = "splicing"
 answer = "observed abnormal splicing (RNA)"
 source = "walker2023"
-text = "When observed RNA splicing data are used under PVS1 or PS3, remove PP3/BP4 from the splicing prediction so the same splicing effect is not counted twice."
+text = "When RNA evidence is counted under PVS1, remove PP3 or BP4 for the same splicing prediction. Consider any separate effect on the protein."
 
 [[path]]
 id = "functional"
@@ -1210,8 +1235,8 @@ helper = "functional"
 [[path.hints]]
 fact = "splicing"
 answer = "observed abnormal splicing (RNA)"
-source = "brnich2019"
-text = "Do not double count an RNA splicing assay under both PVS1 and PS3 (Brnich 2019; Walker 2023)."
+source = "walker2023"
+text = "Do not use PS3 for the splicing effect itself. Assess that effect with the PVS1 guide. PS3 requires separate functional evidence about the gene or protein."
 
 [[path.hints]]
 fact = "splicing"
@@ -1221,7 +1246,7 @@ text = "RNA splicing evidence showing no splicing impact is captured under BP7_S
 
 [[path]]
 id = "case-data"
-question = "How often is it seen in affected and healthy people?"
+question = "Who carries the variant, and how specific is the clinical presentation?"
 criteria = ["PS4", "PP4", "BS2"]
 
 [[path]]
@@ -1238,7 +1263,7 @@ helper = "de-novo"
 
 [[path]]
 id = "other-allele"
-question = "What is on the other allele?"
+question = "Are the variants on the same or opposite copies of the gene?"
 criteria = ["PM3", "BP2"]
 helper = "pm3"
 

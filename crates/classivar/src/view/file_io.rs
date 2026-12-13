@@ -61,7 +61,83 @@ pub(super) fn default_save_folder() -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::suggested_file_name;
+    use std::path::PathBuf;
+
+    use classivar_core::{CASE_FORMAT, CaseFile, GeneDecision, RuleSet};
+
+    use super::{suggested_file_name, write_case};
+    use crate::view::case_io::read_case_file;
+
+    /// A case that differs from the others only in its variant name, so a test can tell which one is on disk.
+    fn case_named(variant: &str) -> CaseFile {
+        let rules = RuleSet::builtin().expect("the built-in rules are valid");
+        CaseFile {
+            comparison_record: None,
+            review: Default::default(),
+            format: CASE_FORMAT,
+            app_version: "1.0.0".into(),
+            saved_on: "2026-12-12".into(),
+            rule_set: rules.reference(),
+            variant: variant.into(),
+            gene: String::new(),
+            gene_decision: GeneDecision::NotDecided,
+            today: vec![],
+            records: vec![],
+            identity: None,
+            condition: None,
+        }
+    }
+
+    /// An empty folder for one test's files. Emptied first, so an old run cannot leave files behind.
+    fn fresh_folder(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("classivar-save-{}-{tag}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).expect("the temp folder is writable");
+        dir
+    }
+
+    #[test]
+    fn a_successful_save_replaces_the_old_case_and_opens_as_the_new_one() {
+        let rules = RuleSet::builtin().expect("the built-in rules are valid");
+        let dir = fresh_folder("success");
+        let path = dir.join("case.classivar.json");
+        write_case(&path, &case_named("old variant").to_json()).expect("the first save");
+        write_case(&path, &case_named("new variant").to_json()).expect("the second save");
+        assert_eq!(read_case_file(&path, rules).expect("it opens").variant, "new variant");
+        assert!(!dir.join("case.classivar.json.tmp").exists(), "the temporary copy is gone");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_save_that_cannot_write_leaves_the_old_case_and_it_still_opens() {
+        let rules = RuleSet::builtin().expect("the built-in rules are valid");
+        let dir = fresh_folder("blocked");
+        let path = dir.join("case.classivar.json");
+        write_case(&path, &case_named("old variant").to_json()).expect("the first save");
+        // A folder where the temporary copy should go makes the write fail.
+        std::fs::create_dir(dir.join("case.classivar.json.tmp")).expect("the blocking folder");
+        assert!(write_case(&path, &case_named("new variant").to_json()).is_err(), "the failed save is reported");
+        assert_eq!(read_case_file(&path, rules).expect("it still opens").variant, "old variant");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_save_that_cannot_replace_the_file_keeps_the_old_case() {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Another program has the case open and shares no access, so Windows cannot replace it.
+        let rules = RuleSet::builtin().expect("the built-in rules are valid");
+        let dir = fresh_folder("held");
+        let path = dir.join("case.classivar.json");
+        write_case(&path, &case_named("old variant").to_json()).expect("the first save");
+        let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&path).expect("the file is held");
+        let error = write_case(&path, &case_named("new variant").to_json()).expect_err("the replace is refused");
+        assert!(error.contains("old copy could not be replaced"), "{error}");
+        drop(held);
+        assert_eq!(read_case_file(&path, rules).expect("it still opens").variant, "old variant");
+        assert!(!dir.join("case.classivar.json.tmp").exists(), "the temporary copy is removed");
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn file_names_are_safe() {

@@ -41,6 +41,60 @@ pub enum Outcome {
     Unreadable,
 }
 
+/// Independent outcome flags for one row scored with evidence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScoredRow {
+    /// Engine final class (`assessment.class()`) equals the panel's class.
+    pub final_agrees: bool,
+    /// Alternative 2015 combining table (`assessment.classic_class`) equals the panel's class.
+    pub table_agrees: bool,
+    /// Engine withheld its final class (`assessment.class().is_none()`).
+    pub withheld: bool,
+    /// Combined outcome bucket.
+    pub outcome: Outcome,
+}
+
+/// Full evaluation of one row, separating scorable rows from empty or unreadable ones.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Evaluation {
+    Scored(ScoredRow),
+    NoEvidence,
+    Unreadable,
+}
+
+/// Aggregate counts across a snapshot, with explicit denominators.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Summary {
+    /// All rows in the snapshot.
+    pub total_rows: usize,
+    /// Rows where the panel met no criterion.
+    pub no_evidence: usize,
+    /// Rows with met criteria that the rules could not parse or score.
+    pub unreadable: usize,
+    /// Rows where the panel met at least one criterion (`total_rows - no_evidence`).
+    pub with_evidence: usize,
+    /// Rows with evidence that the rules could score (`with_evidence - unreadable`).
+    pub scorable: usize,
+    /// Rows where the engine's final class matches the panel's class.
+    pub final_agrees: usize,
+    /// Rows where the alternative 2015 combining table matches the panel's class.
+    pub table_agrees: usize,
+    /// Rows where the engine withheld its final class (`assessment.class().is_none()`).
+    pub withheld: usize,
+    /// Withheld rows where the 2015 combining table matches the panel's class.
+    pub withheld_table_agrees: usize,
+    /// Withheld rows where neither final class nor 2015 table matches (`Outcome::Withheld`).
+    pub withheld_residual: usize,
+    /// Combined bucket: final class matches (`Outcome::PointsAgree`).
+    pub points_agree: usize,
+    /// Combined bucket: final class differs or is withheld, but 2015 table matches (`Outcome::TableAgrees`).
+    pub table_only_agree: usize,
+    /// Combined agreement (`points_agree + table_only_agree`).
+    pub combined_agree: usize,
+    /// Neither final class nor 2015 table matches, and engine did not withhold (`Outcome::Differs`).
+    pub differs: usize,
+}
+
 /// Read a class as the repository writes it.
 pub fn class_of(text: &str) -> Option<Class> {
     match text.trim().to_ascii_lowercase().as_str() {
@@ -85,19 +139,73 @@ pub fn parse_met(rules: &RuleSet, met: &str) -> Result<Vec<Applied>, String> {
     Ok(applied)
 }
 
+/// Score one row and return both independent flags and the combined outcome.
+pub fn evaluate(rules: &RuleSet, row: &PanelClassification) -> Evaluation {
+    let Ok(applied) = parse_met(rules, &row.met) else { return Evaluation::Unreadable };
+    if applied.is_empty() {
+        return Evaluation::NoEvidence;
+    }
+    let Ok(assessment) = rules.assess_as(&applied, Counting::AsRecorded) else { return Evaluation::Unreadable };
+    let final_class = assessment.class();
+    let final_agrees = final_class == Some(row.class);
+    let table_agrees = assessment.classic_class == Some(row.class);
+    let withheld = final_class.is_none();
+    let outcome = if final_agrees {
+        Outcome::PointsAgree
+    } else if table_agrees {
+        Outcome::TableAgrees
+    } else if withheld {
+        Outcome::Withheld
+    } else {
+        Outcome::Differs
+    };
+    Evaluation::Scored(ScoredRow { final_agrees, table_agrees, withheld, outcome })
+}
+
 /// Score one row and say how it compares with the panel's class.
 pub fn outcome(rules: &RuleSet, row: &PanelClassification) -> Outcome {
-    let Ok(applied) = parse_met(rules, &row.met) else { return Outcome::Unreadable };
-    if applied.is_empty() {
-        return Outcome::NoEvidence;
+    match evaluate(rules, row) {
+        Evaluation::Scored(scored) => scored.outcome,
+        Evaluation::NoEvidence => Outcome::NoEvidence,
+        Evaluation::Unreadable => Outcome::Unreadable,
     }
-    let Ok(assessment) = rules.assess_as(&applied, Counting::AsRecorded) else { return Outcome::Unreadable };
-    match assessment.class() {
-        Some(class) if class == row.class => Outcome::PointsAgree,
-        _ if assessment.classic_class == Some(row.class) => Outcome::TableAgrees,
-        None => Outcome::Withheld,
-        _ => Outcome::Differs,
+}
+
+/// Summarize independent and combined agreement across a list of panel rows.
+pub fn summarize(rules: &RuleSet, rows: &[PanelClassification]) -> Summary {
+    let mut s = Summary { total_rows: rows.len(), ..Summary::default() };
+    for row in rows {
+        match evaluate(rules, row) {
+            Evaluation::NoEvidence => s.no_evidence += 1,
+            Evaluation::Unreadable => s.unreadable += 1,
+            Evaluation::Scored(scored) => {
+                s.scorable += 1;
+                if scored.final_agrees {
+                    s.final_agrees += 1;
+                }
+                if scored.table_agrees {
+                    s.table_agrees += 1;
+                }
+                if scored.withheld {
+                    s.withheld += 1;
+                    if scored.table_agrees {
+                        s.withheld_table_agrees += 1;
+                    } else {
+                        s.withheld_residual += 1;
+                    }
+                }
+                match scored.outcome {
+                    Outcome::PointsAgree => s.points_agree += 1,
+                    Outcome::TableAgrees => s.table_only_agree += 1,
+                    Outcome::Differs => s.differs += 1,
+                    Outcome::Withheld | Outcome::NoEvidence | Outcome::Unreadable => {}
+                }
+            }
+        }
     }
+    s.with_evidence = s.total_rows - s.no_evidence;
+    s.combined_agree = s.points_agree + s.table_only_agree;
+    s
 }
 
 /// Read the snapshot: a header line, then `allele <TAB> panel <TAB> class <TAB> met`.
@@ -164,6 +272,77 @@ mod tests {
         assert_eq!(outcome(rules(), &row(Class::Benign, "PX9")), Outcome::Unreadable);
         // A panel's VUS with nothing met: ClassiVAR gives no class without evidence.
         assert_eq!(outcome(rules(), &row(Class::Vus, "")), Outcome::NoEvidence);
+    }
+
+    #[test]
+    fn independent_metrics_track_withholding_even_when_the_2015_table_agrees() {
+        assert_eq!(
+            evaluate(rules(), &row(Class::LikelyPathogenic, "PVS1, PM2_Supporting")),
+            Evaluation::Scored(ScoredRow {
+                final_agrees: true,
+                table_agrees: true,
+                withheld: false,
+                outcome: Outcome::PointsAgree,
+            })
+        );
+        assert_eq!(
+            evaluate(rules(), &row(Class::Vus, "PVS1")),
+            Evaluation::Scored(ScoredRow {
+                final_agrees: false,
+                table_agrees: true,
+                withheld: false,
+                outcome: Outcome::TableAgrees,
+            })
+        );
+        // Both sides of the 2015 table met: engine withholds final class, 2015 table says VUS.
+        assert_eq!(
+            evaluate(rules(), &row(Class::Vus, "PVS1, PM3_Very Strong, BS1, BS2")),
+            Evaluation::Scored(ScoredRow {
+                final_agrees: false,
+                table_agrees: true,
+                withheld: true,
+                outcome: Outcome::TableAgrees,
+            })
+        );
+        assert_eq!(
+            evaluate(rules(), &row(Class::Vus, "PP3, BP4")),
+            Evaluation::Scored(ScoredRow {
+                final_agrees: false,
+                table_agrees: false,
+                withheld: true,
+                outcome: Outcome::Withheld,
+            })
+        );
+        assert_eq!(evaluate(rules(), &row(Class::Benign, "PX9")), Evaluation::Unreadable);
+        assert_eq!(evaluate(rules(), &row(Class::Vus, "")), Evaluation::NoEvidence);
+    }
+
+    #[test]
+    fn summary_separates_denominators_and_withholding_breakdown() {
+        let rows = vec![
+            row(Class::LikelyPathogenic, "PVS1, PM2_Supporting"),
+            row(Class::Vus, "PVS1"),
+            row(Class::Vus, "PVS1, PM3_Very Strong, BS1, BS2"),
+            row(Class::Vus, "PP3, BP4"),
+            row(Class::Benign, "PVS1, PS3"),
+            row(Class::Benign, "PX9"),
+            row(Class::Vus, ""),
+        ];
+        let summary = summarize(rules(), &rows);
+        assert_eq!(summary.total_rows, 7);
+        assert_eq!(summary.no_evidence, 1);
+        assert_eq!(summary.unreadable, 1);
+        assert_eq!(summary.with_evidence, 6);
+        assert_eq!(summary.scorable, 5);
+        assert_eq!(summary.final_agrees, 1);
+        assert_eq!(summary.table_agrees, 3);
+        assert_eq!(summary.withheld, 2);
+        assert_eq!(summary.withheld_table_agrees, 1);
+        assert_eq!(summary.withheld_residual, 1);
+        assert_eq!(summary.points_agree, 1);
+        assert_eq!(summary.table_only_agree, 2);
+        assert_eq!(summary.combined_agree, 3);
+        assert_eq!(summary.differs, 1);
     }
 
     #[test]

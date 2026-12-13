@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use crate::model::{Direction, Strength};
 
-use super::{Criterion, Cutoff, HELPER_CODES, MAX_POINTS, ReviewStatus, RuleError, RuleSet};
+use super::{Criterion, Cutoff, HELPER_CRITERIA, MAX_POINTS, ReviewStatus, RuleError, RuleSet};
 
 /// The strengths a score or points limit may name, weakest first. Stand-alone is for BA1 only.
 const LIMIT_STRENGTHS: [Strength; 4] =
@@ -259,7 +259,7 @@ fn check_guide(c: &Criterion, known: &HashSet<&str>) -> Result<(), RuleError> {
     if c.guide.iter().all(|guide| guide.strength.is_none()) {
         return Err(RuleError::GuideWithoutAnswer(c.code.clone()));
     }
-    if HELPER_CODES.contains(&c.code.as_str()) {
+    if HELPER_CRITERIA.iter().any(|(_, codes)| codes.contains(&c.code.as_str())) {
         return Err(RuleError::GuideOnHelperCriterion(c.code.clone()));
     }
     Ok(())

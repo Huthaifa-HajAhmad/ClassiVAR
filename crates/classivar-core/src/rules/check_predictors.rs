@@ -80,7 +80,11 @@ fn check_predictor(tool: &Predictor, unique: bool, known: &HashSet<&str>) -> Res
     }
     match (tool.min_score, tool.max_score) {
         (None, None) => {}
-        (Some(min), Some(max)) if min.is_finite() && max.is_finite() && min < max => {}
+        (Some(min), Some(max)) if min.is_finite() && max.is_finite() && min < max => {
+            if tool.pathogenic.iter().chain(&tool.benign).any(|cut| !(min..=max).contains(&cut.at)) {
+                return Err("a score limit falls outside the tool's range".into());
+            }
+        }
         _ => {
             return Err(
                 "min_score and max_score must be set together, be finite, and put min_score below max_score".into()

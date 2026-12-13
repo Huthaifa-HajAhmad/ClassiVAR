@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use crate::rules::RuleSet;
 
-use super::{CombinationOveruse, Conflict, Item, Warning};
+use super::{CombinationOveruse, Conflict, Counting, Item, Warning};
 
 /// Pairs of criteria that may count one observation twice, and what to tell the curator.
 const DOUBLE_COUNTED: [(&str, &str, &str); 5] = [
@@ -57,9 +57,10 @@ pub(super) fn double_counting_warnings(items: &[Item]) -> Vec<Warning> {
 
 impl RuleSet {
     /// The exclusive pairs of which the curator applied both criteria.
-    pub(super) fn conflicts_among(&self, applied: &HashSet<&str>) -> Vec<Conflict> {
+    pub(super) fn conflicts_among(&self, applied: &HashSet<&str>, counting: Counting) -> Vec<Conflict> {
         self.exclusive_pairs
             .iter()
+            .filter(|pair| !pair.current_only || counting == Counting::Current)
             .filter(|pair| applied.contains(pair.a.as_str()) && applied.contains(pair.b.as_str()))
             .map(|pair| Conflict { a: pair.a.clone(), b: pair.b.clone(), reason: pair.reason.clone() })
             .collect()

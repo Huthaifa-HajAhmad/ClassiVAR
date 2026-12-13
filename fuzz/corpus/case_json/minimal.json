@@ -1,0 +1,101 @@
+{
+  "format": 2,
+  "app_version": "1.0.0",
+  "saved_on": "2026-12-01",
+  "rule_set": {
+    "id": "acmg-amp-points",
+    "version": "0.15.0-draft"
+  },
+  "variant": "NM_000540.3(RYR1):c.7354C>T",
+  "gene": "RYR1",
+  "gene_decision": "established",
+  "today": [
+    {
+      "code": "PP3",
+      "strength": "supporting"
+    },
+    {
+      "code": "PS3",
+      "strength": "moderate"
+    },
+    {
+      "code": "PM2",
+      "strength": "supporting"
+    },
+    {
+      "code": "PS4",
+      "strength": "strong"
+    },
+    {
+      "code": "PP1",
+      "strength": "strong"
+    }
+  ],
+  "records": [
+    {
+      "label": "ClinGen Malignant Hyperthermia Susceptibility VCEP",
+      "year": 2023,
+      "condition": {
+        "name": "malignant hyperthermia, susceptibility to, 1",
+        "mondo": "MONDO:0007783",
+        "inheritance": "unknown"
+      },
+      "criteria": [
+        {
+          "code": "PP1",
+          "strength": "moderate"
+        },
+        {
+          "code": "PM1",
+          "strength": "moderate"
+        },
+        {
+          "code": "PS4",
+          "strength": "moderate"
+        },
+        {
+          "code": "PS3",
+          "strength": "moderate"
+        }
+      ],
+      "class": "likely_pathogenic"
+    },
+    {
+      "label": "ClinGen Congenital Myopathies VCEP",
+      "year": 2026,
+      "condition": {
+        "name": "RYR1-related myopathy",
+        "mondo": "MONDO:0100150",
+        "inheritance": "unknown"
+      },
+      "criteria": [
+        {
+          "code": "PP3",
+          "strength": "supporting"
+        },
+        {
+          "code": "PS3",
+          "strength": "moderate"
+        },
+        {
+          "code": "PM2",
+          "strength": "supporting"
+        },
+        {
+          "code": "PS4",
+          "strength": "strong"
+        },
+        {
+          "code": "PP1",
+          "strength": "strong"
+        }
+      ],
+      "class": "pathogenic"
+    }
+  ],
+  "condition": {
+    "name": "RYR1-related myopathy",
+    "mondo": "MONDO:0100150",
+    "inheritance": "unknown"
+  }
+}

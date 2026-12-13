@@ -9,7 +9,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Text that must not appear in the non-test code of `view/`.
-const FORBIDDEN: [&str; 6] = ["ureq", "std::net", "reqwest", "toml::", "RuleSet::parse", "parse_unsigned"];
+const FORBIDDEN: [&str; 8] =
+    ["rgb(", "rgba(", "ureq", "std::net", "reqwest", "toml::", "RuleSet::parse", "parse_unsigned"];
 
 fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(dir).expect("the view directory can be read") {
@@ -64,7 +65,7 @@ fn violations(text: &str) -> Vec<&'static str> {
 #[test]
 fn view_code_never_reaches_for_the_network_or_parses_a_rule_file() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("view");
-    let mut files = Vec::new();
+    let mut files = vec![root.with_extension("rs")];
     rust_files(&root, &mut files);
     assert!(files.len() > 50, "the scan found only {} files, so the path is wrong", files.len());
     // Files that must be scanned: if one moves or the filter grows, the test says so
@@ -78,12 +79,13 @@ fn view_code_never_reaches_for_the_network_or_parses_a_rule_file() {
         // A file whose shipped code is empty was swallowed by a misread test block.
         assert!(!shipped_code(&text).trim().is_empty(), "{} has no shipped code left to check", path.display());
         let bad = violations(&text);
-        assert!(bad.is_empty(), "{} uses {bad:?}; keep it in classivar-sources or rule_file.rs", path.display());
+        assert!(bad.is_empty(), "{} uses {bad:?}; use theme tokens, classivar-sources or rule_file.rs", path.display());
     }
 }
 
 #[test]
 fn the_check_catches_a_violation_and_ignores_test_code_and_comments() {
+    assert!(violations("let color = rgb(0x000000);").contains(&"rgb("));
     assert_eq!(violations("let r = RuleSet::parse(text);"), vec!["RuleSet::parse"]);
     assert!(violations("// ureq is mentioned here\nfn draw() {}").is_empty());
     assert!(violations("fn draw() {}\n#[cfg(test)]\nmod tests {\n    fn t() { RuleSet::parse(\"\"); }\n}").is_empty());

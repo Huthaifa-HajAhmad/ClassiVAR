@@ -10,4 +10,5 @@ mod keys;
 mod layout;
 mod polish;
 mod settings;
+mod stale;
 mod window;

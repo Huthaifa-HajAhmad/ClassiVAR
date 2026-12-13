@@ -111,11 +111,11 @@ impl Criterion {
         self.guide.iter().find(|g| g.strength == Some(strength)).map(|g| g.id.as_str())
     }
 
-    /// Like `situation_for`, but only when exactly one guide answer sets this
-    /// strength. Reconstructing a saved answer needs a unique answer: picking
-    /// the first of several would invent a reason the save never gave.
-    pub fn unique_situation_for(&self, strength: Strength) -> Option<&str> {
-        let mut matches = self.guide.iter().filter(|g| g.strength == Some(strength));
+    /// The one guide answer that gives `strength` with `gene_level`, or `None`
+    /// when none or several do. Reconstructing a saved answer needs a unique
+    /// answer: picking one of several would invent a reason nobody gave.
+    pub fn unique_fit(&self, strength: Strength, gene_level: Option<&str>) -> Option<&str> {
+        let mut matches = self.guide.iter().filter(|g| self.strength_for(&g.id, gene_level) == Some(strength));
         let first = matches.next()?;
         matches.next().is_none().then_some(first.id.as_str())
     }

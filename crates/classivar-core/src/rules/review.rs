@@ -20,6 +20,9 @@ pub struct ReviewItem {
 pub struct Signoff {
     pub item: String,
     pub reviewer: String,
+    /// SHA-256 of the rule file, required for each human approval.
+    #[serde(default)]
+    pub rules_sha256: Option<String>,
     /// "ai" or "human".
     pub kind: String,
     /// `YYYY-MM-DD`.
@@ -121,6 +124,7 @@ impl RuleSet {
     /// file says "reviewed", every entry needs a human sign-off.
     pub fn check_signoffs(&self, signoffs: &[Signoff]) -> Result<(), String> {
         let items = self.review_items();
+        let mut approvals = std::collections::HashSet::new();
         for s in signoffs {
             if !items.iter().any(|i| i.id == s.item) {
                 return Err(format!("sign-off for '{}', which is not an entry of these rules", s.item));
@@ -136,20 +140,29 @@ impl RuleSet {
                     s.item
                 ));
             }
+            if self.meta.status == ReviewStatus::Reviewed
+                && s.kind == "human"
+                && self.source_hash.as_ref().is_some_and(|hash| s.rules_sha256.as_ref() == Some(hash))
+            {
+                if matches!(s.verdict.as_str(), "not checked" | "disagrees") {
+                    return Err(format!(
+                        "Human review of '{}' for this exact file says '{}'. Resolve it before marking the rules reviewed.",
+                        s.item, s.verdict
+                    ));
+                }
+                approvals.insert(s.item.as_str());
+            }
         }
         if let Some(missing) = items.iter().find(|i| !signoffs.iter().any(|s| s.item == i.id)) {
             return Err(format!("no sign-off for '{}'", missing.id));
         }
-        let approved = |s: &Signoff| {
-            s.kind == "human" && s.verdict != "not checked" && s.verdict != "disagrees"
-            // `corrected`, `matches source` and `matches source, reading noted` approve;
-            // the checks above already reject every unknown verdict.
-        };
-        let human = |id: &str| signoffs.iter().any(|s| s.item == id && approved(s));
         if self.meta.status == ReviewStatus::Reviewed
-            && let Some(item) = items.iter().find(|i| !human(&i.id))
+            && let Some(item) = items.iter().find(|i| !approvals.contains(i.id.as_str()))
         {
-            return Err(format!("the rules say reviewed, but '{}' has no human sign-off", item.id));
+            return Err(format!(
+                "the rules say reviewed, but '{}' has no human sign-off for this exact file (rules_sha256)",
+                item.id
+            ));
         }
         Ok(())
     }
@@ -160,6 +173,8 @@ impl RuleSet {
             format!("# Review packet: {} v{}", self.meta.id, self.meta.version),
             String::new(),
             "Generated from the rule file and `rules/review-signoff.toml` by `cargo run -p classivar-core --example review_packet`. An AI sign-off records what was checked; it is not a qualified review.".into(),
+            String::new(),
+            format!("Rule file SHA-256 (LF line endings) = {}", self.source_hash.as_deref().unwrap_or("unavailable")),
             String::new(),
             "| Entry | Holds | Sign-off | Checked against | Note |".into(),
             "|---|---|---|---|---|".into(),
@@ -211,10 +226,16 @@ mod tests {
                 kind: "human".into(),
                 verdict: "matches source".into(),
                 reviewer: "A. Reviewer".into(),
+                rules_sha256: rules.source_hash.clone(),
                 ..s
             })
             .collect();
         assert!(rules.check_signoffs(&human).is_ok());
+        let changed = super::super::BUILTIN.replace("pathogenic = 10", "pathogenic = 11");
+        let mut different = RuleSet::parse_unsigned(&changed).unwrap();
+        different.meta.status = ReviewStatus::Reviewed;
+        assert_ne!(rules.class_for_points(10), different.class_for_points(10));
+        assert!(different.check_signoffs(&human).is_err(), "an approval cannot follow a changed threshold");
     }
 
     #[test]
@@ -232,16 +253,47 @@ mod tests {
     }
 
     #[test]
+    fn external_review_needs_the_actual_file_and_all_its_approvals() {
+        let text = super::super::BUILTIN.replace("\r\n", "\n").replace(
+            "status = \"unverified\"",
+            "status = \"reviewed\"\nreviewed_by = \"Reviewer\"\nreviewed_on = \"2026-11-21\"",
+        );
+        let hash = RuleSet::source_fingerprint(&text);
+        let signoffs: String = RuleSet::builtin().unwrap().review_items().iter().map(|item| {
+            format!("[[signoff]]\nitem = '{}'\nreviewer = 'Reviewer'\nkind = 'human'\ndate = '2026-11-21'\nverdict = 'matches source'\nrules_sha256 = '{hash}'\n", item.id)
+        }).collect();
+        let read = || Ok(signoffs.clone());
+        assert!(RuleSet::parse_external(&text.replace('\n', "\r\n"), read).is_ok());
+        for verdict in ["disagrees", "not checked"] {
+            let other = format!(
+                "[[signoff]]\nitem = 'points'\nreviewer = 'Second reviewer'\nkind = 'human'\ndate = '2026-11-22'\nverdict = '{verdict}'\nrules_sha256 = '{hash}'\n"
+            );
+            for mixed in [format!("{signoffs}{other}"), format!("{other}{signoffs}")] {
+                let error = RuleSet::parse_external(&text, || Ok(mixed)).unwrap_err();
+                assert!(error.contains("points") && error.contains(verdict), "{error}");
+            }
+            for unrelated in [other.replace(&hash, "older-file"), other.replace("'human'", "'ai'")] {
+                assert!(RuleSet::parse_external(&text, || Ok(format!("{signoffs}{unrelated}"))).is_ok());
+            }
+        }
+        assert!(RuleSet::parse_external(&text.replace("pathogenic = 10", "pathogenic = 11"), read).is_err());
+        assert!(RuleSet::parse_external(&text, || Ok(signoffs.replacen(&hash, "stale", 1))).is_err());
+        assert!(RuleSet::parse(&text).is_err());
+        assert!(toml::from_str::<RuleSet>(&text).is_err());
+    }
+
+    #[test]
     fn a_missing_unknown_or_malformed_sign_off_is_refused() {
         let rules = RuleSet::builtin().unwrap();
         let mut signoffs = parse_signoffs(SIGNOFFS).unwrap();
         let first = signoffs.remove(0);
+        signoffs.retain(|s| s.item != first.item);
         assert!(rules.check_signoffs(&signoffs).unwrap_err().contains("no sign-off"));
         signoffs.push(Signoff { item: "criterion:XX9".into(), ..first.clone() });
         assert!(rules.check_signoffs(&signoffs).unwrap_err().contains("not an entry"));
         signoffs.pop();
         signoffs.push(Signoff { date: "2026-13-40".into(), ..first });
-        assert!(rules.check_signoffs(&signoffs).is_err());
+        assert!(rules.check_signoffs(&signoffs).unwrap_err().contains("YYYY-MM-DD"));
     }
 
     #[test]

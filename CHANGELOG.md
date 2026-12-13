@@ -3,7 +3,10 @@
 ## Unreleased
 
 - Address review findings: never upgrade copied evidence; clear stale variant/ClinVar async state; require complete human reviewed-rule signoffs; reject unknown rule/case fields; harden `CASE_FORMAT=2` case validation, dates, MONDO ids and size limits; preserve safe `max_strength`/`levels`; normalize invalid ClinVar dates; fail safe on close; add CSpec offline contracts, URL encoding and bounded output; clarify selected-report comparison; refresh documentation.
-- `classivar-core::RuleSet::parse` no longer returns `reviewed` without a checked signoff list. Applications should use `read_rule_file`, or `RuleSet::parse_unsigned` followed by `check_signoffs`, as appropriate.
+- Rules 0.15.1-draft remain UNVERIFIED. New assessments with both PS2 and PM6 withhold the class. Earlier records keep both. The population and prediction helpers reject inconsistent or out-of-range inputs.
+- A failed variant check cancels an older pending answer. Local diagnostics are optional.
+- Load external rules with `RuleSet::parse_external`. Human approvals must match the complete file. Rule sets and scored assessments expose read-only details.
+- The ERepo report now measures final classes, alternative table results and withholding independently. Release builds include checksums and cannot overwrite an existing published version through the normal workflow.
 - `clinvar_variation_id` now takes `&App` and returns no id when the checked variant name no longer matches the current input.
 
 ## 1.0.0 (2026-11-22)

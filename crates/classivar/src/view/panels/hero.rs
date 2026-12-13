@@ -238,6 +238,18 @@ fn hero_empty(hero: Div, result: &Assessment, muted: Hsla) -> Div {
 
 /// How the 2015 combining table (with its later additions) compares with the points.
 pub(super) fn classic_comparison(result: &Assessment) -> String {
+    let mut counted = result.items.iter().filter(|item| item.counted);
+    if result.class() == Some(Class::LikelyBenign)
+        && result.classic_class == Some(Class::Vus)
+        && let (Some(item), None) = (counted.next(), counted.next())
+        && item.direction == Direction::Benign
+        && item.strength == Strength::Supporting
+    {
+        return format!(
+            "Only {} counts, at Supporting strength. The points give Likely benign. The 2015 table gives Uncertain significance (VUS).",
+            item.code
+        );
+    }
     match (result.classic_class, result.frameworks_agree()) {
         (Some(c), Some(true)) => format!("The 2015 table (with its later additions) also gives {}.", c.label()),
         (Some(c), _) => format!(
@@ -267,6 +279,20 @@ mod tests {
         let reasons = also_withheld_because(&both);
         assert_eq!(reasons.len(), 1, "{reasons:?}");
         assert!(reasons[0].contains("PM2 and BA1 cannot both apply"), "{reasons:?}");
+    }
+
+    #[test]
+    fn the_comparison_explains_a_single_supporting_benign_result() {
+        let rules = RuleSet::builtin().unwrap();
+        let one = Applied::new("BP4", Strength::Supporting);
+        let ignored = Applied::new("BP6", Strength::Supporting);
+        let result = rules.assess(&[one.clone(), ignored]).unwrap();
+        let line = classic_comparison(&result);
+        for detail in ["BP4", "Supporting", "Likely benign", "VUS"] {
+            assert!(line.contains(detail), "{line}");
+        }
+        let two = rules.assess(&[one, Applied::new("BP7", Strength::Supporting)]).unwrap();
+        assert!(classic_comparison(&two).contains("also gives"));
     }
 
     #[test]
