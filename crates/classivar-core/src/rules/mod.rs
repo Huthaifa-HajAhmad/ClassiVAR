@@ -3,8 +3,8 @@
 //!
 //! A `RuleSet` is checked when it is made through `RuleSet::parse`,
 //! `RuleSet::builtin`, or serde (which runs the same checks), so a bad rule file
-//! does not reach the scoring code. The fields stay public; call `check` again
-//! after changing them, and use `check_signoffs` before marking rules reviewed.
+//! does not reach the scoring code. Only `parse_external` can load reviewed
+//! rules, after checking the human approvals for that file.
 
 mod basics;
 mod check;
@@ -45,92 +45,64 @@ const BUILTIN: &str = include_str!("../../../../rules/acmg-amp-points.toml");
 const MAX_POINTS: i32 = 1000;
 
 /// The rule file as written. It becomes a `RuleSet` only after `RuleSet::check` passes.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RuleSetFile {
-    path: Option<Vec<ReviewStep>>,
-    #[serde(default)]
-    facts: Vec<Fact>,
-    meta: Meta,
-    sources: Vec<Source>,
-    points: Points,
-    class_min_points: ClassMinPoints,
-    exclusive_pairs: Vec<ExclusivePair>,
-    #[serde(default)]
-    combination_caps: Vec<CombinationCap>,
-    #[serde(default)]
-    predictors: Vec<Predictor>,
-    functional: Option<FunctionalRules>,
-    locus_evidence: Option<LocusRules>,
-    non_segregation: Option<NonSegregationRules>,
-    de_novo: Option<DeNovoRules>,
-    pm3: Option<Pm3Rules>,
-    population: Option<PopulationRules>,
-    // A file may have no tier table at all (the engine treats that as "no tiers").
-    #[serde(default)]
-    vus_tiers: Vec<VusTier>,
-    #[serde(default)]
-    ba1_exceptions: Vec<Ba1Exception>,
-    criteria: Vec<Criterion>,
-}
-
 #[derive(Debug, Clone, Deserialize)]
-#[serde(try_from = "RuleSetFile")]
-pub struct RuleSet {
-    /// Optional ordered review; absent rules keep the free workbench available.
+#[serde(deny_unknown_fields)]
+pub struct RuleSetFile {
     pub path: Option<Vec<ReviewStep>>,
-    /// Optional fact questions whose answers add hints to the review steps.
+    #[serde(default)]
     pub facts: Vec<Fact>,
     pub meta: Meta,
     pub sources: Vec<Source>,
     pub points: Points,
     pub class_min_points: ClassMinPoints,
-    pub vus_tiers: Vec<VusTier>,
     pub exclusive_pairs: Vec<ExclusivePair>,
-    /// Pairs whose combined points are limited (empty in older rule files).
+    #[serde(default)]
     pub combination_caps: Vec<CombinationCap>,
-    /// Calibrated prediction tools for PP3 and BP4 (empty in older rule files).
+    #[serde(default)]
     pub predictors: Vec<Predictor>,
-    /// Functional-assay evidence limits for PS3 and BS3 (absent in older rule files).
     pub functional: Option<FunctionalRules>,
-    /// PP1 and PP4 points and the strengths the paper allows (absent in older rule files).
     pub locus_evidence: Option<LocusRules>,
-    /// The situations in which BS4 applies (absent in older rule files).
     pub non_segregation: Option<NonSegregationRules>,
-    /// De novo points for PS2 (absent in older rule files).
     pub de_novo: Option<DeNovoRules>,
     pub pm3: Option<Pm3Rules>,
-    /// BA1, BS1 and PM2 limits (absent in older rule files).
     pub population: Option<PopulationRules>,
+    // A file may have no tier table at all (the engine treats that as "no tiers").
+    #[serde(default)]
+    pub vus_tiers: Vec<VusTier>,
+    #[serde(default)]
     pub ba1_exceptions: Vec<Ba1Exception>,
     pub criteria: Vec<Criterion>,
+}
+
+/// A checked rule file. Only the loader can turn file contents into usable rules.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(try_from = "RuleSetFile")]
+pub struct RuleSet {
+    contents: RuleSetFile,
+    source_hash: Option<String>,
+}
+
+impl std::ops::Deref for RuleSet {
+    type Target = RuleSetFile;
+
+    fn deref(&self) -> &Self::Target {
+        &self.contents
+    }
+}
+
+// Tests use deliberately altered rules to exercise individual checks.
+#[cfg(test)]
+impl std::ops::DerefMut for RuleSet {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.contents
+    }
 }
 
 impl TryFrom<RuleSetFile> for RuleSet {
     type Error = RuleError;
 
     fn try_from(file: RuleSetFile) -> Result<Self, RuleError> {
-        let rules = RuleSet {
-            path: file.path,
-            facts: file.facts,
-            meta: file.meta,
-            sources: file.sources,
-            points: file.points,
-            class_min_points: file.class_min_points,
-            vus_tiers: file.vus_tiers,
-            exclusive_pairs: file.exclusive_pairs,
-            combination_caps: file.combination_caps,
-            predictors: file.predictors,
-            functional: file.functional,
-            locus_evidence: file.locus_evidence,
-            non_segregation: file.non_segregation,
-            de_novo: file.de_novo,
-            pm3: file.pm3,
-            population: file.population,
-            ba1_exceptions: file.ba1_exceptions,
-            criteria: file.criteria,
-        };
-        rules.check()?;
+        let rules = Self::checked(file, None)?;
         if rules.meta.status == ReviewStatus::Reviewed {
             return Err(RuleError::ReviewSignoffsRequired);
         }
@@ -226,32 +198,28 @@ impl RuleSet {
         Ok(rules)
     }
 
-    /// Parse and validate rule syntax, but do not claim reviewed status.
-    /// The caller must call `check_signoffs` before using `reviewed` output.
-    /// This is not a shortcut around review requirements.
-    pub fn parse_unsigned(text: &str) -> Result<RuleSet, RuleError> {
-        let file: RuleSetFile = toml::from_str(text)?;
-        let rules = RuleSet {
-            path: file.path,
-            facts: file.facts,
-            meta: file.meta,
-            sources: file.sources,
-            points: file.points,
-            class_min_points: file.class_min_points,
-            vus_tiers: file.vus_tiers,
-            exclusive_pairs: file.exclusive_pairs,
-            combination_caps: file.combination_caps,
-            predictors: file.predictors,
-            functional: file.functional,
-            locus_evidence: file.locus_evidence,
-            non_segregation: file.non_segregation,
-            de_novo: file.de_novo,
-            pm3: file.pm3,
-            population: file.population,
-            ba1_exceptions: file.ba1_exceptions,
-            criteria: file.criteria,
-        };
+    fn checked(contents: RuleSetFile, source_hash: Option<String>) -> Result<Self, RuleError> {
+        let rules = Self { contents, source_hash };
         rules.check()?;
+        Ok(rules)
+    }
+
+    fn parse_unsigned(text: &str) -> Result<Self, RuleError> {
+        Self::checked(toml::from_str(text)?, Some(Self::source_fingerprint(text)))
+    }
+
+    /// Compute the identifier reviewers record for this exact file on either platform.
+    pub fn source_fingerprint(text: &str) -> String {
+        use sha2::{Digest, Sha256};
+        format!("{:x}", Sha256::digest(text.replace("\r\n", "\n").as_bytes()))
+    }
+
+    /// Read the companion file only when a rule file claims human review.
+    pub fn parse_external(text: &str, signoffs: impl FnOnce() -> Result<String, String>) -> Result<Self, String> {
+        let rules = Self::parse_unsigned(text).map_err(|error| error.to_string())?;
+        if rules.meta.status == ReviewStatus::Reviewed {
+            rules.check_signoffs(&parse_signoffs(&signoffs()?)?)?;
+        }
         Ok(rules)
     }
 

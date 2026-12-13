@@ -77,6 +77,24 @@ fn fraction(value: f64) -> bool {
     value.is_finite() && value > 0.0 && value <= 1.0
 }
 
+fn zero_to_one(value: f64) -> bool {
+    value.is_finite() && (0.0..=1.0).contains(&value)
+}
+
+fn inconsistent_absent(facts: &PopulationFacts) -> Option<&'static str> {
+    if !facts.absent {
+        return None;
+    }
+    match (facts.frequency.is_some_and(|f| f != 0.0), facts.filtering_frequency.is_some_and(|f| f != 0.0)) {
+        (true, true) => Some(
+            "Absent from the population data cannot be combined with a nonzero allele frequency or filtering frequency.",
+        ),
+        (true, false) => Some("Absent from the population data cannot be combined with a nonzero allele frequency."),
+        (false, true) => Some("Absent from the population data cannot be combined with a nonzero filtering frequency."),
+        (false, false) => None,
+    }
+}
+
 /// The maximum credible population allele frequency (Whiffin 2017). Dominant:
 /// prevalence × ½ × allelic contribution ÷ penetrance (the paper's worked
 /// example halves the prevalence, as each carrier has one copy among two).
@@ -108,6 +126,14 @@ impl RuleSet {
         on_ba1_exception_list: bool,
     ) -> Option<Vec<PopulationFinding>> {
         let table = self.population.as_ref()?;
+        if let Some(problem) = inconsistent_absent(facts) {
+            return Some(
+                ["BA1", "BS1", "PM2"]
+                    .into_iter()
+                    .map(|code| PopulationFinding { code, reading: None, why: problem.into() })
+                    .collect(),
+            );
+        }
         let ba1 = self.population_ba1(table, facts, on_ba1_exception_list);
         let bs1 = self.population_bs1(facts, ba1.reading.is_some());
         let common = ba1.reading.is_some() || bs1.reading.is_some();
@@ -117,8 +143,11 @@ impl RuleSet {
 
     fn population_ba1(&self, table: &PopulationRules, facts: &PopulationFacts, exempt: bool) -> PopulationFinding {
         let finding = |reading, why: String| PopulationFinding { code: "BA1", reading, why };
+        if let Some(limit) = facts.gene_ba1.filter(|&l| !fraction(l)) {
+            return finding(None, format!("Gene's own BA1 limit ({limit}) must be above 0 (up to 1)."));
+        }
         let limit = facts.gene_ba1.unwrap_or(table.ba1_frequency);
-        let Some(frequency) = facts.frequency.filter(|f| (0.0..=1.0).contains(f)) else {
+        let Some(frequency) = facts.frequency.filter(|&f| zero_to_one(f)) else {
             return finding(None, "Type the highest continental allele frequency to judge BA1.".into());
         };
         if frequency <= limit {
@@ -142,11 +171,23 @@ impl RuleSet {
         if ba1_applies {
             return finding(None, "BA1 applies, which is enough on its own.".into());
         }
+        if let Some(limit) = facts.gene_bs1.filter(|&l| !fraction(l)) {
+            return finding(None, format!("Gene's own BS1 limit ({limit}) must be above 0 (up to 1)."));
+        }
         let credible = facts.inheritance.zip(facts.architecture).and_then(|(i, a)| max_credible_frequency(i, &a));
         let Some(limit) = facts.gene_bs1.or(credible) else {
-            return finding(None, "Give the disease's prevalence, penetrance and contributions (dominant or recessive), or the gene's own BS1 limit.".into());
+            let arch_invalid = matches!(
+                facts.inheritance,
+                Some(Inheritance::AutosomalDominant | Inheritance::Semidominant | Inheritance::AutosomalRecessive)
+            ) && facts.architecture.is_some();
+            let msg = if arch_invalid {
+                "Disease prevalence, penetrance and contributions must be above 0 (up to 1) to calculate BS1."
+            } else {
+                "Give the disease's prevalence, penetrance and contributions (dominant or recessive), or the gene's own BS1 limit."
+            };
+            return finding(None, msg.into());
         };
-        let Some(filtering) = facts.filtering_frequency.filter(|f| (0.0..=1.0).contains(f)) else {
+        let Some(filtering) = facts.filtering_frequency.filter(|&f| zero_to_one(f)) else {
             return finding(None, "Type the filtering allele frequency (gnomAD FAF95): BS1 is judged on it, not on the observed frequency.".into());
         };
         let basis = match (facts.gene_bs1, facts.inheritance) {
@@ -174,12 +215,15 @@ impl RuleSet {
         if common {
             return finding(None, "The variant is too common for PM2.".into());
         }
+        if let Some(limit) = facts.gene_pm2.filter(|&l| !zero_to_one(l)) {
+            return finding(None, format!("Gene's own PM2 limit ({limit}) must lie between 0 and 1."));
+        }
         if facts.absent {
             return finding(self.reading("PM2", Strength::Supporting), "Absent from the population data.".into());
         }
         let recessive = facts.inheritance == Some(Inheritance::AutosomalRecessive);
         match (recessive, facts.gene_pm2, facts.frequency) {
-            (true, Some(limit), Some(frequency)) if frequency <= limit => finding(
+            (true, Some(limit), Some(frequency)) if zero_to_one(frequency) && frequency <= limit => finding(
                 self.reading("PM2", Strength::Supporting),
                 format!("{frequency} is at or below the gene's limit of {limit} for a recessive disease."),
             ),

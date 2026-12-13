@@ -90,23 +90,3 @@ fn check_helper(step: &ReviewStep) -> Result<(), RuleError> {
         step.id
     )))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{super::HELPER_CODES, HELPER_CRITERIA};
-
-    /// The load check that refuses guides on helper criteria and the path's helper
-    /// ownership must name the same criteria; population sets strengths without a guide.
-    #[test]
-    fn helper_ownership_matches_the_criteria_that_refuse_guides() {
-        let mut owned: Vec<&str> = HELPER_CRITERIA
-            .iter()
-            .filter(|(helper, _)| *helper != "population")
-            .flat_map(|(_, codes)| codes.iter().copied())
-            .collect();
-        let mut guided_out = HELPER_CODES.to_vec();
-        owned.sort_unstable();
-        guided_out.sort_unstable();
-        assert_eq!(owned, guided_out);
-    }
-}

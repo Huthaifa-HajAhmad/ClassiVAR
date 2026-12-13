@@ -77,6 +77,9 @@ pub struct VusTier {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ExclusivePair {
+    /// Keep the original counts of earlier records when a new restriction is added.
+    #[serde(default)]
+    pub current_only: bool,
     pub a: String,
     pub b: String,
     pub reason: String,

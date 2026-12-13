@@ -7,6 +7,17 @@ fn reading(tool: &str, score: f64) -> Option<(&'static str, Strength, Strength)>
 }
 
 #[test]
+fn probability_scores_outside_the_published_scale_give_no_evidence() {
+    for tool in ["revel", "mutpred2", "vest4", "alphamissense", "varity-r", "spliceai"] {
+        assert_eq!(reading(tool, 1.7), None, "{tool}");
+        assert_eq!(reading(tool, -0.001), None, "{tool}");
+        assert!(reading(tool, 1.0).is_some(), "{tool}");
+        assert!(reading(tool, 0.0).is_some(), "{tool}");
+    }
+    assert!(reading("bayesdel-noaf", -0.5).is_some());
+}
+
+#[test]
 fn revel_scores_follow_pejaver_2022_table_2() {
     use Strength::*;
     // Each pair of lines: a score just inside a band, and the limit itself.
@@ -125,6 +136,7 @@ fn a_predictor_must_name_the_table_its_limits_come_from() {
 
 #[test]
 fn predictor_metadata_that_would_mislead_is_refused() {
+    assert!(matches!(edited("at = 0.932", "at = 1.7"), Err(RuleError::BadPredictor { .. })));
     // The range must be a pair with min below max.
     assert!(matches!(
         edited("min_score = 0.0\nmax_score = 1.0", "min_score = 1.0\nmax_score = 0.0"),

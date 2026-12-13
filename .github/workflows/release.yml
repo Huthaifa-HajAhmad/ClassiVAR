@@ -1,7 +1,16 @@
 # Builds the installers for a release and attaches them to a draft GitHub
 # release. Run it by pushing a tag such as v1.0.0, or by hand from the Actions
-# tab. The release stays a draft until a person checks it and publishes it
-# (docs/RELEASE.md).
+# tab (for a manual run, the tag must already be on origin and point at the
+# commit that runs). The release stays a draft until a person checks it and
+# publishes it (docs/RELEASE.md).
+#
+# The jobs run in this order:
+#   guard     the tag, the version, the changelog section, the commit and any
+#             existing release must agree; a published release is refused
+#   checks    the full merge gate on the release commit (check.ps1, check.sh)
+#   package   builds, signs and checks each installer, then writes its SHA-256 lines
+#   publish   checks everything again, refills a draft (never a published release)
+#             and attaches the installers and SHA256SUMS
 #
 # Signing happens only when the signing secrets exist. Without them the build
 # still succeeds, the files are unsigned, and the job warns. When the secrets
@@ -32,15 +41,70 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Cheap checks first, so a wrong tag or an existing published release stops the run
+  # before any build starts. The release scripts' own tests run here too.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-machete@0.10.1
+      - run: cargo machete crates
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-audit@0.23.0
+      - run: cargo audit
+      - name: Test the release scripts
+        run: python3 -m unittest discover -s scripts -p "test_*.py" -v
+      - name: Check the tag, version, changelog and existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          head=$(git rev-parse HEAD)
+          remote_tags=$(git ls-remote --tags origin)
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.tag_name) \(.draft)"')
+          python3 scripts/release-integrity.py guard --cargo-toml Cargo.toml --changelog CHANGELOG.md \
+            --ref-type "$REF_TYPE" --ref-name "$REF_NAME" --head "$head" \
+            --remote-tags "$remote_tags" --releases "$releases"
+
+  # The full merge gate runs on the release commit, so no installer comes from a tree
+  # that fails a check. Windows runs check.ps1 and macOS runs check.sh (the same checks).
+  checks:
+    needs: guard
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: rustup show
+      - name: Full merge gate (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
+      - name: Full merge gate (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: sh scripts/check.sh
+
   package:
+    needs: checks
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             formats: nsis
+            python: python
           - os: macos-15-intel
             formats: app,dmg
+            python: python3
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -51,8 +115,6 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: rustup show
-      # The merge gate's offline tests, so a release is never built from a red tree.
-      - run: cargo test --workspace --locked
       - run: cargo install cargo-packager --locked --version "$PACKAGER_VERSION"
         shell: bash
 
@@ -147,12 +209,19 @@ jobs:
             echo "::warning::$app is signed but NOT notarized: APPLE_ID, APPLE_PASSWORD or APPLE_TEAM_ID is missing."
           fi
 
+      # After signing, because signing changes the installer's bytes. The publish job
+      # checks the downloaded files against these lines.
+      - name: Write the SHA-256 checksums of the installers
+        shell: bash
+        run: ${{ matrix.python }} scripts/release-integrity.py checksums target/packages "target/packages/SHA256SUMS-${{ runner.os }}.txt"
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: installers-${{ runner.os }}
           path: |
             target/packages/*.exe
             target/packages/*.dmg
+            target/packages/SHA256SUMS-*.txt
           if-no-files-found: error
 
   # One job makes the release, so the two platforms cannot race to create it.
@@ -170,25 +239,48 @@ jobs:
           merge-multiple: true
           path: dist
 
-      - name: Create or update the draft release
+      # Checked again here, because a release may have been published while the
+      # installers were built. Prints "create" or "update-draft".
+      - name: Check the tag, version, changelog and existing release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          head=$(git rev-parse HEAD)
+          remote_tags=$(git ls-remote --tags origin)
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | "\(.tag_name) \(.draft)"')
+          plan=$(python3 scripts/release-integrity.py guard --cargo-toml Cargo.toml --changelog CHANGELOG.md \
+            --ref-type "$REF_TYPE" --ref-name "$REF_NAME" --head "$head" \
+            --remote-tags "$remote_tags" --releases "$releases")
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+
+      - name: Verify installers and create or refill the draft release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ steps.plan.outputs.plan }}
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           tag="v$version"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$tag" ]; then
-            echo "::error::the tag ${GITHUB_REF_NAME} does not match the version $version in Cargo.toml"
-            exit 1
+          # An upload only replaces files with matching names. Refuse to leave
+          # an older installer on the draft outside the new checksum list.
+          check=()
+          if [ "$PLAN" = "update-draft" ]; then
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > "$RUNNER_TEMP/draft.json"
+            check=(--draft "$RUNNER_TEMP/draft.json")
           fi
+          python3 scripts/release-integrity.py merge dist dist/SHA256SUMS "${check[@]}"
           # This version's section of CHANGELOG.md, and only that, is the release's notes.
           awk -v v="$version" '/^## /{p=($2==v)} p' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "::error::CHANGELOG.md has no '## $version' section"; exit 1; }
           ls dist
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
-          else
+          if [ "$PLAN" = "create" ]; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "ClassiVAR $version" --notes-file notes.md
+          else
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
           fi
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber dist/*
+          # The guard above refused a published release, so --clobber replaces draft files only.
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber dist/*.exe dist/*.dmg dist/SHA256SUMS

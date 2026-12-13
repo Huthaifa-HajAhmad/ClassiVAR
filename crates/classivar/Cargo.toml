@@ -11,7 +11,7 @@ rust-version.workspace = true
 classivar-core = { version = "1.0.0", path = "../classivar-core" }
 classivar-sources = { version = "1.0.0", path = "../classivar-sources" }
 gpui-kit = "0.9"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 
 [build-dependencies]
 # Puts the app icon into the Windows program file (already in the tree through GPUI).

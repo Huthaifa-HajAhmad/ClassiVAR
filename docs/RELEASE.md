@@ -10,6 +10,7 @@ How to build the installers and publish a release. The release notes are in
   (`.dmg` holding `ClassiVAR.app`).
 - Both carry `LICENSE-MIT`, `LICENSE-APACHE`, `THIRD-PARTY-NOTICES.md` and
   `THIRD-PARTY-LICENSES.html`.
+- A `SHA256SUMS` file lists a SHA-256 checksum for each installer.
 - The rules stay `UNVERIFIED` until every entry of `rules/review-signoff.toml`
   has a human sign-off. A release never changes that, and the app says so on
   every class.
@@ -27,10 +28,12 @@ How to build the installers and publish a release. The release notes are in
 6. The Windows UI smoke test passes on a free machine: `scripts/gui-smoke.ps1`.
 7. Build the Windows installer locally (below), install it, open it from the
    Start menu, check a real variant, then uninstall it from Windows settings.
-8. Push a tag `v<version>`. The `release` workflow builds both installers and
-   attaches them to a **draft** release.
-9. Download both files from the draft, try them on a clean Windows and a
-   clean Mac, then publish the release.
+8. Push a tag `v<version>` on the commit that passed steps 4 to 6. The `release`
+   workflow checks the tag, runs the full merge gate on that commit, builds both
+   installers and attaches them, with `SHA256SUMS`, to a **draft** release.
+9. Download both installers and `SHA256SUMS` from the draft, check the
+   checksums (below), try the installers on a clean Windows and a clean Mac,
+   then publish the release.
 
 ## Building locally
 
@@ -80,8 +83,60 @@ Digital Signatures; macOS: `spctl -a -vv ClassiVAR.app`).
 
 ## How the release is published
 
-The `package` jobs (Windows, macOS) upload their installers as workflow
-artifacts. One `publish` job then creates the draft release (once, so the two
-platforms cannot race), uses this version's section of `CHANGELOG.md` as its
-notes, refuses a tag that does not match the version in `Cargo.toml`, and attaches
-both installers.
+The `release` workflow has four stages. The Windows and macOS jobs run in parallel within the checks and packaging stages.
+
+1. **guard** checks, before any build: the tag `v<version>` (the version under
+   `[workspace.package]` in `Cargo.toml`) is on origin and is the tag that started
+   the run; `CHANGELOG.md` has a `## <version>` section; the tag points at the
+   commit being built; and no **published** release already uses the tag. It also
+   runs the tests of the release scripts (`scripts/test_release_integrity.py`).
+2. **checks** runs the full merge gate on that commit: `scripts/check.ps1` on
+   Windows and `scripts/check.sh` on macOS. A release cannot come from a tree that
+   fails it.
+3. **package** (Windows, macOS) builds, signs and checks each installer, then
+   writes a SHA-256 line for each installer.
+4. **publish** checks everything again, because a release may have been
+   published while the installers were built. It checks each downloaded installer
+   against its SHA-256 line, creates the draft (or refills an existing draft),
+   uses this version's section of `CHANGELOG.md` as the notes, and attaches both
+   installers and `SHA256SUMS`.
+
+Rules that follow from this:
+
+- A rerun after publication stops at the guard. Publish only after the workflow
+  finishes. The draft check and the upload are separate operations, so publishing
+  during the upload could allow replacement of a public asset. To fix a published
+  release, make a new version.
+- **A draft may be refilled.** Before replacing the notes or uploading assets,
+  the workflow checks the draft again. It stops and names any existing installer
+  outside the new checksum list. Review those assets before retrying. The workflow
+  leaves unrelated attachments alone and uses `--clobber` for matching names.
+- **A manual run** (the Actions tab) builds the commit it runs on. The tag must
+  already be on origin and point at that same commit, or the run stops at guard.
+- **A tag moved after the build** stops the run at publish, because the tag no
+  longer points at the built commit.
+
+## Checksums
+
+`SHA256SUMS` uses the usual `sha256sum` format: one line per file, the hash, two
+spaces, then the file name. The lines are written after signing, because signing
+changes the bytes. Publish checks every downloaded installer against them, so a
+file that was changed or damaged between the build and the release is refused.
+
+To check your download, put `SHA256SUMS` in the folder with the installers, then:
+
+- macOS or Linux: `shasum -a 256 -c SHA256SUMS` (Linux: `sha256sum -c SHA256SUMS`).
+- Windows (PowerShell): `Get-FileHash -Algorithm SHA256 <file>` and compare the
+  hash with the line for that file.
+
+A checksum shows that a download matches the release. Signing (above) is what
+shows who published it.
+
+## Release scripts
+
+`scripts/release-integrity.py` holds the checks (standard library only). Its tests
+run in the `guard` job; to run them locally from the repository root:
+
+```powershell
+python -m unittest discover -s scripts -p "test_*.py"
+```

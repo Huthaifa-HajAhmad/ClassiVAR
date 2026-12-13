@@ -23,6 +23,24 @@ verdict = "not checked"
 note = "P >= 10, LP 6-9, VUS 0-5, LB -1 to -6, B <= -7: consistent with Tavtigian 2020 as summarised elsewhere; the paper was not re-read."
 
 [[signoff]]
+item = "points"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-12"
+verdict = "matches source, reading noted"
+checked_against = "Tavtigian et al. 2020 and the published reproduction of the scale in Table 2, https://academic.oup.com/view-large/540312073"
+note = "The supporting through very strong weights follow the 1, 2, 4, 8 scale. ClassiVAR handles BA1 separately as stand-alone benign evidence. Its displayed magnitude is an application choice."
+
+[[signoff]]
+item = "class_min_points"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-12"
+verdict = "matches source"
+checked_against = "Tavtigian et al. 2020, thresholds and Table 3, https://pmc.ncbi.nlm.nih.gov/articles/PMC8011844/"
+note = "The lower bounds of 10, 6, 0 and -6 correspond to the published integer intervals. The engine separately checks whether it may show a class."
+
+[[signoff]]
 item = "combining_table"
 reviewer = "Claude (AI, claude-opus-5-5)"
 kind = "ai"
@@ -215,6 +233,15 @@ date = "2026-12-02"
 verdict = "matches source"
 checked_against = "Abou Tayoun 2018 (PMC6185798 text)"
 note = "'we recommend that PM4 should not be applied for any variant in which PVS1, at any strength level, is also applied.'"
+
+[[signoff]]
+item = "exclusive:PS2/PM6"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-12"
+verdict = "matches source, reading noted"
+checked_against = "ClinGen SVI de novo v1.1, page 1 and Table 2, https://www.clinicalgenome.org/site/assets/files/3461/svi_proposal_for_de_novo_criteria_v1_1.pdf"
+note = "One combined total gives one strength. Withholding a new class until the curator selects one code is a ClassiVAR safeguard. Earlier records keep their original counts."
 
 [[signoff]]
 item = "exclusive:PS3/BS3"
@@ -738,3 +765,345 @@ date = "2026-11-27"
 verdict = "not checked"
 checked_against = "Walker 2023"
 note = "AI-drafted hint awaiting qualified human review; words only."
+
+[[signoff]]
+item = "locus_evidence"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024, Tables 2 and 3 and the section on non-segregation, https://pmc.ncbi.nlm.nih.gov/articles/PMC10806742/"
+note = "All 23 diagnostic yield thresholds and their points match Table 2. The four family weights match Table 3. The combined limit is five points per variant. ClassiVAR withholds an over-limit result until the curator revises the evidence."
+
+[[signoff]]
+item = "non_segregation"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024, Tables 2 and 3 and the section on non-segregation, https://pmc.ncbi.nlm.nih.gov/articles/PMC10806742/"
+note = "The source distinguishes dominant, X-linked and homozygous recessive cases from compound heterozygous cases. This check covers those distinctions and the weight, not every family scenario."
+
+[[signoff]]
+item = "criterion:PP1"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024, Tables 2 and 3 and the section on non-segregation, https://pmc.ncbi.nlm.nih.gov/articles/PMC10806742/"
+note = "The family weights and shared five-point limit match. The paper calls for caution with incomplete penetrance and does not treat relatives as independent evidence in a single-gene disorder with locus homogeneity."
+
+[[signoff]]
+item = "criterion:PP4"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024, Tables 2 and 3 and the section on non-segregation, https://pmc.ncbi.nlm.nih.gov/articles/PMC10806742/"
+note = "Diagnostic yield contributes to locus evidence under the shared five-point limit. The helper cannot establish whether the selected yield applies to a case."
+
+[[signoff]]
+item = "criterion:BS4"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024, Tables 2 and 3 and the section on non-segregation, https://pmc.ncbi.nlm.nih.gov/articles/PMC10806742/"
+note = "The recommended weight is minus four for applicable non-segregation. A compound heterozygous family alone may provide little or no evidence against either individual variant."
+
+[[signoff]]
+item = "criterion:PP5"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker and Harrison 2018, https://pmc.ncbi.nlm.nih.gov/articles/PMC6709533/"
+note = "The authors recommend discontinuing PP5. ClassiVAR excludes it from new totals but retains it for historical records."
+
+[[signoff]]
+item = "criterion:BP6"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker and Harrison 2018, https://pmc.ncbi.nlm.nih.gov/articles/PMC6709533/"
+note = "The authors recommend discontinuing BP6. ClassiVAR excludes it from new totals but retains it for historical records."
+
+[[signoff]]
+item = "vus_tiers"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Mighton 2026, p. 2 (doi:10.1016/j.gim.2026.102583) and Bennett 2025, Table 2 (PMC12181064)"
+note = "High borders likely pathogenic and mid is equivocal. The low-tier observation is limited to Mendelian outcomes in four laboratories. No numerical boundaries are inferred."
+
+[[signoff]]
+item = "path:population"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "BA1, BS1 and PM2 concern population frequency. Only the grouping was checked. The app chooses the order of all ten steps."
+
+[[signoff]]
+item = "path:variant-type"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "These nine codes address sequence changes, location or disease mechanism. BP7 also depends on splicing evidence. Grouping does not imply eligibility."
+
+[[signoff]]
+item = "path:predictors"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Pejaver 2022, Tables 2 and 4 (PMC9748256)"
+note = "PP3 and BP4 cover computational predictions. Choosing this step does not establish calibration."
+
+[[signoff]]
+item = "path:functional"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Brnich 2019 (PMC6938631) and Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "PS3 and BS3 concern functional assays. RNA splicing effects have a separate route."
+
+[[signoff]]
+item = "path:case-data"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753) and Biesecker et al. 2024 (PMC10806742)"
+note = "PS4 and BS2 concern observations in people. The question also asks about specificity for PP4."
+
+[[signoff]]
+item = "path:segregation"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker et al. 2024 (PMC10806742)"
+note = "PP1 and BS4 concern how the variant tracks with disease within families."
+
+[[signoff]]
+item = "path:de-novo"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "ClinGen SVI de novo v1.1, Table 2"
+note = "PS2 and PM6 address de novo observations and share one combined assessment."
+
+[[signoff]]
+item = "path:other-allele"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "PM3 and BP2 concern phase. The question includes both copies and distinguishes cis from trans."
+
+[[signoff]]
+item = "path:other-cause"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "BP5 concerns an alternative molecular explanation for the disease."
+
+[[signoff]]
+item = "path:other-sources"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Biesecker and Harrison 2018 (PMC6709533)"
+note = "PP5 and BP6 are available for reference and excluded from new totals."
+
+[[signoff]]
+item = "fact:consequence"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753) and Abou Tayoun 2018, PVS1 decision tree and splice sites (PMC6185798)"
+note = "The options distinguish predicted consequences and include intronic variants. This is an optional subset. Other covers unlisted changes such as stop loss."
+
+[[signoff]]
+item = "fact:splicing"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "The choices distinguish canonical positions, predictions and RNA observations. A single answer selects hints and cannot encode a full assay assessment."
+
+[[signoff]]
+item = "hint:variant-type:consequence=null"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Abou Tayoun 2018, PVS1 decision tree and splice sites (PMC6185798)"
+note = "Check the disease mechanism and loss-of-function scenario. Avoid PM4 with PVS1."
+
+[[signoff]]
+item = "hint:variant-type:consequence=missense"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "PS1, PM1, PM5, PP2 and BP1 have distinct requirements. A missense label alone selects none of them."
+
+[[signoff]]
+item = "hint:variant-type:consequence=in-frame indel"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Richards 2015, Tables 3 and 4 (PMC4544753)"
+note = "PM4 and BP3 distinguish non-repeat and repeat contexts. PM1 requires additional domain or hotspot evidence."
+
+[[signoff]]
+item = "hint:variant-type:consequence=synonymous"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Prediction-based BP7 depends on the exon location and evidence against a splice effect."
+
+[[signoff]]
+item = "hint:variant-type:consequence=intronic"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "The intronic limits are conservative defaults. Gene-specific guidance can differ."
+
+[[signoff]]
+item = "hint:variant-type:splicing=canonical splice (±1,2)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Abou Tayoun 2018, PVS1 decision tree and splice sites (PMC6185798)"
+note = "Consider alternate splice outcomes and use the lowest applicable strength. Avoid duplicate prediction evidence."
+
+[[signoff]]
+item = "hint:variant-type:splicing=predicted splicing impact"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Outside the canonical positions, the prediction and the assay are distinct sources. A prediction alone does not establish PVS1."
+
+[[signoff]]
+item = "hint:variant-type:splicing=no predicted splicing impact"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Absence of a predicted effect is not itself confirmation that BP4 is met. The hint asks the curator to check."
+
+[[signoff]]
+item = "hint:variant-type:splicing=observed abnormal splicing (RNA)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Assay quality, transcript relevance and possible rescue affect the PVS1 decision."
+
+[[signoff]]
+item = "hint:variant-type:splicing=observed normal splicing (RNA)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Normal splicing does not resolve the separate protein effect of a missense or in-frame change."
+
+[[signoff]]
+item = "hint:predictors:consequence=missense"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Pejaver 2022, Tables 2 and 4 (PMC9748256) and Bergquist 2025 (doi:10.1016/j.gim.2025.101402)"
+note = "Choose one calibrated tool in advance. Bergquist extends the set to AlphaMissense and VARITY_R. This comparison covers tool selection."
+
+[[signoff]]
+item = "hint:predictors:consequence=synonymous"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "For a synonymous variant outside the canonical positions, the two SpliceAI boundaries are 0.2 and 0.1. The recommended code strength is Supporting."
+
+[[signoff]]
+item = "hint:predictors:consequence=intronic"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "For a noncanonical intronic variant the same SpliceAI thresholds and Supporting strength apply."
+
+[[signoff]]
+item = "hint:predictors:splicing=canonical splice (±1,2)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "The calibrated prediction route excludes donor and acceptor positions one and two."
+
+[[signoff]]
+item = "hint:predictors:splicing=observed abnormal splicing (RNA)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Remove duplicate splice predictions when using observed RNA evidence under PVS1. PS3 is not the code for that splice effect."
+
+[[signoff]]
+item = "hint:functional:splicing=observed abnormal splicing (RNA)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Table 3 directs a splice effect to PVS1 assessment. Other functional effects require separate evidence."
+
+[[signoff]]
+item = "hint:functional:splicing=observed normal splicing (RNA)"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "Walker 2023, Tables 1 and 3 and Figure 5 (PMC10357475)"
+note = "Table 3 routes a suitable negative splicing assay to BP7_Strong (RNA) instead of BS3."
+
+[[signoff]]
+item = "ba1_exceptions"
+reviewer = "OpenAI Codex (AI)"
+kind = "ai"
+date = "2026-12-13"
+verdict = "matches source, reading noted"
+checked_against = "ClinGen, https://www.clinicalgenome.org/site/assets/files/3460/ba1_exception_list_07_30_2018.pdf"
+note = "The published link still serves the July 2018 table. All nine gene, ClinVar and Allele Registry identifiers match. This does not establish completeness for every disease or a general BS1 exclusion."

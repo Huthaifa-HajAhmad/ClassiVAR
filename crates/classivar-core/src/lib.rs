@@ -30,7 +30,7 @@ pub use model::{Category, Class, Direction, Strength};
 pub use reevaluate::{Consistency, Reason, Reevaluation, Rescored, Row, Submission, Verdict, latest_candidates};
 pub use rules::{
     AssayValidation, BA1_SOURCE, Ba1Exception, Criterion, Cutoff, DeNovoPhenotype, DeNovoReading, DeNovoRules,
-    DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CODES, LocusBand, LocusChoice, LocusReading,
+    DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CRITERIA, LocusBand, LocusChoice, LocusReading,
     LocusRules, NonSegregationRules, NonSegregationSituation, Pm3Reading, Pm3Row, Pm3Rules, PopulationFacts,
     PopulationFinding, PopulationRules, Predictor, RuleError, RuleSet, RuleSetRef, SegregationKind, YieldStep,
     max_credible_frequency,

@@ -345,8 +345,10 @@ fn review_strip_hides_when_editing_an_earlier_report(cx: &mut TestAppContext) {
 #[gpui::test]
 fn reloading_rules_without_a_path_clears_guided_step_and_kept_proposals(cx: &mut TestAppContext) {
     let (workbench, cx) = guided(cx, ThemeMode::Light);
-    let mut without_path = classivar_core::RuleSet::builtin().unwrap().clone();
-    without_path.path = None;
+    let file = include_str!("../../../../../rules/acmg-amp-points.toml");
+    let (base, _) = file.split_once("\n[[facts]]").unwrap();
+    let without_path = classivar_core::RuleSet::parse(base).unwrap();
+    assert!(without_path.path.is_none());
     let leaked: &'static classivar_core::RuleSet = Box::leak(Box::new(without_path));
     workbench.update_in(cx, |this, window, cx| {
         this.keep_rival("BS1");

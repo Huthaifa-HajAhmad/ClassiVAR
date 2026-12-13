@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File scripts/prototype.ps1   # live-reload H
 cargo test --workspace --locked         # all offline tests
 cargo test -p classivar-sources -- --ignored           # live service tests (network)
 powershell -ExecutionPolicy Bypass -File scripts/check.ps1   # the merge gate
-cargo check -p classivar --release --locked            # after editing #[cfg(debug_assertions)] code
+python scripts/check_quality.py release               # release checks only
 powershell -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1   # Windows UI smoke test
 cargo run -p classivar-core --example review_packet > docs/review/REVIEW-PACKET.md   # after editing rules or sign-offs
 cargo run -p classivar-core --example erepo_benchmark > docs/review/BENCHMARK-erepo.md # after a clinical rule change
@@ -38,7 +38,7 @@ cargo packager -p classivar --release -f nsis   # Windows installer in target/pa
 
 ```
 rules/acmg-amp-points.toml   all clinical content: criteria, points, classes, sources, guides, caps
-rules/review-signoff.toml    one sign-off per rule entry (kind ai or human); the test `rules::review` checks it covers every entry
+rules/review-signoff.toml    sign-offs for each rule entry (kind ai or human); the test `rules::review` checks it covers every entry
 crates/classivar-core/       engine, no UI: rules/ (load + check; check*.rs, read.rs for the helper tables, population.rs for BA1/BS1/PM2, path.rs and facts.rs for the guided review order, fact questions and hints, review.rs for the review packet), assess/ (score; gene_limit.rs for a gene of uncertain significance), combining_table.rs (the 2015 table as rows, with marked additions), reevaluate.rs (reported variants, condition-aware), case.rs (file format; case/review.rs and case/progress.rs for review decisions and progress), condition.rs (condition, inheritance, how two conditions compare), variant/ (notation parser, build table, the question for the Allele Registry, the saved identity), benchmark.rs + tests/erepo_benchmark.rs (expert-panel classifications, dated snapshot in tests/data)
 crates/classivar-sources/    ClinGen, G2P, PanelApp, ClinGen Allele Registry (allele_registry.rs), ClinVar (clinvar.rs) clients; shared HTTP rules and caps; fixtures in tests/fixtures
 crates/classivar/            GPUI app: main.rs, view.rs (Workbench state), view/*.rs (actions, records, gene lookups, save/open, unsaved.rs, helper_state.rs), view/panels/ (drawing, one file per panel) and view/panels/helpers/ (one file per evidence helper), design.rs (the app's own colours), genes.rs, settings.rs
@@ -58,7 +58,7 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 
 - `Assessment::class()` is `None` when there is no counted evidence, a contradictory pair is applied, both sides of the 2015 table are met while the points would give a confident class, a combined limit is exceeded, or BA1 counts for a variant on the BA1 exception list (`TodayLimits`, today only). Do not make the UI invent a class in those states.
 - Earlier records are scored with `Counting::AsRecorded`, so a strength that is capped today still opens. Never "repair" an old record silently.
-- A new assessment of a guided criterion (PVS1) must carry a guide answer id; the engine rejects a bare strength. Keep guide ids stable: saved cases refer to them. Rebuilding a missing answer is only allowed when exactly one guide answer sets the strength (`unique_situation_for`); otherwise ask, never guess. The criteria the helpers set (`HELPER_CODES`) refuse a guide at load time.
+- A new assessment of a guided criterion (PVS1) must carry a guide answer id; the engine rejects a bare strength. Keep guide ids stable: saved cases refer to them. Rebuilding a missing answer is only allowed when exactly one guide answer sets the strength (`unique_fit`); otherwise ask, never guess. The criteria the helpers set (`HELPER_CRITERIA`) refuse a guide at load time.
 - `start_from_latest` must lower copied strengths to today's limits, fill the matching guide answer, and say so.
 - `Assessment::class()` also withholds when a PP1+PP4-style combined limit is exceeded; do not make the UI invent a class.
 - A variant is never guessed: a bare position needs the build the curator chose, several alleles for one id wait for a choice, and a failed lookup says it failed. The saved identity is what the Allele Registry returned, nothing filled in.
@@ -67,8 +67,8 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 - Today's evidence is added only through `Workbench::count_today`, which ends the criterion's "does not apply" or "deferred" decision. A review decision or hint never counts as evidence.
 - PVS1's gene-level answer (`gene_level` on `Applied`) is required for a new assessment and is never assumed when a case opens; keep its ids stable like guide ids.
 - Criteria from ClinVar are never applied for the curator; a lab's codes stay text in its record's source.
-- An AI sign-off never makes the rules "reviewed". `status = "reviewed"` also needs a human sign-off on every entry of `rules/review-signoff.toml`.
-- The ERepo benchmark floors (98% agreement on rows with evidence, no class on the other side of VUS) hold in the merge gate. A rule change that lowers them must be explained in `docs/ROADMAP.md`.
+- An AI sign-off never makes the rules "reviewed". `status = "reviewed"` also needs human approval for every entry with the SHA-256 of the final rule file (see `docs/DEVELOPING.md`).
+- The ERepo benchmark floors (98% agreement by either method on rows with evidence, independent final-class and withholding counts, no class on the other side of VUS) hold in the merge gate. A rule change that changes these counts must be explained in `docs/ROADMAP.md`.
 - Every new button needs a stable id, a visible label, and `accessibility_label` when the label is a glyph or abbreviation. Every text box gets an `aria_label`.
 - There is no demo or fictional case in the app, and no learning mode: rule text opens on demand ("More"). The window tests use a real published case instead (`view/real_case.rs`: RYR1 CA024770 with two ClinGen expert-panel classifications); keep test fixtures real.
 - Colours: use theme tokens for chrome, and the checked WCAG pairs in `design.rs` (`class_fill`/`class_ink`, `direction_colour`/`direction_ink`, warning pair) for meaning. Do not write a raw `rgb(...)` in a view file. Extend the contrast test for both themes if you add a pair.
@@ -86,7 +86,7 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 1. `scripts/check.ps1`. It includes the headless window tests (`crates/classivar/src/view/ui_tests/window.rs`): they draw the real window in GPUI's test platform with no screen, mouse or keyboard, so run them freely, also while the user is working. Most set state directly and do not click. `ui_tests/keys.rs` sends key events and reads which element has the focus: use it for any keyboard path. A button answers Enter on key release, so send both the press and the release (see `press_enter` there).
 2. `scripts/gui-smoke.ps1`. **It takes over the user's mouse and keyboard and must not run while the user is using the machine** (it also fails when they touch it). Ask first, or run it only when the user says the machine is free. (it never calls the live sources, so it runs offline; it refuses to act unless ClassiVAR is the foreground window; screenshots go to `%TEMP%\classivar-smoke`)
 3. Click the changed path yourself if the smoke script does not cover it (Save/Open dialogs and keyboard are not covered).
-4. If you touched `#[cfg(debug_assertions)]` code, also run `cargo check -p classivar --release --locked` (the merge gate builds debug only, so release-mode unused imports or dead code would otherwise be missed).
+4. The merge gate already runs release Clippy. Use `python scripts/check_quality.py release` for a focused rerun. The check scripts need Python 3.11 or later.
 5. When creating or editing a prototype in `docs/design/prototype/`, verify both Light and Dark themes and avoid `vh` units or `height: 100%` on `html`/`body` so browser and inline previews render cleanly.
 
 ## Gotchas
@@ -96,7 +96,7 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 - Live source tests hit real services; run them separately, not in the merge gate.
 - CI (`.github/workflows/`) runs the merge gate on Windows and macOS plus `cargo audit`; the first fully green run is linked in `README.md`. It has run with the headless window tests and passed on Windows and macOS (run URL in `docs/ROADMAP.md`, Phase E item 7). The Windows UI smoke test is not part of CI: run it yourself after a UI change.
 - Do not commit unless the user asks.
-- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines hold in all three crates. Keep it that way. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
+- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py`. Remove each exception when the code meets the limit. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
 - Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. After a scripted edit, search for `â€` and `Â`.
 
 ## When you change behaviour

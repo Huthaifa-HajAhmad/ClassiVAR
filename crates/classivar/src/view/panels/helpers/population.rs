@@ -22,13 +22,11 @@ pub(in crate::view) const POPULATION_BOXES: [(&str, &str); 10] = [
 /// The boxes that hold a frequency or a share, so a value from 0 to 1.
 const FRACTION_BOXES: [usize; 8] = [0, 2, 4, 5, 6, 7, 8, 9];
 
-/// Turn what the boxes hold into facts. A box that does not hold a number is an
-/// error with a reason; an empty box is simply unknown.
-pub(super) fn population_facts(
+fn check_population_numbers(
     numbers: &[Option<Result<f64, ()>>; 10],
     absent: bool,
-    inheritance: Inheritance,
-) -> Result<PopulationFacts, String> {
+    recessive: bool,
+) -> Result<(), String> {
     if let Some(at) = numbers.iter().position(|n| matches!(n, Some(Err(())))) {
         return Err(format!(
             "\"{}\" is not a number. Use digits and a point, for example 0.0004.",
@@ -41,17 +39,45 @@ pub(super) fn population_facts(
     if let Some(at) = FRACTION_BOXES.into_iter().find(|&i| n(i).is_some_and(|v| !(0.0..=1.0).contains(&v))) {
         return Err(format!("\"{}\" is a fraction between 0 and 1, for example 0.0004.", POPULATION_BOXES[at].0));
     }
+    if absent && let Some(at) = [0, 2].into_iter().find(|&i| n(i).is_some_and(|v| v > 0.0)) {
+        return Err(format!(
+            "\"Absent from the population data\" cannot be combined with a nonzero \"{}\".",
+            POPULATION_BOXES[at].0
+        ));
+    }
+    let positive_boxes = [
+        Some(7),
+        Some(8),
+        n(8).is_none().then_some(4),
+        n(8).is_none().then_some(5),
+        (n(8).is_none() && recessive).then_some(6),
+    ];
+    if let Some(at) = positive_boxes.into_iter().flatten().find(|&i| n(i) == Some(0.0)) {
+        return Err(format!("\"{}\" must be above 0 (up to 1).", POPULATION_BOXES[at].0));
+    }
+    Ok(())
+}
+
+/// Turn what the boxes hold into facts. A box that does not hold a number is an
+/// error with a reason; an empty box is simply unknown.
+pub(super) fn population_facts(
+    numbers: &[Option<Result<f64, ()>>; 10],
+    absent: bool,
+    inheritance: Inheritance,
+) -> Result<PopulationFacts, String> {
+    let recessive = inheritance == Inheritance::AutosomalRecessive;
+    check_population_numbers(numbers, absent, recessive)?;
+    let n = |i: usize| numbers[i].and_then(Result::ok);
     let alleles = match n(1) {
         Some(count) if count >= 0.0 && count.fract() == 0.0 => Some(count as u64),
         Some(_) => return Err("The allele number is a whole count, for example 30000.".into()),
         None => None,
     };
     let prevalence = match n(3) {
-        Some(one_in) if one_in >= 1.0 => Some(1.0 / one_in),
+        Some(one_in) if one_in.is_finite() && one_in >= 1.0 => Some(1.0 / one_in),
         Some(_) => return Err("Prevalence is \"1 in N\": type N, at least 1 (for example 500).".into()),
         None => None,
     };
-    let recessive = inheritance == Inheritance::AutosomalRecessive;
     let genetic = if recessive { n(6) } else { Some(1.0) };
     let architecture = match (prevalence, n(4), n(5), genetic) {
         (Some(prevalence), Some(penetrance), Some(allelic_contribution), Some(genetic_contribution)) => {
@@ -240,5 +266,60 @@ mod tests {
         identity.allele_id = Some("CA003404".into());
         assert!(!on_ba1_exception_list(rules(), Some(&identity)));
         assert!(!on_ba1_exception_list(rules(), None));
+    }
+
+    #[test]
+    fn absent_with_nonzero_frequency_or_filtering_frequency_is_rejected() {
+        let with_freq = typed(["0.001", "", "", "", "", "", "", "", "", ""]);
+        let err = population_facts(&with_freq, true, Inheritance::Unknown).unwrap_err();
+        assert!(err.contains("Absent") && err.contains("Highest continental allele frequency"), "{err}");
+
+        let with_faf = typed(["", "", "0.0005", "", "", "", "", "", "", ""]);
+        let err = population_facts(&with_faf, true, Inheritance::Unknown).unwrap_err();
+        assert!(err.contains("Absent") && err.contains("Filtering allele frequency"), "{err}");
+
+        let with_zeros = typed(["0", "", "0", "", "", "", "", "", "", ""]);
+        let facts = population_facts(&with_zeros, true, Inheritance::Unknown).unwrap();
+        let findings = rules().read_population(&facts, false).unwrap();
+        let pm2 = findings.iter().find(|f| f.code == "PM2").unwrap();
+        assert_eq!(pm2.reading.as_ref().map(|r| r.strength), Some(Strength::Supporting));
+    }
+
+    #[test]
+    fn zero_gene_ba1_or_bs1_limit_is_rejected_while_zero_gene_pm2_is_kept() {
+        let bad_ba1 = typed(["0.01", "5000", "", "", "", "", "", "0", "", ""]);
+        let err = population_facts(&bad_ba1, false, Inheritance::Unknown).unwrap_err();
+        assert!(err.contains("Gene's own BA1 limit") && err.contains("above 0"), "{err}");
+
+        let bad_bs1 = typed(["", "", "0.001", "", "", "", "", "", "0", ""]);
+        let err = population_facts(&bad_bs1, false, Inheritance::Unknown).unwrap_err();
+        assert!(err.contains("Gene's own BS1 limit") && err.contains("above 0"), "{err}");
+
+        let zero_pm2 = typed(["0", "", "", "", "", "", "", "", "", "0"]);
+        let facts = population_facts(&zero_pm2, false, Inheritance::AutosomalRecessive).unwrap();
+        let findings = rules().read_population(&facts, false).unwrap();
+        let pm2 = findings.iter().find(|f| f.code == "PM2").unwrap();
+        assert_eq!(pm2.reading.as_ref().map(|r| r.strength), Some(Strength::Supporting));
+    }
+
+    #[test]
+    fn zero_required_penetrance_or_contributions_are_rejected_when_used() {
+        let zero_pen = typed(["", "", "0.001", "500", "0", "0.02", "", "", "", ""]);
+        let err = population_facts(&zero_pen, false, Inheritance::AutosomalDominant).unwrap_err();
+        assert!(err.contains("Penetrance") && err.contains("above 0"), "{err}");
+
+        let zero_allelic = typed(["", "", "0.001", "500", "0.5", "0", "", "", "", ""]);
+        let err = population_facts(&zero_allelic, false, Inheritance::AutosomalDominant).unwrap_err();
+        assert!(err.contains("Largest share of cases from one variant") && err.contains("above 0"), "{err}");
+
+        let zero_gene_rec = typed(["", "", "0.001", "10000", "0.5", "0.57", "0", "", "", ""]);
+        let err = population_facts(&zero_gene_rec, false, Inheritance::AutosomalRecessive).unwrap_err();
+        assert!(err.contains("Share of cases from this gene") && err.contains("above 0"), "{err}");
+
+        let zero_gene_dom = typed(["", "", "0.001", "500", "0.5", "0.02", "0", "", "", ""]);
+        assert!(population_facts(&zero_gene_dom, false, Inheritance::AutosomalDominant).is_ok());
+
+        let unused_arch = typed(["", "", "0.001", "", "0", "", "", "", "0.0001", ""]);
+        assert!(population_facts(&unused_arch, false, Inheritance::AutosomalDominant).is_ok());
     }
 }

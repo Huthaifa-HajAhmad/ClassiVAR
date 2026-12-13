@@ -1,0 +1,20 @@
+name: Classification decision proof
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'crates/classivar-core/src/assess/result.rs'
+      - '.github/workflows/decision-proof.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  decision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: cargo install --locked kani-verifier --version 0.68.0
+      - run: cargo kani setup
+      - run: cargo kani -p classivar-core --lib --harness verify_decision

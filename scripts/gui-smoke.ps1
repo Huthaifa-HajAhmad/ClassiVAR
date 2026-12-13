@@ -361,11 +361,23 @@ try {
     $light = Capture "01-light"
     if ($light.Background.R -lt 200) { throw "the app did not start in the light theme" }
 
+    # The comparison card is plain text. Capture the single Supporting case
+    # before clearing it so later checks start with no evidence.
+    Scroll-To-Button "*BP1:*not applied*"
+    Click-Button-Like "*BP1:*not applied*"
+    Find-Button-Like "BP1 strength: Supporting*" | Out-Null
+    Capture "01b-single-supporting" | Out-Null
+    Click-Button-Like "*BP1:*applied*"
+    Find-Button-Like "*BP1:*not applied*" | Out-Null
+    Point-At-List
+    Press-Key "{PGUP}"
+    Press-Key "{PGUP}"
+
     Click-Button "Dark theme"
     $dark = Capture "02-dark"
     if ($dark.Background.R -gt 80) { throw "the background did not change from light to dark" }
-    $saved = (Get-Content $settings -Raw).Trim()
-    if ($saved -ne "theme=dark") { throw "the theme choice was not saved (settings: $saved)" }
+    $saved = @(Get-Content $settings | Where-Object { $_ -cmatch '^theme=' })
+    if ($saved.Count -ne 1 -or $saved[0] -ne "theme=dark") { throw "expected one saved dark theme, got: $saved" }
     $darkHalf = Find-Button "Dark theme"
     $state = $null
     try { $state = $darkHalf.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState } catch {}
@@ -851,6 +863,13 @@ try {
     Start-Sleep -Milliseconds 900
     $small = Capture "08-small-window"
     Find-Button-Like "Save case*" | Out-Null
+    Scroll-To-Button "Remove record"
+    $remove = (Find-Button "Remove record").Current.BoundingRectangle
+    $pane = Get-ListArea
+    if ($remove.IsEmpty -or $remove.Left -lt $pane.Left -or $remove.Right -gt ($pane.Right - 16)) {
+        throw "Remove record is clipped at minimum width: $remove"
+    }
+    Capture "08-record-controls" | Out-Null
     # Compare reports reset the tab; PM2 is in Population even at the minimum width.
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
@@ -883,7 +902,7 @@ try {
     # The optional context card: answer one question, see the answer chosen, clear it.
     Scroll-To-Button "Answer optional variant context questions"
     Click-Button "Answer optional variant context questions"
-    $missense = "*coding consequence*: Missense"
+    $missense = "*predicted consequence*: Missense"
     Scroll-To-Button $missense
     Click-Button-Like $missense
     Capture "10c-guided-context" | Out-Null

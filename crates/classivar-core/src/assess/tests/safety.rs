@@ -62,6 +62,20 @@ fn pvs1_and_pp3_together_are_flagged_as_double_counting() {
 }
 
 #[test]
+fn one_de_novo_total_cannot_be_counted_under_two_codes_today() {
+    let both = applied(&[("PS2", VeryStrong), ("PM6", VeryStrong)]);
+    let current = rules().assess(&both).unwrap();
+    assert_eq!(current.class(), None);
+    assert_eq!(current.classic_class, None);
+    assert_eq!(current.conflicts.len(), 1);
+    assert!(current.to_upgrade.is_none() && current.to_downgrade.is_none());
+    let recorded = rules().assess_as(&both, Counting::AsRecorded).unwrap();
+    assert_eq!(recorded.total_points, 16);
+    assert_eq!(recorded.class(), Some(Class::Pathogenic));
+    assert!(recorded.conflicts.is_empty());
+}
+
+#[test]
 fn ps2_and_pm6_together_are_flagged_as_double_counting() {
     let a = apply(&[("PS2", VeryStrong), ("PM6", Strong)]);
     assert!(a.warnings.iter().any(|w| matches!(w, Warning::DoubleCounted { a, b, .. } if a == "PS2" && b == "PM6")));
@@ -261,6 +275,14 @@ fn changing_a_strength_is_reported() {
         to: Moderate,
         reason: None
     }));
+}
+
+#[test]
+fn an_unrelated_guide_cannot_hide_a_manual_strength_change() {
+    let stray = Applied::guided("PS1", Supporting, "nmd");
+    assert!(rules().assess(std::slice::from_ref(&stray)).is_err());
+    assert!(rules().assess_as(&[stray], Counting::AsRecorded).is_ok());
+    assert!(rules().assess(&[Applied::new("PS1", Strong).with_gene_level("established")]).is_err());
 }
 
 #[test]

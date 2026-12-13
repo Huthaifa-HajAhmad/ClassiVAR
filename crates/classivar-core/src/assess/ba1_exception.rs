@@ -31,11 +31,11 @@ impl Assessment {
     /// The same result for a variant on the BA1 exception list. If BA1 counts, the
     /// class and the "next class" hints are withheld.
     pub fn on_ba1_exception_list(mut self) -> Assessment {
-        self.ba1_exception_listed = true;
+        self.0.ba1_exception_listed = true;
         if self.ba1_excluded() {
-            self.to_upgrade = None;
-            self.to_downgrade = None;
-            self.vus_tier = None;
+            self.0.to_upgrade = None;
+            self.0.to_downgrade = None;
+            self.0.vus_tier = None;
         }
         self
     }

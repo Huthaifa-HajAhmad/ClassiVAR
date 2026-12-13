@@ -133,3 +133,75 @@ fn a_population_table_that_cannot_be_read_as_written_is_refused() {
         assert!(RuleSet::parse(&builtin.replacen(old, new, 1)).is_err(), "{new} must be refused");
     }
 }
+
+#[test]
+fn inconsistent_absent_with_nonzero_frequency_or_filtering_frequency_is_rejected() {
+    let with_freq = PopulationFacts { absent: true, frequency: Some(0.06), alleles: Some(5000), ..Default::default() };
+    let findings = read(with_freq);
+    assert!(findings.iter().all(|f| f.reading.is_none()), "must not give any evidence for contradictory input");
+    assert!(findings[2].why.contains("Absent") && findings[2].why.contains("nonzero"), "{}", findings[2].why);
+
+    let with_faf = PopulationFacts {
+        absent: true,
+        filtering_frequency: Some(0.001),
+        gene_bs1: Some(0.0001),
+        ..Default::default()
+    };
+    let findings = read(with_faf);
+    assert!(findings.iter().all(|f| f.reading.is_none()), "must not give any evidence for contradictory input");
+    assert!(findings[1].why.contains("Absent") && findings[1].why.contains("nonzero"), "{}", findings[1].why);
+
+    let with_zeros =
+        PopulationFacts { absent: true, frequency: Some(0.0), filtering_frequency: Some(0.0), ..Default::default() };
+    let findings = read(with_zeros);
+    assert_eq!(found(&findings, "PM2"), Some(Strength::Supporting));
+    assert_eq!(found(&findings, "BA1"), None);
+    assert_eq!(found(&findings, "BS1"), None);
+}
+
+#[test]
+fn invalid_gene_ba1_and_gene_bs1_thresholds_are_rejected_before_giving_evidence() {
+    for bad in [0.0, -0.01, f64::NAN, f64::INFINITY, 1.5] {
+        let ba1_facts =
+            PopulationFacts { frequency: Some(0.1), alleles: Some(5000), gene_ba1: Some(bad), ..Default::default() };
+        let findings = read(ba1_facts);
+        assert_eq!(found(&findings, "BA1"), None, "gene_ba1={bad:?} must not give BA1");
+        assert!(findings[0].why.contains("above 0"), "gene_ba1={bad:?}: {}", findings[0].why);
+
+        let bs1_facts = PopulationFacts { filtering_frequency: Some(0.001), gene_bs1: Some(bad), ..Default::default() };
+        let findings = read(bs1_facts);
+        assert_eq!(found(&findings, "BS1"), None, "gene_bs1={bad:?} must not give BS1");
+        assert!(findings[1].why.contains("above 0"), "gene_bs1={bad:?}: {}", findings[1].why);
+    }
+
+    let zero_pm2 = PopulationFacts {
+        frequency: Some(0.0),
+        inheritance: Some(Inheritance::AutosomalRecessive),
+        gene_pm2: Some(0.0),
+        ..Default::default()
+    };
+    assert_eq!(found(&read(zero_pm2), "PM2"), Some(Strength::Supporting));
+
+    for bad in [-0.01, f64::NAN, f64::INFINITY, 1.5] {
+        let bad_pm2 = PopulationFacts {
+            frequency: Some(0.0),
+            inheritance: Some(Inheritance::AutosomalRecessive),
+            gene_pm2: Some(bad),
+            ..Default::default()
+        };
+        assert_eq!(found(&read(bad_pm2), "PM2"), None, "gene_pm2={bad:?} must not give PM2");
+    }
+}
+
+#[test]
+fn zero_or_invalid_architecture_reports_clearly_for_bs1() {
+    let facts = PopulationFacts {
+        filtering_frequency: Some(1e-4),
+        inheritance: Some(Inheritance::AutosomalDominant),
+        architecture: Some(DiseaseArchitecture { penetrance: 0.0, ..hcm() }),
+        ..Default::default()
+    };
+    let findings = read(facts);
+    assert_eq!(found(&findings, "BS1"), None);
+    assert!(findings[1].why.contains("above 0"), "{}", findings[1].why);
+}

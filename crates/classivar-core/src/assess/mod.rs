@@ -7,6 +7,8 @@ mod classic;
 mod gene_limit;
 mod item;
 mod pairs;
+mod result;
+pub use result::Assessment;
 #[cfg(test)]
 mod tests;
 
@@ -136,81 +138,12 @@ pub struct NextClass {
     pub points_needed: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Assessment {
-    /// The rules that produced this result.
-    pub rule_set: RuleSetRef,
-    pub items: Vec<Item>,
-    /// False until at least one criterion is counted. Without evidence there is
-    /// no classification, only a total of zero.
-    pub has_evidence: bool,
-    pub pathogenic_points: i32,
-    /// Negative or zero.
-    pub benign_points: i32,
-    pub total_points: i32,
-    /// What the points alone give. Use `class()` to know whether to show it.
-    pub points_class: Class,
-    /// The 2015 combining table (with its later additions, see `combining_table`).
-    /// None if there is no evidence or the evidence contradicts itself.
-    pub classic_class: Option<Class>,
-    /// The rows of the 2015 table that the counted evidence meets, strongest
-    /// first. Empty when none is met (the table then gives VUS). Unlike
-    /// `classic_class`, it is filled even when the evidence contradicts itself.
-    pub table_rows: Vec<&'static TableRow>,
-    /// Only set when official VUS tier ranges exist in the rule file.
-    pub vus_tier: Option<String>,
-    /// Criteria that contradict each other. The class is withheld until they are resolved.
-    pub conflicts: Vec<Conflict>,
-    /// Pairs whose combined points exceed a published limit. The class is withheld
-    /// until one is lowered or removed.
-    pub combination_overuse: Vec<CombinationOveruse>,
-    /// The evidence meets both a pathogenic and a benign rule of the 2015 table. The
-    /// 2015 guidance calls that uncertain, while the points would just add it up and
-    /// could give a confident class. So the class is withheld: this needs expert judgment.
-    pub both_sides_met: bool,
-    pub warnings: Vec<Warning>,
-    /// How many more points of pathogenic evidence reach the next class up.
-    pub to_upgrade: Option<NextClass>,
-    /// How many more points of benign evidence reach the next class down.
-    pub to_downgrade: Option<NextClass>,
-    /// The gene's link to the disease is not established, so a pathogenic class
-    /// is shown as VUS (see `gene_limit`). Set by `in_gene_of_uncertain_significance`.
-    pub gene_of_uncertain_significance: bool,
-    /// The variant is on the BA1 exception list, so a counted BA1 withholds the class
-    /// (see `ba1_exception`). Set by `on_ba1_exception_list`.
-    pub ba1_exception_listed: bool,
-}
-
-impl Assessment {
-    /// The class to show, or None when there is nothing to classify (no evidence),
-    /// the evidence contradicts itself, it meets rules on both sides, a pair
-    /// exceeds its combined limit, or BA1 counts for a variant on the BA1 exception list. In a gene of uncertain significance a
-    /// pathogenic class is shown as VUS.
-    pub fn class(&self) -> Option<Class> {
-        let class = self.class_before_gene_limit()?;
-        Some(if self.gene_of_uncertain_significance && class > Class::Vus { Class::Vus } else { class })
-    }
-
-    /// The class the evidence gives before the gene link is considered.
-    pub fn class_before_gene_limit(&self) -> Option<Class> {
-        (self.has_evidence
-            && self.conflicts.is_empty()
-            && !(self.both_sides_met && self.points_class != Class::Vus)
-            && self.combination_overuse.is_empty()
-            && !self.ba1_excluded())
-        .then_some(self.points_class)
-    }
-
-    /// Do the points and the 2015 table give the same class? None if the 2015 table does not apply.
-    pub fn frameworks_agree(&self) -> Option<bool> {
-        self.classic_class.map(|c| c == self.points_class)
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AssessError {
     #[error("unknown criterion {0}")]
     UnknownCriterion(String),
+    #[error("criterion {code} has an answer to a question its rules do not ask")]
+    UnexpectedAnswer { code: String },
     #[error("criterion {0} was applied twice")]
     DuplicateCriterion(String),
     #[error("strength {strength:?} is not allowed for {code}")]
@@ -249,7 +182,7 @@ impl RuleSet {
         if pathogenic_points > 0 && benign_points < 0 {
             warnings.push(Warning::ConflictingEvidence);
         }
-        let conflicts = self.conflicts_among(&seen);
+        let conflicts = self.conflicts_among(&seen, counting);
         let total_points = pathogenic_points + benign_points;
         let points_class =
             if has_stand_alone_benign(&items) { Class::Benign } else { self.class_for_points(total_points) };
@@ -257,7 +190,7 @@ impl RuleSet {
         let table_rows = combining_table::met_rows(&items);
         let (pathogenic_side, benign_side) = combining_table::sides(&table_rows);
 
-        let mut assessment = Assessment {
+        let mut assessment = Assessment(result::Details {
             rule_set: self.reference(),
             // Contradictory evidence gets no class from either method.
             classic_class: (has_evidence && conflicts.is_empty()).then(|| classic_class(&table_rows)),
@@ -281,7 +214,8 @@ impl RuleSet {
             gene_of_uncertain_significance: false,
             ba1_exception_listed: false,
             items,
-        };
+        });
+        debug_assert_eq!(total_points, assessment.items.iter().filter(|i| i.counted).map(|i| i.points).sum::<i32>());
         // A withheld class has no "next class": the hint would contradict the banner.
         if assessment.class().is_some() {
             self.add_class_hints(&mut assessment);
@@ -314,15 +248,15 @@ impl RuleSet {
         let (class, total) = (assessment.points_class, assessment.total_points);
         // Stand-alone benign evidence fixes the class: there is no way up from it by points.
         if !has_stand_alone_benign(&assessment.items) {
-            assessment.to_upgrade = class
+            assessment.0.to_upgrade = class
                 .up()
                 .and_then(|next| self.class_min(next).map(|min| NextClass { class: next, points_needed: min - total }));
         }
-        assessment.to_downgrade = class.down().and_then(|next| {
+        assessment.0.to_downgrade = class.down().and_then(|next| {
             self.class_min(class).map(|min| NextClass { class: next, points_needed: total - (min - 1) })
         });
         if class == Class::Vus {
-            assessment.vus_tier = self.vus_tier_for(total);
+            assessment.0.vus_tier = self.vus_tier_for(total);
         }
     }
 

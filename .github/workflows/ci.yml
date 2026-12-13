@@ -36,6 +36,8 @@ jobs:
       # Shows the toolchain pinned in rust-toolchain.toml; the first cargo command installs it if missing.
       - run: rustup show
       - run: cargo fmt --all --check
+      - run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+      - run: python3 scripts/check_quality.py sources reports
 
   # Each of these three runs on Windows and on macOS. They are separate jobs so they run at the same time.
   clippy:
@@ -85,7 +87,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --workspace --locked
       # Debug-only code is compiled out here, so unused imports or dead code show only in release mode.
-      - run: cargo check -p classivar --release --locked
+      - run: python3 scripts/check_quality.py release
 
   audit:
     runs-on: ubuntu-latest
@@ -97,3 +99,7 @@ jobs:
         with:
           tool: cargo-audit@0.23.0
       - run: cargo audit
+      - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-machete@0.10.1
+      - run: cargo machete crates

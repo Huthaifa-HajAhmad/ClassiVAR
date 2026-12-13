@@ -1,0 +1,47 @@
+# Standalone fuzzing package. It is not a member of the main workspace: the
+# empty [workspace] table below makes it its own root, so the main Cargo.toml
+# and Cargo.lock are never read or changed by it. See docs/ROBUSTNESS.md.
+[package]
+name = "classivar-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+classivar-core = { path = "../crates/classivar-core" }
+# Pinned to the version the main lock already uses. Only the libFuzzer binaries
+# need it, and it is built only when the `libfuzzer` feature is on, so
+# `cargo test` works on Windows without a C++ toolchain for libFuzzer.
+libfuzzer-sys = { version = "=0.4.13", optional = true }
+
+[features]
+libfuzzer = ["dep:libfuzzer-sys"]
+
+[[bin]]
+name = "case_json"
+path = "fuzz_targets/case_json.rs"
+test = false
+doc = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "rule_toml"
+path = "fuzz_targets/rule_toml.rs"
+test = false
+doc = false
+required-features = ["libfuzzer"]
+
+[[bin]]
+name = "variant_notation"
+path = "fuzz_targets/variant_notation.rs"
+test = false
+doc = false
+required-features = ["libfuzzer"]

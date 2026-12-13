@@ -113,7 +113,27 @@ impl Workbench {
         let muted = cx.theme().muted_foreground;
         let record = &self.records[i];
         let remove_label = record.label.clone();
+        let remove = Button::new(SharedString::from(format!("record-remove-{i}")))
+            .icon(Icon::new(IconName::Delete))
+            .label("Remove record")
+            .small()
+            .ghost()
+            .text_color(muted)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.ask(Confirm::RemoveRecord(i, remove_label.clone()));
+                cx.notify();
+            }));
+        let date = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap_1()
+            .w_full()
+            .child(self.record_year_buttons(i, cx).debug_selector(|| "record-year".into()))
+            .child(div().flex_none().debug_selector(|| "record-remove".into()).child(remove));
         div()
+            .debug_selector(|| "record-detail".into())
             .flex()
             .flex_col()
             .gap_2()
@@ -124,22 +144,7 @@ impl Workbench {
             })
             .when(record.class == Some(Class::Vus), |d| d.child(form_row("Tier it named", self.tier_menu(i, cx), cx)))
             .child(self.record_condition_rows(i, cx))
-            .child(form_row(
-                "Report date",
-                div().flex().items_center().justify_between().w_full().child(self.record_year_buttons(i, cx)).child(
-                    Button::new(SharedString::from(format!("record-remove-{i}")))
-                        .icon(Icon::new(IconName::Delete))
-                        .label("Remove record")
-                        .small()
-                        .ghost()
-                        .text_color(muted)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.ask(Confirm::RemoveRecord(i, remove_label.clone()));
-                            cx.notify();
-                        })),
-                ),
-                cx,
-            ))
+            .child(form_row("Report date", date, cx))
             .into_any_element()
     }
 
@@ -197,17 +202,30 @@ impl Workbench {
 /// The width of a form's label column: room for the longest label ("Causes the disease?") on one line.
 const FORM_LABEL_WIDTH: f32 = 112.;
 
-/// One row of a small form: a label in a fixed column, and the control.
+/// Keep labels aligned when space permits. In the narrow sheet, put the control
+/// below the label so the whole row is available to the buttons.
 pub(super) fn form_row(label: &'static str, control: impl IntoElement, cx: &App) -> Div {
+    let scale = crate::settings::current(cx).text_size.scale();
     div()
         .flex()
+        .flex_wrap()
         .items_center()
-        .gap_3()
+        .gap_x_3()
+        .gap_y_1()
         .child(
             div()
-                .w(px(FORM_LABEL_WIDTH))
+                .w(px(FORM_LABEL_WIDTH * scale))
                 .flex_none()
-                .child(caption(cx.theme().muted_foreground).whitespace_nowrap().child(label)),
+                .debug_selector(move || format!("form-label-{label}"))
+                .child(caption(cx.theme().muted_foreground).child(label)),
         )
-        .child(div().flex_1().min_w_0().flex().child(control))
+        .child(
+            div()
+                .flex_basis(px(228. * scale))
+                .flex_grow(1.)
+                .min_w_0()
+                .debug_selector(move || format!("form-control-{label}"))
+                .flex()
+                .child(control),
+        )
 }

@@ -77,9 +77,11 @@ pub(super) fn carry_forward(rules: &RuleSet, list: &[Applied]) -> (Vec<(String, 
         let situation = if criterion.guide.is_empty() {
             None
         } else {
-            let fits = |id: &str| criterion.strength_for(id, level) == Some(strength);
-            let saved = applied.situation.as_deref().filter(|s| fits(s));
-            match saved.map(|kept| (kept, false)).or_else(|| unique_fit(criterion, &fits).map(|built| (built, true))) {
+            let saved = applied.situation.as_deref().filter(|s| criterion.strength_for(s, level) == Some(strength));
+            match saved
+                .map(|kept| (kept, false))
+                .or_else(|| criterion.unique_fit(strength, level).map(|built| (built, true)))
+            {
                 Some((situation, rebuilt)) => {
                     if rebuilt {
                         changes.push(Change::GuideRebuilt(applied.code.clone()));
@@ -96,14 +98,6 @@ pub(super) fn carry_forward(rules: &RuleSet, list: &[Applied]) -> (Vec<(String, 
         out.push((applied.code.clone(), Choice { strength, situation, gene_level: level.map(str::to_string), reason }));
     }
     (out, changes)
-}
-
-/// The one guide answer that fits, or None when none or several do. Rebuilding
-/// an answer from several would invent a reason nobody gave.
-fn unique_fit<'a>(criterion: &'a Criterion, fits: &impl Fn(&str) -> bool) -> Option<&'a str> {
-    let mut matches = criterion.guide.iter().filter(|g| fits(&g.id));
-    let first = matches.next()?;
-    matches.next().is_none().then_some(first.id.as_str())
 }
 
 /// What to tell the curator after a case was opened. A guide answer that was kept is

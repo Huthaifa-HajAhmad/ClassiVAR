@@ -1,5 +1,28 @@
 # Roadmap
 
+## Follow-up release checks (2026-12-13)
+
+- Today's general rules withhold the class for PS2 with PM6. This supersedes the 2026-12-02 warning-only choice for new evidence. [ClinGen SVI v1.1, Table 2](https://www.clinicalgenome.org/site/assets/files/3461/svi_proposal_for_de_novo_criteria_v1_1.pdf) assigns one strength from the combined observations. PS1 and PM5 can concern different comparison variants. For the 26 records with both de novo codes, the historical view still counts both. A copy of panel record CA261739 tests that the new decision leaves the earlier record intact.
+- A human disagreement or unchecked entry for the exact file blocks reviewed status. Draft uploads stop when earlier installer names fall outside the new checksums.
+- The [current-input diagnostic](review/RELEASE-REVIEW.md) checks which panel inputs can be scored without edits. The [uncertain-result investigation](review/VUS-DIFFERENCES.md) covers both directions. The comparison card names the sole Supporting benign criterion when points give Likely benign and the table gives uncertain significance. No scoring thresholds changed.
+
+## Narrow report editor and source checks (2026-12-13)
+
+- The report form moves controls below their labels when the column is too narrow. The year and Remove record button wrap independently. A window test measures their positions at three window sizes in both themes. The Windows smoke test checks the saved theme within the full preferences file and checks the button at 960 × 600.
+- [Walker et al., Table 3 and Figure 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/) separate splice effects from other functional effects. The hints now direct the curator to assess abnormal RNA splicing through the PVS1 guide, exclude PS3 for the splicing effect itself and flag possible protein effects even with normal splicing. The questions include intronic variants, phenotype specificity and variants on the same gene copy. Saved answers and scores are unchanged.
+- The VUS descriptions distinguish the [ACMG statement](https://doi.org/10.1016/j.gim.2026.102583) from [Bennett's four-laboratory observation](https://pmc.ncbi.nlm.nih.gov/articles/PMC12181064/). All 85 items have AI source notes. No human approvals are on file. The rules remain UNVERIFIED.
+- Both methods give a pathogenic or likely pathogenic result for [16 panel VUS records](review/VUS-DIFFERENCES.md). Tests now track the exact cases and warnings. Obtain the original panel rationale before changing how they are scored.
+
+## Research release checks (2026-12-12, rules 0.15.1-draft)
+
+The rules remain **UNVERIFIED**. No qualified human approval is recorded. The [release review](review/RELEASE-REVIEW.md) explains the checks and open scientific questions.
+
+- The [ClinGen de novo recommendation v1.1, page 1 and Table 2](https://www.clinicalgenome.org/site/assets/files/3461/svi_proposal_for_de_novo_criteria_v1_1.pdf) assigns one strength to the combined observations. PS2 and PM6 are alternative labels for that total. ClassiVAR now withholds the class when both are selected today. The helper offers replacement. Earlier records retain both counts and a warning. The current-only restriction is explicit in the rule file.
+- Five predictors now reject values outside 0 to 1. The [dbNSFP field definitions](https://grr.iossifovlab.com/hg38/scores/dbNSFP4.9a/index.html) and [MutPred2 paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7680112/) describe these scales. Evidence thresholds are unchanged. Population checks reject conflicting absence and frequency inputs and invalid limits. Custom rules cannot attach guides to any helper criterion.
+- The [ERepo benchmark](review/BENCHMARK-erepo.md) separates final agreement, alternative agreement and withholding. The 98% combined floor and opposite-side check remain. The snapshot also checks direct matches and all withheld results independently.
+- The merge checks compare generated reports, check sizes and release lints, and exercise release safeguards. Tagged builds check the version and commit, refuse published releases and verify installer checksums. The parser and mutation pilots run separately. Nine dependency maintenance warnings remain after the JSON and heapless updates.
+- Before publishing, run CI on both target operating systems and follow the [release checklist](RELEASE.md) including the installer trials. Keep research-only labeling. A reviewed release requires independent qualified review of the final file.
+
 ## Settings window (2026-12-03)
 
 Built a dedicated Settings window available from the welcome screen and workbench. Appearance controls theme, interface and number fonts, and text size; Layout controls spacing, evidence-panel width and chart. Shared preferences update open windows and keep the existing preference-file format. Help explains keyboard navigation, file storage and external queries. About shows app version, the originating window's rule status, licenses and project links. Reset affects appearance only. Save failures remain visible while the session keeps its choices. Clinical rules and saved case contents are unchanged.
@@ -23,7 +46,7 @@ Changed:
 - `scripts/gui-smoke.ps1` raises BP7 to Strong for its "raise needs a reason" check, because PM2 no longer has a higher strength, and expects "Replace PP3 with BP4 Strong" for REVEL 0.01. It ran and passed on 2026-12-02, after the review follow-up below.
 
 Checked and kept, with the reason:
-- **PS2 + PM6 and PP4 + PS4 stay warnings, not exclusive pairs.** SVI de novo v1.1 adds "the combined point value of all de novo occurrences" into one total, and ClinGen 2024 says a family "can count as either PP4 or PS4 evidence but not both". But 26 ClinGen expert-panel classifications in the ERepo snapshot apply PS2 and PM6 together, and 957 apply PP4 and PS4 together (ClinGen 2024 lets other cases count as PS4). Withholding the class would hide those panel results. This follows the decision made for PS1/PM5 on 2026-11-21.
+- **Historical decision.** On 2026-12-02 both PS2 + PM6 and PP4 + PS4 were warnings. The 2026-12-13 decision above replaces this for new PS2 + PM6 assessments only. SVI de novo v1.1 adds "the combined point value of all de novo occurrences" into one total, and ClinGen 2024 says a family "can count as either PP4 or PS4 evidence but not both". But 26 ClinGen expert-panel classifications in the ERepo snapshot apply PS2 and PM6 together, and 957 apply PP4 and PS4 together (ClinGen 2024 lets other cases count as PS4). Withholding the class would hide those panel results. This follows the decision made for PS1/PM5 on 2026-11-21.
 - **Withholding instead of capping** (a pair above its combined limit, a contradictory pair, both sides of the 2015 table met) differs from the sources, which cap the pair or say VUS. It stays: AGENTS.md treats these withheld states as invariants.
 - **Whole-gene deletion** keeps PVS1 at Very Strong (Likely pathogenic alone) and points to the CNV framework (Riggs 2020), as before.
 

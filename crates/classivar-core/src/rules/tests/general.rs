@@ -113,12 +113,15 @@ fn the_answer_a_saved_case_can_get_back_is_unique() {
     let pvs1 = RuleSet::builtin().unwrap().criterion("PVS1").unwrap();
     // Two guide answers set Very Strong, so the loader must not pick one
     // silently; a saved case with that strength and no answer asks again.
-    assert_eq!(pvs1.unique_situation_for(Strength::VeryStrong), None);
+    assert_eq!(pvs1.unique_fit(Strength::VeryStrong, Some("established")), None);
     assert!(pvs1.situation_for(Strength::VeryStrong).is_some());
-    // One answer sets Supporting, so a saved Supporting strength is
-    // reconstructable without inventing anything.
-    let unique = pvs1.unique_situation_for(Strength::Supporting).unwrap();
+    // Missing gene-level answer means no guide answer can be reconstructed.
+    assert_eq!(pvs1.unique_fit(Strength::Supporting, None), None);
+    // With a gene-level answer that keeps the strength, Supporting is unique.
+    let unique = pvs1.unique_fit(Strength::Supporting, Some("established")).unwrap();
     assert_eq!(pvs1.guide_option(unique).unwrap().strength, Some(Strength::Supporting));
+    // Lowering by one step turns both Very Strong answers into Strong, so Strong is not unique.
+    assert_eq!(pvs1.unique_fit(Strength::Strong, Some("lower_one")), None);
 }
 
 #[test]
@@ -129,6 +132,23 @@ fn a_source_id_or_a_tier_name_cannot_appear_twice() {
     assert!(matches!(RuleSet::parse(&empty_id), Err(RuleError::DuplicateSource(_))));
     let tier_twice = BUILTIN.replacen("name = \"VUS-mid\"", "name = \"VUS-low\"", 1);
     assert!(matches!(RuleSet::parse(&tier_twice), Err(RuleError::BadTiers(_))));
+}
+
+#[test]
+fn no_helper_can_be_asked_to_supply_a_guide_answer() {
+    for (_, codes) in HELPER_CRITERIA {
+        for code in *codes {
+            let marker = format!("\ncode = \"{code}\"\n");
+            let (before, rest) = BUILTIN.split_once(&marker).unwrap();
+            let strength = RuleSet::builtin().unwrap().criterion(code).unwrap().strength;
+            let strength = serde_json::to_string(&strength).unwrap();
+            let with_guide = format!(
+                "{before}{marker}guide_source = 'richards2015'\nguide = [{{id = 'test', short = 'Test', situation = 'Test', strength = {strength}}}]\n{rest}"
+            );
+            let parsed = RuleSet::parse(&with_guide);
+            assert!(matches!(parsed, Err(RuleError::GuideOnHelperCriterion(_))), "{code} {:?}", parsed.err());
+        }
+    }
 }
 
 #[test]

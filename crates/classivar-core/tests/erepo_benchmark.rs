@@ -5,7 +5,7 @@
 //! The floors are what the rules reached when the snapshot was taken. A rule
 //! change that lowers them must say why in `docs/ROADMAP.md`, or be undone.
 
-use classivar_core::benchmark::{Outcome, outcome, parse_snapshot};
+use classivar_core::benchmark::{parse_snapshot, summarize};
 use classivar_core::{Class, RuleSet};
 
 const SNAPSHOT: &str = include_str!("data/erepo-2026-11-21.tsv");
@@ -19,14 +19,51 @@ fn the_engine_reaches_the_panels_class_from_the_panels_own_criteria() {
     let rules = RuleSet::builtin().unwrap();
     let rows = parse_snapshot(SNAPSHOT).unwrap();
     assert!(rows.len() >= 13_000, "the snapshot is complete: {}", rows.len());
-    let outcomes: Vec<Outcome> = rows.iter().map(|row| outcome(rules, row)).collect();
-    let count = |kind: Outcome| outcomes.iter().filter(|o| **o == kind).count();
-    let with_evidence = rows.len() - count(Outcome::NoEvidence);
-    let agree = count(Outcome::PointsAgree) + count(Outcome::TableAgrees);
-    let share = agree as f64 / with_evidence as f64;
-    assert!(share >= 0.98, "agreement fell to {:.2}% ({agree} of {with_evidence})", share * 100.0);
-    assert!(count(Outcome::Withheld) * 1000 <= with_evidence * 2, "withheld in {} rows", count(Outcome::Withheld));
-    assert!(count(Outcome::Unreadable) <= 10, "{} rows unreadable", count(Outcome::Unreadable));
+    let summary = summarize(rules, &rows);
+    let share = summary.combined_agree as f64 / summary.with_evidence as f64;
+    assert!(
+        share >= 0.98,
+        "agreement fell to {:.2}% ({} of {})",
+        share * 100.0,
+        summary.combined_agree,
+        summary.with_evidence
+    );
+    assert!(
+        summary.withheld_residual * 1000 <= summary.with_evidence * 2,
+        "residual withheld in {} rows",
+        summary.withheld_residual
+    );
+    assert!(summary.unreadable <= 10, "{} rows unreadable", summary.unreadable);
+}
+
+#[test]
+fn independent_metrics_match_the_fixed_snapshot_baseline() {
+    let rules = RuleSet::builtin().unwrap();
+    let rows = parse_snapshot(SNAPSHOT).unwrap();
+    let summary = summarize(rules, &rows);
+    assert_eq!(summary.total_rows, 13_864, "denominator: all rows in the 2026-11-21 snapshot");
+    assert_eq!(summary.no_evidence, 286, "rows with no met criterion");
+    assert_eq!(summary.unreadable, 5, "rows with evidence that could not be scored");
+    assert_eq!(summary.with_evidence, 13_578, "denominator: rows with at least one met criterion");
+    assert_eq!(summary.scorable, 13_573, "denominator: scorable rows with evidence");
+    assert_eq!(
+        summary.combined_agree, 13_342,
+        "combined final-or-table agreement out of {} rows with evidence",
+        summary.with_evidence
+    );
+    assert_eq!(
+        summary.final_agrees, 12_578,
+        "direct engine final class matches out of {} scorable rows ({} with evidence)",
+        summary.scorable, summary.with_evidence
+    );
+    assert_eq!(
+        summary.withheld, 314,
+        "actual engine withholding out of {} scorable rows ({} with evidence)",
+        summary.scorable, summary.with_evidence
+    );
+    assert_eq!(summary.withheld_table_agrees, 307, "withheld rows where the 2015 table matches the panel");
+    assert_eq!(summary.withheld_residual, 7, "residual withheld rows where neither final class nor 2015 table matches");
+    assert_eq!(summary.withheld, summary.withheld_table_agrees + summary.withheld_residual);
 }
 
 #[test]

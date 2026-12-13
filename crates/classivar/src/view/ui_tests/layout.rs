@@ -103,6 +103,51 @@ fn an_applied_criterion_keeps_room_for_its_title_at_narrow_width(cx: &mut TestAp
     }
 }
 
+#[gpui::test]
+fn record_date_and_remove_button_fit_inside_the_form(cx: &mut TestAppContext) {
+    use crate::settings::{self, Appearance, Density, TextSize};
+    use gpui_kit::BorrowAppContext;
+
+    for theme in [ThemeMode::Light, ThemeMode::Dark] {
+        let (workbench, cx) = open(cx, theme);
+        workbench.update_in(cx, |this, window, cx| {
+            this.set_mode(Mode::ReportedVariant);
+            this.add_record(window, cx);
+        });
+        for (width, height) in [(960., 600.), (1240., 900.), (1920., 1080.)] {
+            cx.simulate_resize(size(px(width), px(height)));
+            for (text, density) in [
+                (TextSize::Normal, Density::Comfortable),
+                (TextSize::Larger, Density::Compact),
+                (TextSize::Largest, Density::Spacious),
+            ] {
+                cx.update(|_, cx| {
+                    cx.update_global::<Appearance, _>(|state, _| {
+                        state.preferences.text_size = text;
+                        state.preferences.density = density;
+                    });
+                    settings::apply(cx);
+                });
+                draw(cx);
+                let form = cx.debug_bounds("record-detail").expect("the earlier report is open");
+                let label = cx.debug_bounds("form-label-Report date").unwrap();
+                let year = cx.debug_bounds("record-year").expect("the year can be changed");
+                let remove = cx.debug_bounds("record-remove").expect("the record can be removed");
+                for bounds in [label, year, remove] {
+                    assert_eq!(form.intersect(&bounds), bounds, "at {width}, {text:?}: outside {form:?}");
+                }
+                for (a, b) in [(label, year), (label, remove), (year, remove)] {
+                    assert!(!a.intersects(&b), "at {width}, {text:?}: {a:?} overlaps {b:?}");
+                }
+                let gene = cx.debug_bounds("form-label-Causes the disease?").unwrap();
+                let choices = cx.debug_bounds("form-control-Causes the disease?").unwrap();
+                assert!(!gene.intersects(&choices));
+                assert!(gene.size.width >= px(112. * text.scale()).floor(), "the longest label needs room at {text:?}");
+            }
+        }
+    }
+}
+
 /// The id of a criteria tab, as the sheet draws it.
 fn tab(category: Category) -> &'static str {
     selector(format!("criteria-tab-{}", category.label().to_lowercase().replace(' ', "-")))
