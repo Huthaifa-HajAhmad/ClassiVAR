@@ -4,6 +4,8 @@
 
 pub mod accessions;
 mod identity;
+mod substitution;
+pub use substitution::Substitution;
 pub mod notation;
 pub mod query;
 #[cfg(test)]

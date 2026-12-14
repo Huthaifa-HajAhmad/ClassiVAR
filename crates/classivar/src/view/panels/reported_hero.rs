@@ -18,7 +18,6 @@ impl Workbench {
     pub(super) fn hero_reported(&self, hero: Div, cx: &mut Context<Self>) -> Div {
         let Some(record) = self.reported_only() else { return hero };
         let Some(class) = record.class else { return hero };
-        let muted = cx.theme().muted_foreground;
         hero.child(
             div()
                 .flex()
@@ -28,9 +27,6 @@ impl Workbench {
                 .child(crate::look::display().child(class.label()))
                 .children(record.tier.clone().map(|tier| div().text_base().child(tier)))
                 .child(div().pt_1().child(crate::look::pill(cx).child("Stated by the lab · not scored")))
-                .child(div().pt_2().text_sm().text_center().text_color(muted).child(
-                    "No criteria are applied yet. Choose a kind of evidence below to enter the ones the lab used.",
-                ))
                 .children(record.source.as_ref().map(|source| clinvar_card(source, cx))),
         )
         .child(self.category_picker(cx))
@@ -40,12 +36,12 @@ impl Workbench {
 /// Where an imported report came from, as labelled rows: easier to read than one sentence.
 fn clinvar_card(source: &RecordSource, cx: &App) -> Div {
     let muted = cx.theme().muted_foreground;
-    let named = source.stated_criteria.clone().unwrap_or_else(|| "None listed in ClinVar".to_string());
+    let named = source.stated_criteria.clone().unwrap_or_else(|| "None identified".to_string());
     let rows = [
         ("Submission", source.accession.clone()),
         ("Review status", source.review_status.clone()),
         ("Last evaluated", source.last_evaluated.clone().unwrap_or_else(|| "Not given".to_string())),
-        ("Criteria named", named),
+        ("Codes mentioned", named),
         ("Imported", source.imported_on.clone()),
     ];
     let mut card = crate::look::card(cx).mt_3().w_full().max_w(px(520.)).flex().flex_col().gap_1p5().text_sm().child(

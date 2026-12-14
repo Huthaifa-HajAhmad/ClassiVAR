@@ -57,7 +57,6 @@ impl Workbench {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(crate::look::eyebrow("Helper", cx))
             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(entry.label))
             .children(codes)
             .child(div().flex_1())

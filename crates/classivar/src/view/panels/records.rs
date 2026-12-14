@@ -56,36 +56,29 @@ impl Workbench {
             ))
     }
 
-    /// Under the chips while today's own evidence is edited: copy the latest record, and a hint.
+    /// Choose a report to compare or copy.
     fn today_detail(&self, cx: &mut Context<Self>) -> AnyElement {
-        let hint = if self.records.is_empty() {
-            "Add what earlier labs reported and used, then apply your own evidence to compare."
-        } else {
-            "Copying replaces today's criteria with the selected report's evidence."
-        };
         div()
             .flex()
             .items_center()
             .flex_wrap()
             .gap_2()
-            .when(self.latest_candidates().len() > 1, |d| {
-                d.child(
-                    caption(cx.theme().muted_foreground)
-                        .child("Dates overlap or are unknown. Choose the report to compare and copy."),
+            .when(self.comparable_reports().len() > 1, |d| {
+                d.child(caption(cx.theme().muted_foreground).child("Compare with")).children(
+                    self.comparable_reports().into_iter().map(|i| {
+                        let r = &self.records[i];
+                        crate::look::segment(
+                            format!("latest-choice-{i}"),
+                            format!("{} / {}", r.label, r.year),
+                            self.selected_latest() == Some(i),
+                            cx,
+                        )
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.latest_choice = Some(i);
+                            cx.notify();
+                        }))
+                    }),
                 )
-                .children(self.latest_candidates().into_iter().map(|i| {
-                    let r = &self.records[i];
-                    crate::look::segment(
-                        format!("latest-choice-{i}"),
-                        format!("{} / {}", r.label, r.year),
-                        self.latest_choice == Some(i),
-                        cx,
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.latest_choice = Some(i);
-                        cx.notify();
-                    }))
-                }))
             })
             .when_some(self.selected_latest().filter(|&i| !self.records[i].evidence.is_empty()), |d, i| {
                 d.child(
@@ -104,7 +97,6 @@ impl Workbench {
                         })),
                 )
             })
-            .child(caption(cx.theme().muted_foreground).w_full().child(hint))
             .into_any_element()
     }
 
@@ -162,9 +154,6 @@ impl Workbench {
                 )
                 .accessibility_label(format!("This record reported {}", class.label()))
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    if this.records[i].class.is_none() {
-                        this.baseline = None;
-                    }
                     this.records[i].class = Some(class);
                     if class != Class::Vus {
                         // A sub-tier only makes sense for a VUS.

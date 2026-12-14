@@ -9,7 +9,6 @@ impl Workbench {
         self.pointed_zone = None;
         self.close_pages();
         self.review_layout.history_open = false;
-        self.baseline = None;
         self.reading = false;
         self.comparison = false;
         self.inspected = None;
@@ -67,8 +66,14 @@ impl Workbench {
             std::cmp::Ordering::Greater => Some(chosen - 1),
             std::cmp::Ordering::Less => Some(chosen),
         });
-        self.baseline = None;
         self.records.remove(index);
+        for item in &mut self.review.observations {
+            item.report = item.report.and_then(|i| match i.cmp(&index) {
+                std::cmp::Ordering::Equal => None,
+                std::cmp::Ordering::Greater => Some(i - 1),
+                std::cmp::Ordering::Less => Some(i),
+            });
+        }
         // Stay next to the record that took its place, rather than jumping away.
         if self.records.is_empty() {
             self.editing = Editing::Today;

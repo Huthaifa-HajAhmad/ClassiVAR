@@ -231,6 +231,8 @@ fn clicking_an_imported_lab_in_the_rail_opens_it(cx: &mut TestAppContext) {
             review_status: "criteria provided, single submitter".into(),
             last_evaluated: Some("2020-06-05".into()),
             stated_criteria: None,
+            narrative: String::new(),
+            pubmed_ids: Vec::new(),
             imported_on: "2026-11-22".into(),
         });
         record.condition = Some(classivar_core::Condition {

@@ -55,6 +55,8 @@ mod real_case;
 mod ui_tests;
 
 use helper_state::{AssayRoute, Helpers, PhenotypeGenes, new_box};
+mod investigation;
+mod navigation;
 mod panels;
 mod records;
 #[cfg(debug_assertions)]
@@ -70,6 +72,7 @@ mod widgets;
 
 #[cfg(debug_assertions)]
 pub(crate) use case_io::read_case_file;
+pub(crate) use panels::chart_sketch;
 
 use types::*;
 
@@ -90,6 +93,7 @@ pub struct Workbench {
     /// The curator's own evidence, today.
     today: Evidence,
     review: classivar_core::case::CaseReview,
+    investigation: investigation::Investigation,
     /// The open step of the guided review; `None` shows the free list.
     guided: Option<usize>,
     /// Whether the optional variant-context fact questions are expanded in guided review.
@@ -110,8 +114,8 @@ pub struct Workbench {
     stage: StageMemory,
     reading: bool,
     review_layout: review_layout::ReviewLayout,
+    /// The earlier report compared with today, as the curator chose it (saved in the case).
     latest_choice: Option<usize>,
-    baseline: Option<usize>,
     comparison: bool,
     inspected: Option<String>,
     /// The criterion under the pointer on the dial, the column or the track, for its hover card.
@@ -180,12 +184,12 @@ impl Workbench {
         subscriptions.push(watch_keys(cx));
         watch_close(window, cx);
         let helpers = Helpers::new(rules, &mut subscriptions, window, cx);
-        let variant = VariantState::new(&mut subscriptions, window, cx);
         Self {
             rules,
             mode: Mode::NewVariant,
             today: Evidence::new(),
             review: Default::default(),
+            investigation: Default::default(),
             guided: None,
             facts_open: false,
             kept: Default::default(),
@@ -199,7 +203,6 @@ impl Workbench {
             reading: false,
             review_layout: Default::default(),
             latest_choice: None,
-            baseline: None,
             comparison: false,
             inspected: None,
             hovered: None,
@@ -208,7 +211,7 @@ impl Workbench {
             raising: None,
             helpers,
             gene: GeneChecks::idle(),
-            variant,
+            variant: VariantState::new(&mut subscriptions, window, cx),
             gene_error: None,
             case_gene: String::new(),
             gene_cards_open: false,

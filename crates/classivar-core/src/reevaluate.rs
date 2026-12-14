@@ -65,28 +65,30 @@ impl Rescored {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
-    /// Today's class equals the latest record's class.
+    /// Today's class equals the compared report's class.
     Holds,
+    /// Today's class is higher, and the criteria differ (see the reasons).
     UpgradeCandidate,
+    /// Today's class is lower, and the criteria differ (see the reasons).
     DowngradeCandidate,
-    /// Today's class differs from the latest record's, but no evidence changed.
-    /// The difference comes from how the same evidence is combined or counted
-    /// (points or the 2015 table, or a criterion that no longer counts).
+    /// The classes differ, but the criteria recorded for both are the same. The
+    /// cause is not known: the report may have used another method, or its listed
+    /// criteria may be incomplete.
     FrameworkDiffers,
-    /// The latest record's class does not fit its own evidence, so comparing
-    /// with it would mean little.
+    /// The compared report's class does not match the criteria recorded for it, so
+    /// comparing with it would mean little. Its lab may have used criteria not listed here.
     RecordInconsistent,
     /// Every record names a different condition than the case, so no record
     /// can be compared with today's class.
     DifferentCondition,
 }
 
-/// One change between the latest record and today's evidence.
+/// One difference between the compared report and today, as each one records it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reason {
-    /// New evidence today that the latest record did not use.
+    /// Today's evidence applies the criterion; the compared report does not list it.
     Added { code: String, strength: Strength },
-    /// The latest record used it; today's evidence does not.
+    /// The compared report lists the criterion; today's evidence does not apply it.
     Removed { code: String },
     /// Same criterion, different strength chosen.
     StrengthChanged { code: String, from: Strength, to: Strength },
@@ -117,15 +119,32 @@ pub struct Reevaluation {
     pub records: Vec<Rescored>,
     pub today: Result<Assessment, AssessError>,
     pub rows: Vec<Row>,
-    /// Index into `records` selected for comparison, if any. `reevaluate_in`
-    /// selects only a single non-dominated record; `reevaluate_selected` accepts
-    /// an explicit curator choice. Unknown/ambiguous dates are not guessed.
-    /// Records for a different condition are skipped.
+    /// Index into `records` of the report compared with today, if any. It is the
+    /// curator's choice (any report for this condition) or, without a choice, the
+    /// one report the dates name as latest. Records for another condition are never
+    /// chosen. See `comparison_index`.
     pub latest_index: Option<usize>,
     /// None when there are no records, or when today's evidence cannot be
     /// classified (empty, contradictory, or not scorable).
     pub verdict: Option<Verdict>,
+    /// Differences between the compared report and today, as recorded in each.
     pub reasons: Vec<Reason>,
+}
+
+/// The report to compare with today. A chosen report wins when it is not for another
+/// condition, whatever its date. Without a usable choice, the report is the one the
+/// dates name as latest; when they do not settle it, there is none. Nothing is guessed.
+///
+/// `reports` holds each report's date and condition match, in the case's order.
+pub fn comparison_index(reports: &[(crate::ReportDate, ConditionMatch)], chosen: Option<usize>) -> Option<usize> {
+    let may_compare = |i: usize| reports.get(i).is_some_and(|(_, c)| *c != ConditionMatch::Different);
+    match chosen.filter(|&i| may_compare(i)) {
+        Some(i) => Some(i),
+        None => match latest_candidates(reports.iter().copied()).as_slice() {
+            [i] => Some(*i),
+            _ => None,
+        },
+    }
 }
 
 fn strength_in(list: &[Applied], code: &str) -> Option<Strength> {
@@ -151,23 +170,22 @@ impl RuleSet {
     /// Like `reevaluate`, with the curator's answer on the gene-disease link: when
     /// it is not established, today's pathogenic class is shown as VUS.
     pub fn reevaluate_in(&self, submissions: &[Submission], today: &[Applied], gene: GeneDecision) -> Reevaluation {
-        let candidates = latest_candidates(submissions.iter().map(|s| (s.year, s.condition)));
-        let latest = match candidates.as_slice() {
-            [i] => Some(*i),
-            _ => None,
-        };
-        self.reevaluate_selected(submissions, today, TodayLimits { gene, ..TodayLimits::default() }, latest)
+        let reports = submissions.iter().map(|s| (s.year, s.condition)).collect::<Vec<_>>();
+        let compared = comparison_index(&reports, None);
+        self.reevaluate_selected(submissions, today, TodayLimits { gene, ..TodayLimits::default() }, compared)
     }
 
+    /// Like `reevaluate_in`, comparing today with the report at `compared` (an index
+    /// into `submissions`). A report for another condition is never compared.
     pub fn reevaluate_selected(
         &self,
         submissions: &[Submission],
         today: &[Applied],
         limits: TodayLimits,
-        latest: Option<usize>,
+        compared: Option<usize>,
     ) -> Reevaluation {
         let latest_index =
-            latest.filter(|&i| submissions.get(i).is_some_and(|s| s.condition != ConditionMatch::Different));
+            compared.filter(|&i| submissions.get(i).is_some_and(|s| s.condition != ConditionMatch::Different));
         let records: Vec<Rescored> = submissions
             .iter()
             .map(|s| Rescored {
@@ -186,6 +204,7 @@ impl RuleSet {
 
         let (reasons, verdict) = match latest_index {
             Some(index) => self.compare_with_latest(&submissions[index], &records[index], today, &today_assessment),
+            // Records exist, but none is for this condition: nothing to compare.
             None if !submissions.is_empty() && submissions.iter().all(|s| s.condition == ConditionMatch::Different) => {
                 (Vec::new(), Some(Verdict::DifferentCondition))
             }
@@ -209,27 +228,27 @@ impl RuleSet {
             .collect()
     }
 
-    /// What changed between the latest record and today's evidence, and what that
+    /// What differs between the compared report and today's evidence, and what that
     /// means for the class (`None` when today's evidence has no class to compare).
     fn compare_with_latest(
         &self,
-        latest: &Submission,
+        compared: &Submission,
         rescored: &Rescored,
         today: &[Applied],
         today_assessment: &Result<Assessment, AssessError>,
     ) -> (Vec<Reason>, Option<Verdict>) {
-        let mut reasons = self.evidence_reasons(latest, today);
-        // Only changes in the evidence itself, or in the gene-disease link, count when deciding
-        // between "different method" and a real upgrade or downgrade. The rule-set and tier notes do not.
+        let mut reasons = self.evidence_reasons(compared, today);
+        // Only differences in the criteria, or in the gene-disease link, decide between
+        // "the criteria differ" and "the classes differ with the same criteria". The rule-set and tier notes do not.
         let lowered_for_gene = today_assessment.as_ref().is_ok_and(Assessment::lowered_for_gene);
         if lowered_for_gene {
             reasons.push(Reason::GeneLinkNotEstablished);
         }
         let evidence_changed = !reasons.is_empty();
-        if let Some(old) = latest.rule_set.as_ref().filter(|old| **old != self.reference()) {
+        if let Some(old) = compared.rule_set.as_ref().filter(|old| **old != self.reference()) {
             reasons.push(Reason::RuleSetChanged { from: old.clone(), to: self.reference() });
         }
-        if let (Some(from), Ok(today)) = (&latest.reported_tier, today_assessment)
+        if let (Some(from), Ok(today)) = (&compared.reported_tier, today_assessment)
             && let Some(to) = &today.vus_tier
             && from != to
         {
@@ -239,7 +258,7 @@ impl RuleSet {
             if rescored.consistency() == Consistency::Differs {
                 return Verdict::RecordInconsistent;
             }
-            match today_class.cmp(&latest.reported_class) {
+            match today_class.cmp(&compared.reported_class) {
                 std::cmp::Ordering::Equal => Verdict::Holds,
                 // No evidence changed, so a different class comes from the method, not from the evidence.
                 _ if !evidence_changed => Verdict::FrameworkDiffers,
@@ -250,11 +269,11 @@ impl RuleSet {
         (reasons, verdict)
     }
 
-    /// The criteria that were added, removed or given another strength since the latest record.
-    fn evidence_reasons(&self, latest: &Submission, today: &[Applied]) -> Vec<Reason> {
+    /// The criteria that differ between the compared report and today's evidence.
+    fn evidence_reasons(&self, compared: &Submission, today: &[Applied]) -> Vec<Reason> {
         let mut reasons = Vec::new();
         for c in &self.criteria {
-            match (strength_in(&latest.criteria, &c.code), strength_in(today, &c.code)) {
+            match (strength_in(&compared.criteria, &c.code), strength_in(today, &c.code)) {
                 (None, Some(strength)) => reasons.push(Reason::Added { code: c.code.clone(), strength }),
                 (Some(_), None) => reasons.push(Reason::Removed { code: c.code.clone() }),
                 (Some(from), Some(to)) if from != to => {

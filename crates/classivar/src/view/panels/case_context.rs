@@ -99,10 +99,18 @@ impl Workbench {
     }
 
     pub(super) fn case_details_page(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
+        let empty = !self.has_case_entries(cx);
         let back = self.back_button(
             ("case-details-back".into(), "case-details-back".into()),
-            "Back to review".into(),
-            |this| this.review_layout.case_open = false,
+            if empty { "Back to start" } else { "Back to review" }.into(),
+            move |this| {
+                this.review_layout.case_open = false;
+                if empty {
+                    this.set_mode(Mode::NewVariant);
+                    this.guided = None;
+                    this.welcome = true;
+                }
+            },
             cx,
         );
         let body = div().child(self.case_panel(cx));
@@ -111,14 +119,40 @@ impl Workbench {
             super::focus::Page {
                 id: "case-details-page".into(),
                 back,
-                kicker: "Variant, gene and condition".into(),
-                title: crate::look::question().child("Case details").into_any_element(),
+                kicker: "Case details".into(),
+                title: crate::look::question()
+                    .child(if self.mode == Mode::ReportedVariant {
+                        "Which variant did the lab report?"
+                    } else {
+                        "Which variant are you reviewing?"
+                    })
+                    .into_any_element(),
                 intro: None,
                 body,
-                footer: None,
+                footer: self.case_actions(cx),
             },
             cx,
         )
+    }
+
+    fn case_actions(&self, cx: &mut Context<Self>) -> Option<Div> {
+        self.guided.filter(|_| self.editing == Editing::Today).map(|_| {
+            let public = self.checked_substitution(cx).is_some();
+            let begin = Button::new("begin-evidence")
+                .when(public, |b| b.outline())
+                .when(!public, |b| b.primary())
+                .label("Review criteria")
+                .icon(Icon::new(IconName::ChevronRight))
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.review_layout.case_open = false;
+                    cx.notify();
+                }));
+            div()
+                .when(!public, |row| row.child(self.primer_button(cx)))
+                .child(div().flex_1())
+                .child(super::focus::tagged("begin-evidence".into(), begin))
+                .when(public, |row| row.child(self.find_evidence_button("case-find-evidence", cx)))
+        })
     }
 
     pub(super) fn compact_assessment(&self, result: &Assessment, cx: &mut Context<Self>) -> Div {

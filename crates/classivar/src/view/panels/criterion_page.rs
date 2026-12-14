@@ -17,26 +17,26 @@ impl Workbench {
             |this| this.about = None,
             cx,
         );
-        let guided = self.editing == Editing::Today && !c.guide.is_empty();
         let body = div()
             .flex()
             .flex_col()
             .gap_6()
             .child(page_part("What it means", cx).child(reading(c.summary.clone())))
-            .child(page_part("How strong it can be", cx).child(self.strength_ladder(c, strength, cx)))
-            .when(guided && strength.is_none(), |body| {
-                body.child(page_part("How the strength is set", cx).child(reading(format!(
-                    "{} has no fixed strength here. A short guide asks what kind of variant it is{}, and the answers set the strength. Nothing is applied until you press Apply.",
-                    c.code,
-                    if c.gene_level.is_empty() { "" } else { ", after a question about the gene" }
-                ))))
-            })
+            .child(
+                page_part("Evidence direction", cx)
+                    .debug_selector(move || format!("criterion-direction-{}", c.code))
+                    .child(reading(super::primer::direction_words(c.direction)).font_weight(FontWeight::SEMIBOLD)),
+            )
             .when_some(c.note.clone(), |body, note| body.child(page_part("What to check", cx).child(reading(note))))
             .when_some(discouraged_row_note(c.discouraged, self.editing), |body, note| {
                 body.child(reading(note).text_color(muted))
             })
-            .children(self.interactions_panel(c, cx).map(|lines| page_part("Used with other criteria", cx).child(lines)))
+            .children(
+                self.interactions_panel(c, cx).map(|lines| page_part("Used with other criteria", cx).child(lines)),
+            )
+            .child(page_part("How much weight can it carry?", cx).child(self.strength_ladder(c, strength, cx)))
             .children(self.given_answer(c, cx))
+            .child(self.linked_observations(c, cx))
             .child(self.criterion_sources(c, cx));
         let page = Page {
             id: format!("about-page-{}", c.code),
@@ -45,7 +45,11 @@ impl Workbench {
             title: criterion_heading(c, cx),
             intro: None,
             body,
-            footer: Some(self.criterion_page_footer(c, strength, cx)),
+            footer: if self.review_first() && self.guided.is_some() && c.discouraged && strength.is_none() {
+                None
+            } else {
+                Some(self.criterion_page_footer(c, strength, cx))
+            },
         };
         self.focus_page(width, page, cx)
     }

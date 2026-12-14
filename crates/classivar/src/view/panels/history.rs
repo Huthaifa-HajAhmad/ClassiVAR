@@ -67,13 +67,13 @@ impl Workbench {
                     ),
             )
             .child(caption(muted).child(
-                "Records are scored the way they were made, so criteria that no longer count are still counted. Today uses today's rules. An outlined cell differs from the latest record.",
+                "Records are scored the way they were made, so criteria that no longer count are still counted. Today uses today's rules. An outlined cell differs from the compared report.",
             ))
             .into_any_element()
     }
 
     /// One criterion across the three columns: its code, the strength each record used, and today's strength.
-    /// Only today's cell is outlined, and only when it differs from the latest record.
+    /// Only today's cell is outlined, and only when it differs from the compared report.
     fn history_row(
         &self,
         re: &Reevaluation,
@@ -165,10 +165,11 @@ fn history_totals(re: &Reevaluation, border: Hsla, muted: Hsla) -> (Div, Div, Di
     for r in &re.records {
         let mut col = div().flex().flex_col().child(div().text_sm().child(Workbench::total_text(&r.assessment)));
         if r.consistency() == Consistency::Differs {
-            col = col.child(
-                caption(muted)
-                    .child(format!("! it reported {}; its evidence scores differently", r.reported_class.short())),
-            );
+            col =
+                col.child(caption(muted).child(format!(
+                    "! it reported {}; its listed evidence scores differently",
+                    r.reported_class.short()
+                )));
         }
         records = records.child(history_cell(col.into_any_element()));
     }

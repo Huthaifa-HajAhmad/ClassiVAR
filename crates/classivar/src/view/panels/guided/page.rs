@@ -6,7 +6,6 @@ use classivar_core::Progress;
 use classivar_core::rules::ReviewStep;
 
 use super::focus::tagged;
-use super::row::state_cell;
 use super::*;
 
 impl Workbench {
@@ -18,7 +17,7 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) -> Div {
         let step = &path[index.min(path.len() - 1)];
-        div().flex().flex_col().gap_4().child(self.guided_steps(path, index, cx)).child(self.guided_step(
+        div().flex().flex_col().gap_2().child(self.guided_steps(path, index, cx)).child(self.guided_step(
             step,
             index,
             path.len(),
@@ -26,10 +25,9 @@ impl Workbench {
         ))
     }
 
-    /// One small button per step, in a row that wraps: its number and how far it is
-    /// reviewed. Its name and progress are in its accessible name and on the step page.
+    /// The current step is named. Every step has its name and progress in the tooltip and accessible label.
     fn guided_steps(&self, path: &'static [ReviewStep], open: usize, cx: &mut Context<Self>) -> Div {
-        let mut list = div().flex().flex_wrap().items_center().gap_2();
+        let mut list = div().flex().flex_wrap().items_center().gap_1();
         for (i, step) in path.iter().enumerate() {
             list = list.child(self.guided_step_button(step, i, i == open, cx));
         }
@@ -39,27 +37,26 @@ impl Workbench {
     fn guided_step_button(&self, step: &ReviewStep, i: usize, open: bool, cx: &mut Context<Self>) -> Div {
         let progress = self.review.progress(self.rules, &to_applied(&self.today), &step.criteria);
         let hint = progress_words(progress);
-        let cells = step
-            .criteria
-            .iter()
-            .filter_map(|code| self.rules.criterion(code))
-            .map(|c| state_cell(self.review_state(&c.code), Some(c.direction), 6., cx));
         let name = step_name(&step.id);
-        let muted = cx.theme().muted_foreground;
+        let label = if open { format!("{} · {name}", i + 1) } else { (i + 1).to_string() };
+        let fill = if progress.deferred > 0 {
+            warning_fill().into()
+        } else if progress.total > 0 && progress.reviewed == progress.total {
+            cx.theme().foreground
+        } else {
+            cx.theme().border
+        };
         let button = crate::look::tab(format!("guided-step-{}", step.id), open, cx)
             .accessibility_label(format!("Step {}, {name}: {hint}", i + 1))
-            .tooltip(format!("{name}: {hint}"))
+            .tooltip(format!("{name} · {hint}"))
             .child(
                 div()
                     .flex()
+                    .flex_col()
+                    .gap_1()
                     .items_center()
-                    .gap_2()
-                    .child(
-                        div()
-                            .text_color(if open { cx.theme().foreground } else { muted })
-                            .child(format!("{} · {name}", i + 1)),
-                    )
-                    .child(div().flex().gap(px(2.)).children(cells)),
+                    .child(label)
+                    .child(div().w_full().min_w(px(13.)).h(px(3.)).rounded_full().bg(fill)),
             )
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.go_to_step(i);
@@ -84,12 +81,47 @@ impl Workbench {
             .pt_3()
             .border_t_1()
             .border_color(border)
-            .child(crate::look::eyebrow(format!("Step {} of {steps} · {}", index + 1, step_name(&step.id)), cx))
+            .child(self.step_heading(step, index, steps, cx))
             .child(crate::look::question().debug_selector(|| "guided-question".into()).child(step.question.clone()))
+            .children(self.concept_panel(step, cx))
             .children(self.guided_facts_card(cx))
             .children(self.step_hints(step, cx))
             .children(self.helper_cards_for(&step.criteria, cx))
             .child(rows)
+            .children(self.next_step_card(index, cx))
+    }
+
+    fn step_heading(&self, step: &ReviewStep, index: usize, steps: usize, cx: &mut Context<Self>) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap_2()
+            .child(crate::look::figure(14., cx).child(format!(
+                "Step {} of {steps} · {}",
+                index + 1,
+                step_name(&step.id)
+            )))
+            .child(div().flex_1())
+            .when(
+                matches!(step.id.as_str(), "population" | "predictors") && self.checked_substitution(cx).is_some(),
+                |row| row.child(self.find_evidence_button("find-evidence", cx)),
+            )
+            .children(self.concept_button(step, cx))
+    }
+
+    pub(in crate::view::panels) fn find_evidence_button(&self, id: &'static str, cx: &mut Context<Self>) -> Div {
+        tagged(
+            id.into(),
+            Button::new(id)
+                .when(id == "case-find-evidence", |b| b.primary())
+                .when(id == "find-evidence", |b| b.small().outline())
+                .label("Find public evidence")
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.investigate();
+                    cx.notify();
+                })),
+        )
     }
 
     pub(in crate::view::panels) fn guided_nav(&self, index: usize, steps: usize, cx: &mut Context<Self>) -> Div {
@@ -106,7 +138,13 @@ impl Workbench {
                 cx.notify();
             }));
         let next = Button::new("guided-next")
-            .label(if index + 1 == steps { "Review summary" } else { "Next" })
+            .label(
+                self.rules
+                    .path
+                    .as_ref()
+                    .and_then(|path| path.get(index + 1))
+                    .map_or_else(|| "Review summary".into(), |step| format!("Next · {}", step_name(&step.id))),
+            )
             .icon(Icon::new(IconName::ChevronRight))
             .accessibility_label("Next step")
             .track_focus(&self.handles.step_next)
@@ -125,13 +163,15 @@ impl Workbench {
         div()
             .flex_none()
             .flex()
+            .flex_wrap()
             .gap_2()
             .px_6()
             .py_3()
             .border_t_1()
             .border_color(cx.theme().border)
-            .child(previous)
+            .child(self.primer_button(cx))
             .child(div().flex_1())
+            .child(previous)
             .child(next)
     }
 }

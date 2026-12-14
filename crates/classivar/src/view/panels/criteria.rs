@@ -5,11 +5,17 @@ use super::*;
 
 impl Workbench {
     pub(super) fn criteria_panel(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
+        if self.review_layout.primer {
+            return self.primer_page(width, cx);
+        }
         if let Some(page) = self.focus_for(width, cx) {
             return page;
         }
         if self.stage.compact.get() && self.review_layout.history_open {
             return self.history_page(width, cx);
+        }
+        if self.investigation.open {
+            return self.investigation_page(width, cx);
         }
         if self.review_layout.case_open {
             return self.case_details_page(width, cx);
@@ -106,7 +112,7 @@ impl Workbench {
     /// The title of the list: whose evidence is being edited. The lab's name is in the
     /// rail and the record form, so the label names only the year.
     fn criteria_header(&self, cx: &mut Context<Self>) -> Div {
-        let (border, muted) = (cx.theme().border, cx.theme().muted_foreground);
+        let border = cx.theme().border;
         let whose = match self.editing {
             Editing::Today => "Today (you)".to_string(),
             Editing::Record(i) => format!("Earlier report · {}", self.records[i].year),
@@ -125,10 +131,11 @@ impl Workbench {
                 div()
                     .flex()
                     .items_center()
-                    .child(div().flex_1().text_lg().font_weight(FontWeight::SEMIBOLD).child("Evidence"))
+                    .gap_2()
+                    .flex_wrap()
+                    .child(self.investigate_button(cx))
                     .when(self.editing == Editing::Today, |row| row.children(self.guided_switch(cx))),
             )
-            .child(caption(muted).child("Review the guidance, then choose which criteria apply."))
     }
 
     /// Today's review header, one row: how far the review is and the Guided/Free switch.
@@ -137,7 +144,9 @@ impl Workbench {
         div()
             .flex()
             .items_center()
-            .gap_4()
+            .gap_2()
+            .flex_wrap()
+            .child(self.investigate_button(cx))
             .px(px(24. * crate::settings::current(cx).density.scale()))
             .py_3()
             .border_b_1()

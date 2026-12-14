@@ -1,12 +1,23 @@
 # ClassiVAR
 
-A desktop app for variant curation that shows how a classification is built: evidence, points, class, and what would change it. Built with Rust and GPUI Kit.
+ClassiVAR helps you examine a lab’s published interpretation or build your own assessment from a variant and condition. You choose which criteria apply. The app explains how the loaded rules combine them and why a result may be withheld.
 
 **Status:** version 1.0.0 (`CHANGELOG.md`). The rules are a draft and marked UNVERIFIED. For research use only. Not a validated clinical reporting system.
 
 **Install:** download the Windows installer or the macOS disk image from the [releases page](https://github.com/Huthaifa-HajAhmad/ClassiVAR/releases). How releases are built and signed: `docs/RELEASE.md`.
 
-Prerequisites, first run, the merge gate, recipes and debugging: **`docs/DEVELOPING.md`**.
+## Start a review in the development build
+
+- **Review a variant.** Enter a coordinate or identifier, check the genome build and choose the condition. For a checked single-base substitution on a GRCh38 nuclear chromosome, you can request findings from MyVariant.info or Ensembl VEP. Keep an observation with its source, then review the relevant criteria. Defer a question to revisit it later.
+- **Investigate a lab report.** Find the variant, import ClinVar submissions and inspect the lab’s explanation. Compare reports for the same condition to see which citations and criteria they mention. Published comments may describe only part of a lab’s reasoning.
+
+Online lookups send the variant to the selected service. Saving an observation, importing a report or exploring a hypothetical change leaves your score unchanged. The review summary separates questions you reviewed from criteria that count.
+
+See the [first-use walkthrough](docs/review/FIRST-USE.md) for two public examples.
+
+## Development
+
+The [contributor guide](docs/DEVELOPING.md) covers prerequisites, local checks and debugging. The Windows smoke test takes control of the keyboard and mouse. Run it only while the machine is free.
 
 ```
 cargo run -p classivar          # run the app

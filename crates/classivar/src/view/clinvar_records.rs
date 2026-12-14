@@ -77,9 +77,11 @@ fn record_of(submission: &ClinVarSubmission, today: &str) -> Record {
             .map(|c| Condition { name: c.name.chars().take(MAX_CONDITION_CHARS).collect(), ..c }),
         source: Some(RecordSource {
             accession: submission.accession.chars().take(MAX_SOURCE_CHARS).collect(),
-            review_status: submission.review_status.clone(),
+            review_status: submission.review_status.chars().take(MAX_SOURCE_CHARS).collect(),
             last_evaluated: submission.last_evaluated.clone(),
             stated_criteria: submission.stated_criteria.as_deref().map(whole_codes_within_limit),
+            narrative: submission.narrative.clone(),
+            pubmed_ids: submission.pubmed_ids.clone(),
             imported_on: today.to_string(),
         }),
     }
@@ -150,6 +152,8 @@ mod tests {
             review_status: "criteria provided, single submitter".into(),
             condition: Some(Condition { name: "HBOC".into(), mondo: None, inheritance: Inheritance::Unknown }),
             stated_criteria: Some("PS4, PVS1".into()),
+            narrative: String::new(),
+            pubmed_ids: Vec::new(),
         }
     }
 
@@ -238,5 +242,79 @@ mod tests {
         assert_eq!(decision_for_validity("Limited"), GeneDecision::NotEstablished);
         assert_eq!(decision_for_validity("Refuted"), GeneDecision::NotEstablished);
         assert_eq!(decision_for_validity("Something new"), GeneDecision::NotDecided);
+    }
+
+    #[test]
+    fn imported_narrative_and_pubmed_ids_are_bounded_and_kept_separate_from_scored_criteria() {
+        let xml = include_str!("../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
+        let ids: String = (1..=30).map(|id| format!(r#"<Citation><ID Source="PubMed">{id}</ID></Citation>"#)).collect();
+        let expanded =
+            xml.replace("<Comment>The p.Gln1756", &format!("{ids}<Comment>{}The p.Gln1756", "word ".repeat(600)));
+        let data = classivar_sources::clinvar::parse_variation(&expanded).unwrap().unwrap();
+        let plan = import_plan(&data, &HashSet::new(), 30, "2026-11-21");
+        let record = plan.records.iter().find(|r| r.source.as_ref().unwrap().accession == "SCV000271320").unwrap();
+        assert!(record.evidence.is_empty(), "ClinVar text/codes never populate scored evidence");
+        let source = record.source.as_ref().unwrap();
+        assert!(source.narrative.chars().count() <= classivar_core::case::MAX_NARRATIVE_CHARS);
+        assert!(source.narrative.ends_with('…'), "overlong narrative shows visible truncation");
+        assert_eq!(source.pubmed_ids.len(), classivar_core::case::MAX_PUBMED_IDS);
+        assert!(source.pubmed_ids.iter().all(|id| classivar_core::case::is_valid_pubmed_id(id)));
+    }
+
+    #[test]
+    fn brca1_fixture_import_survives_save_and_reopen_without_scoring_mentions() {
+        use classivar_core::{CASE_FORMAT, CaseFile, RuleSet, SavedRecord};
+
+        const VCV17677: &str = include_str!("../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
+        let rules = RuleSet::builtin().unwrap();
+        let parsed = classivar_sources::clinvar::parse_variation(VCV17677).unwrap().unwrap();
+        let plan = import_plan(&parsed, &HashSet::new(), 30, "2026-11-21");
+        assert_eq!(plan.records.len(), 3, "GeneReviews 'not provided' submission is left out");
+        assert_eq!(plan.unclassified, 1);
+
+        let saved_records: Vec<SavedRecord> = plan
+            .records
+            .iter()
+            .map(|r| SavedRecord {
+                label: r.label.clone(),
+                year: r.year,
+                class: r.class,
+                reported_tier: r.tier.clone(),
+                condition: r.condition.clone(),
+                source: r.source.clone(),
+                criteria: Vec::new(),
+            })
+            .collect();
+        let case = CaseFile {
+            format: CASE_FORMAT,
+            app_version: "1.0.0".into(),
+            saved_on: "2026-11-21".into(),
+            rule_set: rules.reference(),
+            variant: "NM_007294.4:c.5266dup".into(),
+            gene: "BRCA1".into(),
+            gene_decision: GeneDecision::Established,
+            today: Vec::new(),
+            records: saved_records,
+            comparison_record: None,
+            identity: None,
+            condition: None,
+            review: Default::default(),
+        };
+        let reopened = CaseFile::from_json(&case.to_json(), rules).unwrap();
+        assert_eq!(reopened, case);
+        assert!(reopened.today.is_empty(), "code mentions never become scored today decisions");
+        assert!(rules.assess(&reopened.today).unwrap().class().is_none());
+
+        let lmm =
+            reopened.records.iter().find(|r| r.source.as_ref().is_some_and(|s| s.accession == "SCV000271320")).unwrap();
+        assert!(lmm.criteria.is_empty());
+        let lmm_source = lmm.source.as_ref().unwrap();
+        assert_eq!(lmm_source.stated_criteria.as_deref(), Some("PS4, PVS1"));
+        assert_eq!(lmm_source.pubmed_ids, ["22185575", "9042909"]);
+        assert!(lmm_source.narrative.contains("founder variant in the Ashkenazi Jewish population"));
+
+        let igm =
+            reopened.records.iter().find(|r| r.source.as_ref().is_some_and(|s| s.accession == "SCV007449512")).unwrap();
+        assert_eq!(igm.source.as_ref().unwrap().pubmed_ids.len(), 7);
     }
 }

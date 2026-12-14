@@ -11,6 +11,9 @@ use roxmltree::{Document, Node};
 
 use crate::{Fetched, SourceError};
 
+mod evidence;
+use evidence::truncate_narrative;
+
 const SOURCE: &str = "ClinVar";
 const URL: &str = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi";
 /// Popular variants have hundreds of submissions; a full record can be many MB.
@@ -40,6 +43,10 @@ pub struct ClinVarSubmission {
     pub condition: Option<Condition>,
     /// The criteria codes the lab's comments name, in order, as written.
     pub stated_criteria: Option<String>,
+    /// Submitter's relevant classification/evidence comments, as written (bounded).
+    pub narrative: String,
+    /// Valid PubMed IDs cited by the submission.
+    pub pubmed_ids: Vec<String>,
 }
 
 /// Fetch one variation by its id (the number in VCV000017677). `Ok(None)` when
@@ -53,7 +60,7 @@ pub fn lookup_variation(id: u64) -> Result<Fetched<Option<ClinVarVariation>>, So
 }
 
 /// Read a VCV answer. An empty result set means "no such variation".
-pub(crate) fn parse_variation(xml: &str) -> Result<Option<ClinVarVariation>, SourceError> {
+pub fn parse_variation(xml: &str) -> Result<Option<ClinVarVariation>, SourceError> {
     let document = Document::parse(xml).map_err(|e| SourceError::Unexpected(format!("not ClinVar XML ({e})")))?;
     let root = document.root_element();
     if root.tag_name().name() != "ClinVarResult-Set" {
@@ -99,8 +106,8 @@ fn submission(assertion: Node, mappings: &[Node]) -> Result<Option<ClinVarSubmis
     let scv = child(assertion, "ClinVarAccession").ok_or_else(|| missing("SCV accession"))?;
     let classification = child(assertion, "Classification").ok_or_else(|| missing("classification"))?;
     let Some(germline) = text_of(classification, "GermlineClassification") else { return Ok(None) };
-    let comments: Vec<&str> =
-        assertion.descendants().filter(|n| n.has_tag_name("Comment")).filter_map(|n| n.text()).collect();
+    let comments = evidence::relevant_comments(assertion, classification);
+    let joined = comments.join(" ");
     Ok(Some(ClinVarSubmission {
         accession: scv.attribute("Accession").ok_or_else(|| missing("SCV accession"))?.to_string(),
         submitter: scv.attribute("SubmitterName").unwrap_or("Unnamed submitter").to_string(),
@@ -109,7 +116,9 @@ fn submission(assertion: Node, mappings: &[Node]) -> Result<Option<ClinVarSubmis
         class: class_of(germline),
         review_status: text_of(classification, "ReviewStatus").unwrap_or("").to_string(),
         condition: condition(assertion, mappings),
-        stated_criteria: stated_criteria(&comments.join(" ")),
+        stated_criteria: stated_criteria(&joined),
+        narrative: truncate_narrative(&joined, classivar_core::case::MAX_NARRATIVE_CHARS),
+        pubmed_ids: evidence::extract_pubmed_ids(assertion, &comments),
     }))
 }
 

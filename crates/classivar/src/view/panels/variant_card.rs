@@ -28,7 +28,7 @@ impl Workbench {
             .child(div().flex_1().min_w_0().child(Input::new(&self.boxes.variant).aria_label("Variant name")));
         let check = Button::new("variant-check")
             .icon(Icon::new(IconName::Search))
-            .label("Check")
+            .label("Check variant")
             .accessibility_label("Check the variant with the ClinGen Allele Registry")
             .outline()
             .on_click(cx.listener(|this, _, _, cx| this.check_variant(cx)));
@@ -36,7 +36,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_2()
-            .child(super::records::form_row("Description", row.child(check), cx))
+            .child(super::records::form_row("Coordinate or ID", row.child(check), cx))
             .when(self.variant_needs_build(cx), |d| d.child(self.build_choice(cx)))
             .children(self.variant.problem.clone().map(|p| notice(p, warning_fill(), warning_ink())))
             .child(self.variant_answer(cx))
@@ -231,8 +231,8 @@ pub(super) fn source_text(source: &classivar_core::RecordSource) -> String {
     let stated = source
         .stated_criteria
         .as_deref()
-        .map(|codes| format!(" The lab's comment names: {codes}. Apply only those you can check."))
-        .unwrap_or_else(|| " ClinVar does not list the criteria this lab used.".to_string());
+        .map(|codes| format!(" Mentioned · {codes}."))
+        .unwrap_or_else(|| " No codes identified in the imported text.".to_string());
     format!(
         "From ClinVar {} ({}{evaluated}), imported {}.{stated}",
         source.accession, source.review_status, source.imported_on
@@ -317,12 +317,14 @@ mod tests {
             review_status: "criteria provided, single submitter".into(),
             last_evaluated: Some("2022-11-23".into()),
             stated_criteria: Some("PS4, PVS1".into()),
+            narrative: String::new(),
+            pubmed_ids: Vec::new(),
             imported_on: "2026-11-21".into(),
         };
         let text = source_text(&source);
         assert!(text.contains("SCV000271320") && text.contains("2022-11-23"), "{text}");
-        assert!(text.contains("names: PS4, PVS1. Apply only those you can check."), "{text}");
+        assert!(text.contains("Mentioned · PS4, PVS1."), "{text}");
         let silent = classivar_core::RecordSource { stated_criteria: None, ..source };
-        assert!(source_text(&silent).contains("does not list the criteria"));
+        assert!(source_text(&silent).contains("No codes identified"));
     }
 }

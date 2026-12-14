@@ -1,5 +1,8 @@
 //! Review progress, deferred questions and the final decision summary.
 
+mod impact;
+mod section;
+
 use super::focus::{Page, reading, tagged};
 use super::*;
 use classivar_core::case::ReviewState;
@@ -39,6 +42,7 @@ impl Workbench {
 
     pub(super) fn review_progress(&self, summary_button: bool, cx: &mut Context<Self>) -> Div {
         let progress = self.review.total_progress(self.rules, &to_applied(&self.today));
+        let counted = self.score_on_screen().map(|score| score.items.iter().filter(|item| item.counted).count());
         let fraction = if progress.total == 0 { 0. } else { progress.reviewed as f32 / progress.total as f32 };
         div()
             .debug_selector(|| "review-strip".into())
@@ -52,6 +56,9 @@ impl Workbench {
                     .items_center()
                     .gap_3()
                     .child(caption(cx.theme().muted_foreground).child(super::guided::page::progress_words(progress)))
+                    .when_some(counted.ok(), |row, n| {
+                        row.child(crate::look::figure(14., cx).child(format!("{n} counted")))
+                    })
                     .child(div().flex_1())
                     .child(self.review_actions(summary_button, cx)),
             )
@@ -87,6 +94,8 @@ impl Workbench {
                 ));
             }
         }
+        body = body.child(self.interpretation_summary(cx));
+        body = body.child(self.decision_impact(cx));
         let states = self.rules.criteria.iter().map(|c| (c.code.as_str(), self.review_state(&c.code)));
         for (state, codes) in summary_groups(states) {
             body = body.child(self.summary_group(state, &codes, cx));

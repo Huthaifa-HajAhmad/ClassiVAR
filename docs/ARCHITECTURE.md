@@ -1,5 +1,24 @@
 # Architecture and framework
 
+## Investigations and interpretation (2026-12-14)
+
+A case holds a variant and condition, earlier reports and the curator's assessment. Each report keeps its own condition, date, stated class and source. Its entered criteria represent a reconstruction under the loaded rules. An original laboratory rule file cannot be recovered from the class or a list of codes.
+
+- `classivar-sources/src/clinvar/evidence.rs` reads public comments and PubMed identifiers. The importer retains up to 2,000 characters of explanation and 20 identifiers per report. An ellipsis marks shortened text. Mentions can open a criterion in the report, but only the curator can enter a strength.
+- `classivar-core/src/case/review.rs` stores up to 100 observations independently of scoring. Each has a source, finding, reasoning, optional report and criterion links. Documented, reconstructed and unknown describe the basis. Independent verification is a separate decision. Removing a report preserves the source text and adjusts the remaining links. Older files default to no observations or imported explanations.
+- `view/investigation.rs` owns temporary editing state. The investigation panels display reports, publication links, observations and the comparison matrix. A different disease identifier blocks comparison. Uncertain matches are flagged. The selected comparison for today's verdict is saved. The two columns being inspected in the investigation are temporary.
+- `view/panels/guided/next_step.rs` orders open questions by matching fact hints, deferrals and progress. Only an explicit choice through `count_today` adds evidence to today's score. The summary and matrix use the existing scoring engine and review status.
+- `view/ui_tests/investigation.rs` exercises source inspection, text entry, reopening, review navigation and comparison with published BRCA1 and RYR1 records. Run `cargo test --locked -p classivar ui_tests::investigation` for these paths.
+
+## Guided intake and evidence searches (2026-12-14)
+
+- The desktop welcome page opens case details for either route. The check against the registry must still match the current input. The case footer and the population and prediction steps share one action to open the investigation. Opening it makes no request.
+- On a wide screen, `view/panels/guidance.rs` derives the current task from the open page and case. Applied evidence brings back the assessment, including reasons for withholding. Narrow windows keep the question and controls together. Review progress uses the engine's counted items. A deferral advances review progress without adding points.
+- `classivar-core/src/variant/substitution.rs` accepts a single substitution on a recognized GRCh38 nuclear accession. `classivar-sources/src/myvariant.rs` reads ALFA, CADD and dbSNP links. `vep/read.rs` checks site and allele, then reads overall frequencies, SIFT, PolyPhen-2 and publication links. Predictions use the first MANE Select transcript or a canonical fallback. Overlapping genes can have other transcripts. Frequencies here are overall values and cannot answer ancestry-specific questions.
+- `view/investigation/public.rs` keeps each request with its provider and allele. Closing the investigation drops the searches. A failed request and a successful empty answer have separate displays. Only a chosen finding enters the case. A saved observation preserves the source string and finding text, never a full response.
+- `investigation/matrix/overlap.rs` partitions reported identifiers and matches source text. `review_summary/impact.rs` calls the existing engine on temporary copies at each allowed strength with today's limits. Scenarios omit guided questions and do not test combinations or judge whether the evidence supports a strength.
+- `view/ui_tests/onboarding.rs` checks the start controls, return path and scoring transition. `journeys.rs` exercises the published RYR1 and BRCA1 cases with offline responses. The usability protocol is in [FIRST-USE.md](review/FIRST-USE.md).
+
 ## Release checks and boundaries (2026-12-12)
 
 `RuleSetFile` holds the deserialized tables. `RuleSet` checks them once and exposes read-only access. The desktop file loader calls `parse_external`, which requests the companion sign-offs only for reviewed files. Each human approval is tied to the exact source file by a SHA-256 fingerprint. The ordinary parser and direct deserialization reject reviewed input. All evidence helpers use the same `HELPER_CRITERIA` mapping for review steps and for refusing incompatible strength guides.
@@ -14,9 +33,13 @@ In `view/panels/records.rs`, form rows wrap using the available width and the se
 
 The companion test `classivar-core/tests/erepo_benign.rs` covers the four Benign differences, the 388 Likely benign differences and a separate check of unchanged inputs under current rules. In the comparison card, `hero::classic_comparison` distinguishes one counted Supporting benign item from a mixture with the same net score. In reviewed files a conflicting human entry for the current hash blocks approval, regardless of entry order.
 
-Windows test inventory for this revision includes 332 desktop tests, 234 core unit tests, 28 core integration tests, one compile-failure documentation test, 45 offline source tests and nine live source tests. The check scripts also run 36 Python tests. The separate parser replay has five tests. Counts below refer to earlier milestones.
+Windows test inventory for this revision includes 390 desktop tests, 243 core unit tests, 28 core integration tests, one compile-failure documentation test, 64 offline source tests and 11 live source tests. The check scripts also run 36 Python tests. The separate parser replay has five tests. Counts below refer to earlier milestones.
 
 ## Guided review
+
+The main action in `panels/welcome.rs` opens case details before the first question. The classification guide in `panels/primer.rs` uses the same scale and rule status as the result. Its open state belongs to the layout and closes on Back or Escape. A guided row opens the criterion page before counting. The strength guide tracks the gene answer, variant answer and decision using the existing outcome function. The observation editor changes links independently of the assessment.
+
+`view/ui_tests/first_review.rs` exercises these paths in the desktop test window. The prototype is `docs/design/prototype/first-review.html`. Font defaults come from `settings/preferences.rs`. On Windows the app uses Segoe UI and Consolas, and on macOS it uses the system interface face and Menlo. Explicit font choices override those defaults. Display names in Settings can differ from the stable labels saved in the preference file. Each section resets its own fields. The Layout preview uses the workbench width calculation for a 1240 px window. Each settings page has its own scroll position.
 
 `case/review.rs` owns the saved exclusions, deferrals and fact answers, and the public limits on them (`MAX_REVIEW_ENTRIES`, `MAX_REVIEW_NAME_CHARS`, `MAX_REVIEW_ANSWER_CHARS`). `CaseFile::check` validates them where a saved file is read, and refuses a criterion that is both counted and excluded or deferred. `CaseReview::set_aside(&RuleSet)` names the entries the rules in use cannot read (unknown criteria, unknown facts, unlisted answers); they stay in the file. `case/progress.rs` derives one `ReviewState` per criterion from today's evidence and the decisions, and counts `Progress` (reviewed, of which deferred, and total) per step and overall. Reference-only PP5/BP6 and set-aside entries are left out.
 

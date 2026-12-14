@@ -1,6 +1,4 @@
-//! A criterion on a guided step: the same row as the free list, its review state in
-//! words, and Does not apply, Defer and Clear. Also the small progress cell, one per
-//! criterion, that the step list and the summary strip share.
+//! Review a rule before counting it. A curator can also defer or dismiss it from the list.
 
 use classivar_core::case::{ReviewDecision, ReviewState};
 
@@ -18,10 +16,12 @@ impl Workbench {
     pub(in crate::view::panels) fn guided_row(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         let state = self.review_state(&c.code);
         let muted = cx.theme().muted_foreground;
-        let mut actions = div().flex().flex_wrap().items_center().gap_2().pl(px(120.)).pr_2();
-        actions = actions
-            .child(state_cell(state, Some(c.direction), 10., cx))
-            .child(caption(muted).child(state_words(state)));
+        let mut actions = div().flex().flex_wrap().items_center().gap_2().px_2();
+        if state != ReviewState::NotYetReviewed {
+            actions = actions
+                .child(state_cell(state, Some(c.direction), 10., cx))
+                .child(caption(muted).child(state_words(state)));
+        }
         if state != ReviewState::ReferenceOnly {
             actions = actions.child(div().flex_1());
             for (label, decision) in
@@ -41,8 +41,40 @@ impl Workbench {
             .py_2()
             .border_b_1()
             .border_color(cx.theme().border)
-            .child(self.criterion_row(c, cx))
+            .child(if state == ReviewState::Applied {
+                self.criterion_row(c, cx)
+            } else {
+                self.review_rule(c, cx).into_any_element()
+            })
             .child(actions)
+    }
+
+    fn review_rule(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
+        let label = if c.discouraged { "Read" } else { "Review" };
+        let button = Button::new(SharedString::from(format!("review-rule-{}", c.code)))
+            .outline()
+            .label(label)
+            .accessibility_label(format!("{label} {} · {}", c.code, c.title))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.about = Some(c.code.clone());
+                cx.notify();
+            }));
+        let tag = crate::look::figure(16., cx)
+            .rounded_md()
+            .px_2()
+            .py_1()
+            .bg(direction_colour(c.direction))
+            .text_color(direction_ink())
+            .child(c.code.clone());
+        div()
+            .flex()
+            .items_center()
+            .gap_3()
+            .px_2()
+            .child(tag)
+            .child(div().flex_1().min_w_0().text_base().whitespace_normal().child(c.title.clone()))
+            .child(crate::look::figure(14., cx).child(super::super::primer::direction_words(c.direction)))
+            .child(super::focus::tagged(format!("criterion-review-{}", c.code), button))
     }
 
     fn decision_button(

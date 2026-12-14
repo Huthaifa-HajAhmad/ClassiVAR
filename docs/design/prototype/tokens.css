@@ -1,7 +1,7 @@
 /* ClassiVAR Prototype Tokens & Calm-Instrument Components
  * Mirrors crates/classivar/assets/classivar-theme.json, design.rs, and look.rs.
- * Reading text is Source Sans 3, codes and numbers IBM Plex Mono; JetBrains Mono
- * stays only for the dial's figures (--font-dial).
+ * The default system fonts match the desktop reading text, codes and dial.
+ * The bundled faces remain available for previews of saved font choices.
  */
 
 @font-face {
@@ -166,9 +166,9 @@
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.1);
   --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.12);
   --segment-raised: var(--popover);
-  --font-sans: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-dial: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Source Sans 3", sans-serif;
+  --font-mono: Menlo, Consolas, "IBM Plex Mono", monospace;
+  --font-dial: var(--font-mono);
 }
 
 [data-theme="dark"] {

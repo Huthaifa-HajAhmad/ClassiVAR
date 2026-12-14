@@ -116,8 +116,47 @@ impl Workbench {
     /// The case at the top of the editor sheet: variant, gene, the curator's gene
     /// decision, the gene sources, and the earlier record being edited.
     pub(super) fn case_panel(&self, cx: &mut Context<Self>) -> AnyElement {
+        let intake = self.review_layout.case_open;
+        let reported = self.mode == Mode::ReportedVariant;
+        let rail = self.stage.rail_shown.get();
+        let mut variant = crate::look::form_section(if intake { "1  Check the variant" } else { "Variant" }, true, cx)
+            .child(self.variant_rows(cx));
+        if intake && reported {
+            variant = variant
+                .debug_selector(|| "report-intake".into())
+                .when(!rail, |d| d.children(self.clinvar_import_row(false, cx)));
+        }
+        let condition =
+            crate::look::form_section(if intake { "2  Choose a condition" } else { "Condition" }, false, cx)
+                .child(self.condition_rows(cx));
+        let gene = self.gene_section(if intake { "3  Assess the gene–condition link" } else { "Gene" }, cx);
+        div()
+            .id("case-panel")
+            .flex()
+            .flex_col()
+            .gap_5()
+            .px_2()
+            .pt_1()
+            .pb_5()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .when(!rail && !intake, |d| d.child(div().flex().justify_end().child(self.clear_case_button(cx))))
+            .child(variant)
+            .children(if intake { [condition, gene] } else { [gene, condition] })
+            .when(reported, |d| {
+                d.child(
+                    crate::look::form_section("Earlier reports", false, cx)
+                        .when(!rail && !intake, |d| d.children(self.clinvar_import_row(false, cx)))
+                        .child(self.records_bar(cx)),
+                )
+            })
+            .when(intake && !rail, |d| d.child(div().flex().justify_end().child(self.clear_case_button(cx))))
+            .into_any_element()
+    }
+
+    fn gene_section(&self, title: &str, cx: &mut Context<Self>) -> Div {
         let lookups_started = !matches!(self.gene.clingen, Lookup::Idle);
-        let gene = crate::look::form_section("Gene", false, cx)
+        crate::look::form_section(title, false, cx)
             .child(super::records::form_row(
                 "Symbol",
                 div().w_full().flex().items_center().gap_2().child(self.gene_box(cx)).child(
@@ -134,32 +173,7 @@ impl Workbench {
             ))
             .children(self.gene_error.as_ref().map(|error| notice(error.clone(), warning_fill(), warning_ink())))
             .when(lookups_started, |d| d.child(self.gene_summary(cx)))
-            .child(self.gene_decision_buttons(cx));
-        div()
-            .id("case-panel")
-            .flex()
-            .flex_col()
-            .gap_5()
-            .px_2()
-            .pt_1()
-            .pb_5()
-            .border_b_1()
-            .border_color(cx.theme().border)
-            .when(!self.stage.rail_shown.get(), |d| {
-                d.child(div().flex().justify_end().child(self.clear_case_button(cx)))
-            })
-            .child(crate::look::form_section("Variant", true, cx).child(self.variant_rows(cx)))
-            .child(gene)
-            .child(crate::look::form_section("Condition", false, cx).child(self.condition_rows(cx)))
-            .when(self.mode == Mode::ReportedVariant, |d| {
-                d.child(
-                    crate::look::form_section("Earlier reports", false, cx)
-                        // With the rail shown, the import sits there, beside Add record.
-                        .when(!self.stage.rail_shown.get(), |d| d.children(self.clinvar_import_row(false, cx)))
-                        .child(self.records_bar(cx)),
-                )
-            })
-            .into_any_element()
+            .child(self.gene_decision_buttons(cx))
     }
 
     /// Beside the case's name: forget the variant, gene, condition, reports and criteria together.

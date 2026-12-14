@@ -25,6 +25,7 @@ fn click(cx: &mut VisualTestContext, selector: &'static str) {
 pub(super) fn guided(cx: &mut TestAppContext, theme: ThemeMode) -> (Entity<Workbench>, &mut VisualTestContext) {
     let (workbench, cx) = open(cx, theme);
     click(cx, "welcome-guided");
+    click(cx, "begin-evidence");
     assert_eq!(workbench.read_with(cx, |this, _| this.guided), Some(0), "the welcome entry opens step 1");
     (workbench, cx)
 }

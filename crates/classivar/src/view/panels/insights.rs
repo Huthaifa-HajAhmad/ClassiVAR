@@ -70,9 +70,9 @@ impl Workbench {
         });
         let third = match earlier {
             Some((latest, total)) if self.mode == Mode::ReportedVariant && self.editing == Editing::Today => insight(
-                format!("Since {} · {}", latest.label, latest.year),
+                format!("Compared with {} · {}", latest.label, latest.year),
                 change_line(total, result.total_points),
-                "Its recorded evidence, scored the way it was made.".to_string(),
+                "Reconstruction under the loaded rules.".to_string(),
                 cx,
             ),
             _ => self.range_card(result, class, cx),

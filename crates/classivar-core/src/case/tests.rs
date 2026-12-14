@@ -84,6 +84,8 @@ fn record_source_dates_and_accession_are_validated_and_bounded() {
         review_status: "review status".into(),
         last_evaluated: Some("not-a-date".into()),
         stated_criteria: None,
+        narrative: String::new(),
+        pubmed_ids: Vec::new(),
         imported_on: "not-a-date".into(),
     });
     assert!(case.check(rules()).is_err(), "invalid source dates are not silently retained");
@@ -91,6 +93,55 @@ fn record_source_dates_and_accession_are_validated_and_bounded() {
     case.records[0].source.as_mut().unwrap().imported_on = "2024-01-01".into();
     case.records[0].source.as_mut().unwrap().accession = "x".repeat(MAX_SOURCE_CHARS + 1);
     assert!(case.check(rules()).is_err(), "source accession is bounded");
+}
+
+#[test]
+fn record_source_narrative_and_pubmed_ids_survive_reopen_and_old_saves_default() {
+    let case = full_sample();
+    let json = case.to_json();
+    let reopened = CaseFile::from_json(&json, rules()).unwrap();
+    assert_eq!(reopened, case);
+
+    let mut legacy: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let source_obj = legacy["records"][0]["source"].as_object_mut().unwrap();
+    source_obj.remove("narrative");
+    source_obj.remove("pubmed_ids");
+    let opened_legacy = CaseFile::from_json(&legacy.to_string(), rules()).unwrap();
+    let legacy_source = opened_legacy.records[0].source.as_ref().unwrap();
+    assert_eq!(legacy_source.narrative, "");
+    assert!(legacy_source.pubmed_ids.is_empty());
+}
+
+#[test]
+fn record_source_rejects_overlong_narrative_and_malformed_or_excess_pubmed_ids() {
+    let mut case = full_sample();
+    case.records[0].source.as_mut().unwrap().narrative = "x".repeat(MAX_NARRATIVE_CHARS + 1);
+    assert!(matches!(CaseFile::from_json(&case.to_json(), rules()), Err(CaseError::TooLong { .. })));
+
+    let mut case = full_sample();
+    case.records[0].source.as_mut().unwrap().pubmed_ids =
+        (0..=MAX_PUBMED_IDS).map(|i| format!("{}", 10_000_000 + i)).collect();
+    assert!(matches!(CaseFile::from_json(&case.to_json(), rules()), Err(CaseError::BadReview(_))));
+
+    for bad_pmid in ["", "0", "01234", "abc", " 9042909", "1234567890123"] {
+        let mut case = full_sample();
+        case.records[0].source.as_mut().unwrap().pubmed_ids = vec![bad_pmid.into()];
+        assert!(CaseFile::from_json(&case.to_json(), rules()).is_err(), "{bad_pmid:?} must be refused");
+    }
+}
+
+#[test]
+fn clinvar_narrative_and_code_mentions_stay_separate_from_scored_decisions() {
+    let mut case = full_sample();
+    case.today.clear();
+    case.records[0].criteria.clear();
+    let source = case.records[0].source.as_mut().unwrap();
+    source.stated_criteria = Some("PVS1, PS4".into());
+    source.narrative = "ACMG/AMP Criteria applied: PVS1, PS4.".into();
+    let opened = CaseFile::from_json(&case.to_json(), rules()).unwrap();
+    assert!(opened.today.is_empty());
+    assert!(opened.records[0].criteria.is_empty());
+    assert!(rules().assess(&opened.today).unwrap().class().is_none());
 }
 
 #[test]
@@ -189,6 +240,8 @@ fn full_sample() -> CaseFile {
         review_status: "criteria provided, single submitter".into(),
         last_evaluated: Some("2019-03-01".into()),
         stated_criteria: Some("PP5, PS4_moderate, PVS1".into()),
+        narrative: "Reported in multiple affected probands (PMID: 9042909).".into(),
+        pubmed_ids: vec!["9042909".into()],
         imported_on: "2026-11-21".into(),
     });
     case
@@ -471,4 +524,29 @@ fn a_case_saved_with_other_rules_says_so() {
     let mut case = sample();
     case.rule_set.version = "0.0.1".into();
     assert!(case.saved_with_other_rules(rules()));
+}
+
+#[test]
+fn observations_survive_without_counting_or_naming_a_criterion() {
+    let mut case = sample();
+    case.today.clear();
+    let mut value = serde_json::to_value(&case).unwrap();
+    value["review"] = serde_json::json!({"observations":[{
+        "source":"PMID 9042909", "finding":"BRCA1 c.5266dup", "reason":"",
+        "origin":"documented","verified":false,"codes":[],"report":null
+    }]});
+    let loaded = CaseFile::from_json(&value.to_string(), rules()).unwrap();
+    assert!(loaded.today.is_empty());
+    assert!(!loaded.review.is_empty());
+    assert_eq!(serde_json::to_value(&loaded).unwrap()["review"]["observations"], value["review"]["observations"]);
+    for (key, invalid) in [
+        ("finding", serde_json::json!("a".repeat(2001))),
+        ("report", serde_json::json!(300)),
+        ("codes", serde_json::json!([" "])),
+        ("origin", serde_json::json!("presumed")),
+    ] {
+        let mut bad = value.clone();
+        bad["review"]["observations"][0][key] = invalid;
+        assert!(CaseFile::from_json(&bad.to_string(), rules()).is_err(), "{key}");
+    }
 }

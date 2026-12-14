@@ -232,19 +232,19 @@ fn reading_and_comparison_controls_preserve_the_editing_scope(cx: &mut TestAppCo
         for (control, reading, comparison) in [
             ("reading-view", true, false),
             ("view-compare", true, true),
-            ("report-0", true, true),
             ("view-evidence", true, false),
             ("reading-view", false, false),
         ] {
             draw(cx);
             let bounds = cx.debug_bounds(control).expect("the control is visible");
             cx.simulate_click(bounds.center(), Default::default());
+            draw(cx);
+            if comparison {
+                assert!(cx.debug_bounds("report-0").is_none(), "different condition");
+            }
             workbench.read_with(cx, |this, _| {
                 assert_eq!((this.reading, this.comparison), (reading, comparison), "{control}");
                 assert!(this.editing == Editing::Record(0));
-                if control == "report-0" {
-                    assert_eq!(this.baseline, Some(0));
-                }
             });
         }
     }

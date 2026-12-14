@@ -44,15 +44,7 @@ impl Workbench {
             |this| this.close_guide(),
             cx,
         );
-        let intro = if asks_gene {
-            format!(
-                "Two questions set the strength of {}: one about the gene, then one about the variant. Nothing is applied until you press Apply.",
-                c.code
-            )
-        } else {
-            format!("One question sets the strength of {}. Nothing is applied until you press Apply.", c.code)
-        };
-        let mut body = div().flex().flex_col().gap_6();
+        let mut body = div().flex().flex_col().gap_6().child(self.guide_progress(c, cx));
         if asks_gene {
             body = body.child(self.gene_step(c, cx));
         }
@@ -62,24 +54,77 @@ impl Workbench {
             back,
             kicker: criterion_kicker(c, Some("Strength guide")),
             title: criterion_heading(c, cx),
-            intro: Some(intro),
+            intro: None,
             body,
             footer: Some(self.guide_footer(c, cx)),
         };
         self.focus_page(width, page, cx)
     }
 
+    fn guide_progress(&self, c: &Criterion, cx: &App) -> Div {
+        let gene = self.guide_gene_level.as_deref();
+        let asks_gene = !c.gene_level.is_empty();
+        let skip_variant = gene.and_then(|id| c.gene_level_option(id)).is_some_and(|level| level.steps.is_none());
+        let current = if guide_outcome(c, gene, self.guide_pick.as_deref()).is_some() {
+            "decision"
+        } else if asks_gene && gene.is_none() {
+            "gene"
+        } else {
+            "variant"
+        };
+        let steps = [
+            ("gene", "Gene", asks_gene, gene.is_some()),
+            ("variant", "Variant", !skip_variant, self.guide_pick.is_some() && current == "decision"),
+            ("decision", "Decision", true, false),
+        ];
+        let mut bar = div().flex().gap_2();
+        for (id, label, visible, done) in steps {
+            if !visible {
+                continue;
+            }
+            let active = current == id;
+            let colour = if active || done { cx.theme().foreground } else { cx.theme().border };
+            let text = if done { format!("✓ {label}") } else { label.to_string() };
+            bar = bar.child(
+                div()
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .when(active, |step| {
+                        step.debug_selector(move || format!("guide-current-{id}")).font_weight(FontWeight::BOLD)
+                    })
+                    .child(text)
+                    .child(div().rounded_full().h(px(4.)).bg(colour)),
+            );
+        }
+        bar
+    }
+
     /// Step 1: is loss of function how the gene causes the disease? (Abou Tayoun 2018, Table 1)
     /// Once answered, it folds to the chosen answer with Change, so step 2 comes into view.
     fn gene_step(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
+        if let Some(level) = self.guide_gene_level.as_deref().and_then(|id| c.gene_level_option(id)) {
+            let change = Button::new(SharedString::from(format!("gene-level-change-{}", c.code)))
+                .label("Change the gene's answer")
+                .accessibility_label(format!("Change the {} gene-level answer", c.code))
+                .small()
+                .ghost()
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.guide_gene_level = None;
+                    this.guide_pick = None;
+                    cx.notify();
+                }));
+            return div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(reading(level.short.clone()).flex_1().min_w_0())
+                .child(change);
+        }
         let mut step = page_part("Step 1 · The gene", cx)
             .child(reading("Is loss of function how this gene causes the disease?").font_weight(FontWeight::SEMIBOLD));
-        let answered = self.guide_gene_level.as_deref();
         for (i, level) in c.gene_level.iter().enumerate() {
-            let chosen = answered == Some(level.id.as_str());
-            if answered.is_some() && !chosen {
-                continue;
-            }
             let gives = match level.steps {
                 None => format!("{} does not apply", c.code),
                 Some(0) => "Full strength".to_string(),
@@ -89,7 +134,7 @@ impl Workbench {
             let card = choice_card(
                 format!("gene-level-{}-{i}", c.code),
                 (level.short.clone(), level.situation.clone(), gives),
-                chosen,
+                false,
                 cx,
             )
             .accessibility_label(format!("{} gene level: {}", c.code, level.short))
@@ -98,18 +143,6 @@ impl Workbench {
                 cx.notify();
             }));
             step = step.child(tagged(format!("gene-level-option-{}-{i}", c.code), card));
-        }
-        if answered.is_some() {
-            let change = Button::new(SharedString::from(format!("gene-level-change-{}", c.code)))
-                .label("Change the gene's answer")
-                .accessibility_label(format!("Change the {} gene-level answer", c.code))
-                .small()
-                .ghost()
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.guide_gene_level = None;
-                    cx.notify();
-                }));
-            step = step.child(div().flex().child(change));
         }
         step
     }
@@ -182,7 +215,6 @@ impl Workbench {
 
     /// The bar at the foot: Cancel, and Apply once the answers decide the outcome.
     fn guide_footer(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let outcome = guide_outcome(c, self.guide_gene_level.as_deref(), self.guide_pick.as_deref());
         let label = match outcome {
             Some(result) => apply_words(&c.code, result, result.map_or(0, |s| self.signed_points(c, s))),
@@ -208,14 +240,7 @@ impl Workbench {
                 this.close_guide();
                 cx.notify();
             }));
-        let waiting = match outcome {
-            None => "Choose an answer to see what it gives.",
-            Some(_) => "Check the answer, then apply it.",
-        };
-        div()
-            .child(caption(muted).flex_1().min_w_0().child(waiting))
-            .child(cancel)
-            .child(tagged(format!("guide-apply-{}", c.code), apply))
+        div().child(div().flex_1()).child(cancel).child(tagged(format!("guide-apply-{}", c.code), apply))
     }
 }
 

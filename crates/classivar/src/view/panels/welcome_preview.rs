@@ -9,14 +9,14 @@ use crate::look::{eyebrow, figure};
 use crate::settings::Picture;
 use crate::view::describe::{Scale, scale_for};
 
-/// The height the preview keeps for every picture, so choosing another does not move the page.
-const PREVIEW_HEIGHT: f32 = 400.;
+/// The column has a fixed height. The dial and track fit a shorter window.
+const PREVIEW_HEIGHT: f32 = 288.;
 /// The width the dial and the track may use inside the preview card.
-const PREVIEW_ROOM: (f32, f32) = (560., 380.);
+const PREVIEW_ROOM: (f32, f32) = (418., 282.);
 
 /// The totals that give a class, in words: "6 to 9 points", "−7 or fewer points".
 /// `from` is the class's first point and `to` the next class's first point, as in `Scale::zones`.
-fn zone_range(from: i32, to: i32, scale: &Scale) -> String {
+pub(super) fn zone_range(from: i32, to: i32, scale: &Scale) -> String {
     if from == scale.min {
         format!("{} or fewer points", points_text(to - 1))
     } else if to == scale.max {
@@ -36,7 +36,7 @@ fn preview_words(picture: Picture, pointed: Option<(Class, String)>) -> String {
         Picture::Column => "Each criterion you choose stacks a block on the column.",
         Picture::Track => "Each criterion you choose lays a block along the scale.",
     };
-    format!("{moves} No class is shown until you choose one. Point at a class below to see its points.")
+    format!("{moves} Point to a class to see its point range.")
 }
 
 impl Workbench {
@@ -47,11 +47,11 @@ impl Workbench {
         let card = crate::look::panel(cx)
             .flex_1()
             .min_w_0()
-            .p_6()
+            .p_4()
             .flex()
             .flex_col()
             .items_center()
-            .gap_4()
+            .gap_2()
             .child(eyebrow("How the evidence adds up", cx));
         let Ok(result) = self.rules.assess(&[]) else {
             return card;
@@ -71,7 +71,7 @@ impl Workbench {
             div()
                 .debug_selector(move || id.clone())
                 .w_full()
-                .h(px(PREVIEW_HEIGHT))
+                .h(px(if self.picture == Picture::Column { 444. } else { PREVIEW_HEIGHT }))
                 .flex()
                 .items_center()
                 .justify_center()

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use classivar_core::rules::{Fact, Hint, ReviewStep};
+use classivar_core::rules::{Fact, Hint, ReviewStep, RuleSet};
 
 use super::focus::{reading, tagged};
 use super::page::step_name;
@@ -71,8 +71,8 @@ impl Workbench {
                     .flex()
                     .flex_col()
                     .gap_0p5()
-                    .child(crate::look::eyebrow("Variant context (optional)", cx))
-                    .child(caption(muted).whitespace_normal().child(summary)),
+                    .child(crate::look::eyebrow("Variant type and splicing", cx))
+                    .when(any, |d| d.child(caption(muted).whitespace_normal().child(summary))),
             )
             .child(tagged("guided-facts-toggle".into(), toggle));
         let mut card = crate::look::card(cx).flex().flex_col().gap_3().child(head);
@@ -139,19 +139,23 @@ impl Workbench {
 
     fn hint_item(&self, hint: &Hint, cx: &App) -> Div {
         let muted = cx.theme().muted_foreground;
-        let source = self
-            .rules
-            .source(&hint.source)
-            .map(|s| s.citation.split('.').next().unwrap_or(&s.citation).trim())
-            .unwrap_or(&hint.source);
-        let note = format!("{}: {} · {}", step_name(&hint.fact), answer_label(&hint.answer), source);
         div()
             .flex()
             .flex_col()
             .gap_0p5()
             .child(reading(hint.text.clone()))
-            .child(caption(muted).whitespace_normal().child(note))
+            .child(caption(muted).whitespace_normal().child(hint_note(self.rules, hint)))
     }
+}
+
+/// A hint's short label: its fact and answer, then the first author of its source,
+/// such as "Consequence: Missense · Richards S, et al".
+pub(in crate::view::panels) fn hint_note(rules: &RuleSet, hint: &Hint) -> String {
+    let source = rules
+        .source(&hint.source)
+        .map(|s| s.citation.split('.').next().unwrap_or(&s.citation).trim())
+        .unwrap_or(&hint.source);
+    format!("{}: {} · {}", step_name(&hint.fact), answer_label(&hint.answer), source)
 }
 
 #[cfg(test)]

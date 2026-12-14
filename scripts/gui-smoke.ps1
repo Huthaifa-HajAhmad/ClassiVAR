@@ -16,6 +16,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1 -Exe path\to\classivar.exe
 # Screenshots are written to %TEMP%\classivar-smoke and the paths are printed.
 param(
+    [switch]$SettingsOnly,
     [string]$Exe = "",
     [string]$OutDir = (Join-Path $env:TEMP "classivar-smoke")
 )
@@ -287,18 +288,28 @@ try {
     # (Page Up or Page Down with the pointer over it) until the button is fully on screen.
     function Scroll-To-Button([string]$name) {
         $previous = -1
+        $fineScroll = $false
         for ($i = 0; $i -lt 12; $i++) {
             $r = (Find-Button-Like $name).Current.BoundingRectangle
             $area = Get-ListArea
             # Leave a margin at the foot: a button on the very bottom edge can sit
             # under the taskbar, where a click lands outside the app.
             if ($r.Y -ge $area.Top -and ($r.Y + $r.Height) -le ($area.Bottom - 60)) { return }
+            # At minimum height a page can jump over the entire clickable area.
+            # After passing the button, move one wheel notch at a time.
             if ($r.Y -eq $previous) { return }
+            if ($previous -ge $area.Top -and $r.Y -lt $area.Top) { $fineScroll = $true }
             $previous = $r.Y
             Point-At-List
-            if ($r.Y -lt $area.Top) { Press-Key "{PGUP}" } else { Press-Key "{PGDN}" }
+            if ($fineScroll) {
+                Focus-App
+                $delta = if ($r.Y -lt $area.Top) { 120 } else { -120 }
+                $data = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$delta), 0)
+                [ClassiVarSmokeWin]::mouse_event(0x0800, 0, 0, $data, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 450
+            } elseif ($r.Y -lt $area.Top) { Press-Key "{PGUP}" } else { Press-Key "{PGDN}" }
         }
-        throw "could not scroll the button into view: $name"
+        throw "could not scroll $name into view at $r (top $($area.Top), bottom $($area.Bottom))"
     }
     # Put the criteria list back at the top, so the next steps start from a known
     # place. The first controls in the list are the category tabs (no helper or guide
@@ -353,10 +364,74 @@ try {
     }
 
     Focus-App
+    if ($SettingsOnly) {
+        Click-Button "Settings"
+        $main = $h
+        for ($i = 0; $i -lt 25; $i++) {
+            $front = [ClassiVarSmokeWin]::GetForegroundWindow()
+            if ($front -ne $main -and $front -ne 0) { break }
+            Start-Sleep -Milliseconds 150
+        }
+        $foreground = [System.Windows.Automation.AutomationElement]::FromHandle($front)
+        if ($front -eq $main -or $foreground.Current.ProcessId -ne $proc.Id) {
+            throw "Settings is not the front ClassiVAR window"
+        }
+        $h = $front
+        $null = Find-Button "number font: Consolas"
+        $null = Capture "settings-appearance"
+        Click-Button "number font: IBM Plex Mono"
+        Click-Button "Layout"
+        Click-Button "panel width: Wide"
+        Click-Button "chart: Track"
+        $null = Capture "settings-layout"
+        Click-Button "Reset layout"
+        if (-not (Select-String -Path $settings -SimpleMatch "number_font=IBM Plex Mono" -Quiet)) {
+            throw "Reset layout lost the selected font"
+        }
+        Click-Button "Appearance"
+        Click-Button "number font: Consolas"
+        if (-not (Select-String -Path $settings -SimpleMatch "number_font=System font" -Quiet)) {
+            throw "Consolas was not saved"
+        }
+        Click-Button "theme: Dark"
+        Click-Button "Help"
+        $null = Capture "settings-help"
+        Click-Button "About"
+        $null = Capture "settings-about"
+        Press-Escape
+        $h = $main
+        Focus-App
+        Write-Host "Settings smoke passed."
+        return
+    }
     # The first frame can be captured before the window has painted, so wait
     # for a control to appear in the accessibility tree first (it is pushed
     # with the first painted frame), then capture and check the background.
-    Click-Button "Start new variant"
+    $null = Find-Button "How classification works"
+    $null = Capture "00-start"
+    Click-Button "How classification works"
+    $null = Find-Button "Close the classification guide"
+    $null = Capture "00-guide"
+    Click-Button "Close the classification guide"
+    Click-Button "Start guided review"
+    $null = Find-Button "Review criteria"
+    $null = Capture "00-variant-intake"
+    Click-Button "Back to start"
+    Click-Button "Find a report"
+    $null = Find-Button "Back to start"
+    $null = Capture "00-report-intake"
+    Click-Button "Back to start"
+    Click-Button "Choose criteria directly"
+    Click-Button "Investigate"
+    Click-Button "Add observation"
+    Set-BoxText "Observation" "BRCA1 c.5266dup"
+    $null = Capture "00-observation"
+    Click-Button "Done"
+    $null = Find-Button "Edit observation 1"
+    Click-Button "Edit observation 1"
+    Click-Button "Remove"
+    Click-Button "Confirm removal"
+    Click-Button "Back to review"
     $null = Find-Button-Like "Save case*"
     $light = Capture "01-light"
     if ($light.Background.R -lt 200) { throw "the app did not start in the light theme" }
@@ -890,6 +965,11 @@ try {
     Click-Button "New variant"
     Click-Button "Guided review: one step at a time"
     Find-Button-Like "Step 1, Population*" | Out-Null
+    Scroll-To-Button "Review BA1*"
+    Click-Button-Like "Review BA1*"
+    Find-Button-Like "Apply BA1*" | Out-Null
+    Capture "10a-review-rule" | Out-Null
+    Click-Button "Back to the criteria from BA1"
     Scroll-To-Button "Mark BA1 as does not apply"
     Click-Button "Mark BA1 as does not apply"
     Find-Button-Like "Clear the review of BA1*" | Out-Null

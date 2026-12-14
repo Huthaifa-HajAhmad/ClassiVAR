@@ -166,20 +166,27 @@ pub(super) fn copy_note(changes: &[Change]) -> Option<String> {
 }
 
 impl Workbench {
-    pub(super) fn latest_candidates(&self) -> Vec<usize> {
-        classivar_core::latest_candidates(
-            self.records
-                .iter()
-                .map(|r| (r.year, Condition::compare(self.variant.condition.as_ref(), r.condition.as_ref()))),
-        )
+    /// Each earlier report's date, and how its condition matches the case's.
+    fn report_dates(&self) -> Vec<(classivar_core::ReportDate, classivar_core::ConditionMatch)> {
+        self.records
+            .iter()
+            .map(|r| (r.year, Condition::compare(self.variant.condition.as_ref(), r.condition.as_ref())))
+            .collect()
     }
 
+    /// Every earlier report that may be compared with today: any report not for another condition.
+    pub(super) fn comparable_reports(&self) -> Vec<usize> {
+        self.report_dates()
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, condition))| *condition != classivar_core::ConditionMatch::Different)
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// The report compared with today: the curator's choice, or the one the dates name as latest.
     pub(super) fn selected_latest(&self) -> Option<usize> {
-        let candidates = self.latest_candidates();
-        match candidates.as_slice() {
-            [i] => Some(*i),
-            several => self.latest_choice.filter(|i| several.contains(i)),
-        }
+        classivar_core::comparison_index(&self.report_dates(), self.latest_choice)
     }
 
     /// Copy the selected report's evidence into today's evidence, to adjust from there.

@@ -5,7 +5,9 @@ Background and decisions: see `docs/design/design-brief.md`.
 
 ## 1. Summary
 
-A desktop app for variant curation. You enter a variant and the evidence, and the app shows how the classification is built: points, class, what is missing, and what would change it. It is meant for real work and plain-language on-demand rule explanations; it is not a teaching or practice-case application.
+A first review should lead from a checked coordinate to a sourced observation and a deliberate decision. A report review should expose what the lab documented and which citations overlap. Reading a guide, saving a finding and exploring a hypothetical result leave the score unchanged.
+
+ClassiVAR helps curators examine a laboratory's published reasoning and build an independent interpretation for a variant and disease. Each finding can be linked to a source, a report and one or more criteria. The curator decides what counts. The workbench explains the result, disagreements and remaining gaps under the loaded rules.
 
 ## 2. Problem
 

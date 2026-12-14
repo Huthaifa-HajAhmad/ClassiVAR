@@ -172,7 +172,7 @@ impl Workbench {
         variant: Option<&str>,
         cx: &mut Context<Self>,
     ) -> Vec<Div> {
-        let mut sections = vec![explanation_section("Verdict against the latest report").child(self.verdict_card(
+        let mut sections = vec![explanation_section("Verdict against the compared report").child(self.verdict_card(
             reevaluation.filter(|_| incomplete.is_empty()),
             incomplete,
             cx,
@@ -182,8 +182,9 @@ impl Workbench {
                 sections.insert(0, focus);
             }
             if incomplete.is_empty() && re.latest_index.is_some() && re.verdict.is_some() {
-                sections
-                    .push(explanation_section("What changed since the latest record").child(self.reasons_list(re, cx)));
+                sections.push(
+                    explanation_section("How the compared report differs from today").child(self.reasons_list(re, cx)),
+                );
             }
             if !re.records.is_empty() {
                 if re.today.as_ref().is_ok_and(|today| today.class().is_some()) {

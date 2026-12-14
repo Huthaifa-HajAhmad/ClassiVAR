@@ -29,6 +29,7 @@ mod focus;
 mod frame;
 mod gene_cards;
 mod gene_drawer;
+mod guidance;
 mod guide_page;
 mod guided;
 mod helper_bar;
@@ -44,10 +45,12 @@ mod identity_card;
 mod insights;
 mod inspector;
 mod interactions;
+mod investigation;
 mod lanes;
 mod makeup;
 mod picture;
 mod point_axis;
+mod primer;
 mod rail;
 mod record_fields;
 mod records;
@@ -63,6 +66,7 @@ mod variant_card;
 mod verdict;
 mod welcome;
 mod welcome_more;
+pub(crate) use welcome_more::chart_sketch;
 mod welcome_preview;
 mod what_if;
 
@@ -135,14 +139,13 @@ impl Workbench {
         let unsaved = self.has_unsaved_changes(cx);
         let (background, foreground) = (cx.theme().background, cx.theme().foreground);
         let (rail, sheet) = self.measure_stage(window, cx);
-        let middle = div().flex_1().min_w_0().h_full().flex().flex_col().child(self.results_panel(
-            &result,
-            reevaluation.as_ref(),
-            &incomplete,
-            variant.as_deref(),
-            cx,
-        ));
-
+        let intake = self.review_layout.case_open && self.review_first() && self.today.is_empty();
+        let content = if self.show_guidance() {
+            self.guidance_panel(cx)
+        } else {
+            self.results_panel(&result, reevaluation.as_ref(), &incomplete, variant.as_deref(), cx)
+        };
+        let middle = div().flex_1().min_w_0().h_full().flex().flex_col().child(content);
         let compact = self.stage.compact.get() && !self.reading;
         div()
             .size_full()
@@ -153,8 +156,8 @@ impl Workbench {
             .text_color(foreground)
             .child(self.top_bar(unsaved, cx))
             .children(self.file_status_banner(unsaved, cx))
-            .when(self.review_first(), |body| body.child(self.case_context(cx)))
-            .when(compact, |body| body.child(self.compact_assessment(&result, cx)))
+            .when(self.review_first() && !intake, |body| body.child(self.case_context(cx)))
+            .when(compact && !intake, |body| body.child(self.compact_assessment(&result, cx)))
             .child(self.stage_row(middle, (rail, sheet), variant.as_deref(), cx))
             .children(self.confirm_modal(cx))
             .into_any_element()
@@ -192,6 +195,8 @@ impl Workbench {
             || self.raising.is_some()
             || self.gene_cards_open
             || self.review_layout.case_open
+            || self.investigation.open
+            || self.review_layout.primer
             || self.review_layout.summary
             || self.helper_entries().iter().any(|entry| entry.open);
         let sheet = if self.reading {

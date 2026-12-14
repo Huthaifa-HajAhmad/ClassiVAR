@@ -2,11 +2,8 @@
 //! carry the design. Colours that *mean* something stay in `design.rs`; the
 //! chrome colours come from the theme (`assets/classivar-theme.json`).
 //!
-//! The idea is "a calm instrument". Panels float on a soft canvas with real
-//! shadows. Numbers, criterion codes and small labels use a monospaced face
-//! (IBM Plex Mono by default, JetBrains Mono on the dial), so values line up and
-//! read as measurements; everything else uses the interface font (Source Sans 3
-//! by default). One accent per state, never two.
+//! Numbers and criterion codes use a monospaced face so values line up.
+//! Appearance settings choose the system or bundled fonts for each role.
 //!
 //! Spacing follows a 4 px grid: 4, 8, 12, 16, 24, 32. Corners: 16 for panels,
 //! 10 for controls and cards inside a panel, 6 for chips.
@@ -160,17 +157,14 @@ pub fn figure(size: f32, cx: &App) -> Div {
         .font_weight(FontWeight::SEMIBOLD)
 }
 
-/// The largest words on screen: the class.
+/// The main question on a review page.
 pub fn question() -> Div {
-    div()
-        .text_size(rems((28.) / 16.))
-        .line_height(rems((34.) / 16.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .whitespace_normal()
+    div().text_size(rems(25. / 16.)).line_height(rems(29. / 16.)).font_weight(FontWeight::BOLD).whitespace_normal()
 }
 
 pub fn dial_figure(size: f32, cx: &App) -> Div {
-    figure(size, cx).font_family(crate::settings::current(cx).number_font.dial_family())
+    let font = crate::settings::current(cx).number_font;
+    figure(size, cx).when(font == crate::settings::NumberFont::Original, |text| text.font_family(font.dial_family()))
 }
 
 pub fn display() -> Div {

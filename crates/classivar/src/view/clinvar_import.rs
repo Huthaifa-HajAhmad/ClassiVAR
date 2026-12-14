@@ -46,7 +46,11 @@ impl Workbench {
                     let room = MAX_RECORDS.saturating_sub(self.records.len());
                     let plan = import_plan(variation, &existing.collect(), room, &fetched.fetched_on);
                     self.file_status = Some(Status::attention(import_summary(&plan, &variation.accession)));
+                    let open_reports = self.review_layout.case_open && !plan.records.is_empty();
                     self.records.extend(plan.records);
+                    if open_reports {
+                        self.investigate();
+                    }
                     self.next_record = Self::next_record_number(&self.records);
                 } else {
                     self.file_status = Some(Status::attention("ClinVar says it has no such variation."));

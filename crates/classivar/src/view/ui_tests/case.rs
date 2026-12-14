@@ -16,7 +16,7 @@ use gpui_kit::component::ThemeMode;
 use super::window::{draw, open};
 use crate::view::{Choice, Editing, Lookup, Mode};
 
-fn brca1() -> VariantIdentity {
+pub(super) fn brca1() -> VariantIdentity {
     VariantIdentity {
         allele_id: Some("CA003404".into()),
         grch38: Some("NC_000017.11:g.43057065dup".into()),
@@ -58,6 +58,8 @@ fn submission(accession: &str, class: Class, mondo: &str) -> ClinVarSubmission {
         review_status: "criteria provided, single submitter".into(),
         condition: Some(hboc(mondo)),
         stated_criteria: Some("PS4, PVS1".into()),
+        narrative: String::new(),
+        pubmed_ids: Vec::new(),
     }
 }
 
@@ -406,4 +408,41 @@ fn the_clingen_condition_pills_draw_and_only_the_chosen_one_is_marked(cx: &mut T
         // Drawing is the check: the pills (open and chosen) render without a panic.
         draw(cx);
     }
+}
+
+/// Any report for this condition can be compared, not only the one the dates name
+/// latest, and the curator's choice is saved and reopened.
+#[gpui::test]
+fn an_older_report_for_this_condition_can_be_compared_and_the_choice_is_saved(cx: &mut TestAppContext) {
+    use classivar_core::ReportDate;
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.set_mode(Mode::ReportedVariant);
+        this.variant.condition = None;
+        this.records[0].year = ReportDate::from_evaluation(Some("2026-12-01"));
+        this.records[1].year = ReportDate::from_evaluation(Some("2026-01-01"));
+        assert_eq!(this.selected_latest(), Some(0), "the dates name the newest report by default");
+        this.latest_choice = Some(1);
+        assert_eq!(this.selected_latest(), Some(1), "the curator's choice of an older report wins");
+        let case = this.case_file(cx);
+        assert_eq!(case.comparison_record, Some(1), "the choice is saved with the case");
+        this.apply_case(case, window, cx);
+        assert_eq!(this.compare_with_records().1.unwrap().latest_index, Some(1));
+    });
+}
+
+/// A report for another condition is never offered for comparison, and a saved
+/// choice of it is ignored in favour of the report that is compared.
+#[gpui::test]
+fn a_report_for_another_condition_cannot_be_chosen_for_comparison(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.set_mode(Mode::ReportedVariant);
+        assert_eq!(this.comparable_reports(), vec![1]);
+        this.latest_choice = Some(0);
+        assert_eq!(this.selected_latest(), Some(1));
+        assert_eq!(this.compare_with_records().1.unwrap().latest_index, Some(1));
+    });
 }

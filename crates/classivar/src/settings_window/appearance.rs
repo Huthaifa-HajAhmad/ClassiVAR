@@ -17,7 +17,7 @@ impl SettingsWindow {
             "interface-font",
             InterfaceFont::ALL,
             p.interface_font,
-            InterfaceFont::label,
+            InterfaceFont::display_name,
             |p, v| p.interface_font = v,
             cx,
         );
@@ -25,7 +25,7 @@ impl SettingsWindow {
             "number-font",
             NumberFont::ALL,
             p.number_font,
-            NumberFont::label,
+            NumberFont::display_name,
             |p, v| p.number_font = v,
             cx,
         );
@@ -33,12 +33,12 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .child(heading("Appearance", "Adjust how words and numbers look.", cx))
-            .child(row("Theme", "A light or dark workspace.", theme, cx))
-            .child(row("Interface font", "For reading and controls.", font, cx))
-            .child(row("Numbers and codes", "Original keeps JetBrains Mono on the dial.", number, cx))
-            .child(row("Text size", "Larger text also increases line spacing.", size, cx))
-            .child(self.preview(cx))
+            .child(crate::look::question().child("Appearance"))
+            .child(row("Theme", theme, cx))
+            .child(row("Interface font", font, cx))
+            .child(row("Numbers and codes", number, cx))
+            .child(row("Text size", size, cx))
+            .child(font_preview(cx))
     }
 
     pub(super) fn layout(&self, cx: &mut Context<Self>) -> Div {
@@ -56,11 +56,11 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .child(heading("Layout", "Give your work the room it needs.", cx))
-            .child(row("Spacing", "Space around groups and evidence rows.", density, cx))
-            .child(row("Evidence panel", "The result keeps room alongside your evidence.", width, cx))
-            .child(row("Default chart", "Every picture explains the same evidence.", picture, cx))
-            .child(self.preview(cx))
+            .child(crate::look::question().child("Layout"))
+            .child(row("Spacing", density, cx))
+            .child(row("Evidence panel", width, cx))
+            .child(row("Chart", picture, cx))
+            .child(layout_preview(p, cx))
     }
 
     fn choices<T: Copy + PartialEq + 'static>(
@@ -79,7 +79,7 @@ impl SettingsWindow {
             .map(|(i, value)| {
                 let selector = format!("settings-{id}-{i}");
                 let button = crate::look::segment(selector.clone(), label(value), value == selected, cx)
-                    .accessibility_label(format!("{id}: {}", label(value)))
+                    .accessibility_label(format!("{}: {}", id.replace('-', " "), label(value)))
                     .on_click(cx.listener(move |_, _, window, cx| {
                         let mut next = settings::current(cx);
                         change(&mut next, value);
@@ -90,50 +90,55 @@ impl SettingsWindow {
             .collect();
         crate::look::segmented(buttons, cx).flex_wrap()
     }
-
-    fn preview(&self, cx: &App) -> Div {
-        let p = settings::current(cx);
-        div()
-            .mt_6()
-            .p(px(20. * p.density.scale()))
-            .rounded(px(crate::look::CARD_RADIUS))
-            .bg(cx.theme().muted)
-            .flex()
-            .flex_col()
-            .gap(px(8. * p.density.scale()))
-            .child(crate::look::eyebrow("Preview", cx))
-            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child("Review the evidence"))
-            .child(div().text_sm().child("Each criterion remains your decision."))
-            .child(
-                div()
-                    .font_family(cx.theme().mono_font_family.clone())
-                    .text_sm()
-                    .child("PVS1   PM2   PP3     +1  +2  +4"),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child("Appearance changes do not change evidence or classifications."),
-            )
-    }
 }
 
-fn row(title: &str, description: &str, control: Div, cx: &App) -> Div {
+fn font_preview(cx: &App) -> Div {
     div()
+        .mt_4()
+        .p_4()
+        .rounded_lg()
+        .bg(cx.theme().muted)
         .flex()
         .flex_col()
-        .gap_3()
-        .py_4()
-        .border_b_1()
-        .border_color(cx.theme().border)
+        .gap_2()
+        .child(
+            div().text_base().font_weight(FontWeight::SEMIBOLD).child("How common is the variant in population data?"),
+        )
         .child(
             div()
                 .flex()
-                .flex_col()
-                .gap_1()
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(description.to_string())),
+                .flex_wrap()
+                .gap_4()
+                .child(crate::look::figure(16., cx).child("BA1   BS1   PM2"))
+                .child(crate::look::dial_figure(16., cx).child("−2   +1   +4")),
         )
-        .child(div().flex().child(control))
+}
+
+/// Show the proportions of the standard desktop window with its history rail closed.
+fn layout_preview(p: Preferences, cx: &App) -> Div {
+    let share = p.panel_width.review_width(1240., 0., false) / (1240. - 32. - 16.);
+    let gap = 12. * p.density.scale();
+    let panel = || div().rounded_md().bg(cx.theme().popover).p(px(gap)).flex().flex_col().gap(px(gap));
+    let line = || div().h(px(6.)).rounded_full().bg(cx.theme().border);
+    let evidence = panel()
+        .debug_selector(|| "settings-preview-evidence".into())
+        .w(relative(share))
+        .child("Evidence")
+        .child(line())
+        .child(line().w(relative(0.7)));
+    let shape = crate::view::chart_sketch(p.picture, cx.theme().is_dark());
+    let chart = panel().flex_1().min_w_0().items_center().child(p.picture.name()).child(shape);
+    div().mt_4().flex().gap(px(gap)).p(px(gap)).bg(cx.theme().muted).rounded_lg().child(evidence).child(chart)
+}
+
+fn row(title: &str, control: Div, cx: &App) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .py_3()
+        .border_b_1()
+        .border_color(cx.theme().border)
+        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
+        .child(div().flex().min_w_0().child(control))
 }

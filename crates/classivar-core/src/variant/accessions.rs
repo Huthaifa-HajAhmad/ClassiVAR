@@ -127,6 +127,10 @@ pub fn accession(build: Build, chromosome: &str) -> Option<&'static str> {
     CHROMOSOMES.iter().position(|c| *c == chromosome).map(|at| table(build)[at])
 }
 
+pub(super) fn grch38_chromosome(value: &str) -> Option<&'static str> {
+    GRCH38.iter().position(|id| *id == value).map(|i| CHROMOSOMES[i]).filter(|name| *name != "MT")
+}
+
 /// The build an accession names: `Some(build)` for a nuclear chromosome
 /// accession, `None` for MT (it is in both builds) or for an accession this
 /// table does not know (never guessed).

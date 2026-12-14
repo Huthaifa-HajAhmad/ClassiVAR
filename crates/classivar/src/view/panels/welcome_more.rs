@@ -8,7 +8,7 @@ use crate::look::eyebrow;
 use crate::settings::Picture;
 
 /// A small drawing of each picture, using the class colours in scale order.
-fn sketch(picture: Picture, dark: bool) -> AnyElement {
+pub(crate) fn chart_sketch(picture: Picture, dark: bool) -> AnyElement {
     let fills: Vec<Hsla> = CLASSES.iter().map(|class| class_fill(*class, dark).into()).collect();
     match picture {
         Picture::Dial => canvas(
@@ -56,28 +56,6 @@ fn sketch(picture: Picture, dark: bool) -> AnyElement {
     }
 }
 
-fn picture_note(picture: Picture) -> &'static str {
-    match picture {
-        Picture::Dial => "A needle swings to the total across the class bands.",
-        Picture::Column => "The evidence stacks up, beside earlier lab reports.",
-        Picture::Track => "The evidence laid end to end along the points scale.",
-    }
-}
-
-/// The name of a picture and a line about it. The chosen card is marked by its edge, raised fill and tick.
-fn picture_words(picture: Picture, (ink, muted): (Hsla, Hsla)) -> Div {
-    let name = picture.name().to_string();
-    div()
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .flex_col()
-        .items_start()
-        .gap_1()
-        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(ink).child(name))
-        .child(div().w_full().text_xs().text_color(muted).whitespace_normal().text_left().child(picture_note(picture)))
-}
-
 impl Workbench {
     /// Three cards, one per picture; the one chosen is marked, and the choice is remembered.
     pub(super) fn picture_choices(&self, cx: &mut Context<Self>) -> Div {
@@ -85,13 +63,13 @@ impl Workbench {
         for picture in Picture::ALL {
             row = row.child(self.picture_card(picture, cx));
         }
-        div().flex().flex_col().gap_3().child(eyebrow("Choose how the class is drawn", cx)).child(row)
+        div().flex().flex_col().gap_3().child(eyebrow("View", cx)).child(row)
     }
 
-    /// One picture's card: a small drawing, its name and a line about it.
+    /// One picture's card: a small drawing, its name and selected state.
     fn picture_card(&self, picture: Picture, cx: &mut Context<Self>) -> Button {
         let theme = cx.theme();
-        let (ink, muted, line, dark) = (theme.foreground, theme.muted_foreground, theme.border, theme.is_dark());
+        let (ink, line, dark) = (theme.foreground, theme.border, theme.is_dark());
         let chosen = self.picture == picture;
         // The chosen card is raised: the panel colour, a firm edge and a small shadow. The
         // others sit back on the quiet fill, and lighten while the pointer is over them.
@@ -119,56 +97,15 @@ impl Workbench {
                     .flex()
                     .items_center()
                     .gap_4()
-                    .child(div().w(px(96.)).flex().justify_center().child(sketch(picture, dark)))
-                    .child(picture_words(picture, (ink, muted)))
+                    .child(div().w(px(96.)).flex().justify_center().child(chart_sketch(picture, dark)))
+                    .child(
+                        div().flex_1().text_base().font_weight(FontWeight::SEMIBOLD).child(picture.name().to_string()),
+                    )
                     .when(chosen, |row| {
                         row.child(Icon::new(IconName::CircleCheck).w(px(18.)).h(px(18.)).flex_none().text_color(ink))
                     }),
             )
             .on_click(cx.listener(move |this, _, _, cx| this.choose_picture(picture, cx)))
-    }
-
-    /// What the app does and what it does not, in four short statements.
-    pub(super) fn promises(&self, cx: &App) -> Div {
-        let muted = cx.theme().muted_foreground;
-        let statement = |label: &'static str, title: &'static str, body: &'static str| {
-            div()
-                .flex_1()
-                .min_w(px(200.))
-                .flex()
-                .flex_col()
-                .gap_1()
-                .pt_3()
-                .border_t_1()
-                .border_color(cx.theme().border)
-                .child(eyebrow(label, cx))
-                .child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(title))
-                .child(div().text_sm().text_color(muted).child(body))
-        };
-        div()
-            .flex()
-            .flex_wrap()
-            .gap_6()
-            .child(statement(
-                "You decide",
-                "Every criterion is your choice",
-                "You pick each criterion and its strength. ClassiVAR never applies one for you.",
-            ))
-            .child(statement(
-                "It explains",
-                "How the evidence makes the class",
-                "It adds up the points, shows what moves the class, and compares today with earlier reports.",
-            ))
-            .child(statement(
-                "Not for clinical reports",
-                "Research use only",
-                "The rules stay UNVERIFIED until a qualified curator reviews them, and every class says so.",
-            ))
-            .child(statement(
-                "Scope",
-                "Germline sequence variants",
-                "Not built for copy-number variants (ACMG/ClinGen CNV points), mitochondrial variants, somatic or cancer variants, or low-penetrance risk alleles: those use other frameworks.",
-            ))
     }
 
     /// The rules the app is running, at the foot of the opening screen.
@@ -184,6 +121,6 @@ impl Workbench {
             .border_t_1()
             .border_color(cx.theme().border)
             .child(super::picture::status_pill(self.rules, cx))
-            .child(caption(muted).child(format!("Rule file: {} ({})", self.rules.meta.name, self.rules.meta.id)))
+            .child(caption(muted).child("Research only · Germline sequence variants"))
     }
 }

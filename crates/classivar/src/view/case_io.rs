@@ -45,7 +45,7 @@ impl Workbench {
             criteria: to_applied(&r.evidence),
         };
         CaseFile {
-            comparison_record: self.latest_choice.filter(|i| self.latest_candidates().contains(i)),
+            comparison_record: self.latest_choice,
             review: self.review.clone(),
             format: classivar_core::CASE_FORMAT,
             app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -136,7 +136,6 @@ impl Workbench {
     pub(crate) fn apply_case(&mut self, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
         self.category = None;
         self.latest_choice = case.comparison_record;
-        self.baseline = None;
         self.reading = false;
         self.comparison = false;
         self.inspected = None;
@@ -145,6 +144,7 @@ impl Workbench {
         let (today, changes) = carry_forward(self.rules, &case.today);
         let adjusted = open_notes(&changes);
         self.today = today.into_iter().collect();
+        self.investigation = Default::default();
         self.review = case.review.clone();
         self.facts_open = false;
         self.records = case
@@ -237,13 +237,13 @@ impl Workbench {
         self.guided = None;
         self.sources_for = Editing::Today;
         self.case_gene.clear();
-        self.baseline = None;
         self.reading = false;
         self.comparison = false;
         self.inspected = None;
         self.preview = false;
         self.pending_gene_box = None;
         self.today.clear();
+        self.investigation = Default::default();
         self.review = Default::default();
         self.facts_open = false;
         self.records.clear();
