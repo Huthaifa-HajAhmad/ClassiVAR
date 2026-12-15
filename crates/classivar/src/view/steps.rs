@@ -28,6 +28,8 @@ pub(super) struct CaseFacts {
     pub observations: usize,
     pub reports: usize,
     pub reviewed: usize,
+    /// Reviewed criteria the curator deferred: still open.
+    pub deferred: usize,
     pub total: usize,
     pub counted: usize,
     /// The lab whose report is being reconstructed, and how many criteria it has so far.
@@ -85,7 +87,12 @@ impl Step {
             Step::Condition => facts.condition.is_some() && facts.gene_link_decided,
             // Imported reports are only read; an observation is something the curator kept.
             Step::Evidence => facts.observations > 0,
-            Step::Criteria => facts.reconstructing.is_none() && facts.total > 0 && facts.reviewed == facts.total,
+            Step::Criteria => {
+                facts.reconstructing.is_none()
+                    && facts.total > 0
+                    && facts.reviewed == facts.total
+                    && facts.deferred == 0
+            }
             Step::Result => false,
         }
     }
@@ -114,6 +121,10 @@ impl Step {
             },
             Step::Criteria => match &facts.reconstructing {
                 Some((lab, entered)) => format!("{lab} · {entered} entered"),
+                None if facts.deferred > 0 => format!(
+                    "{} of {} reviewed, {} deferred · {} counted",
+                    facts.reviewed, facts.total, facts.deferred, facts.counted
+                ),
                 None => format!("{} of {} reviewed · {} counted", facts.reviewed, facts.total, facts.counted),
             },
             Step::Result => facts.class.clone(),
@@ -178,6 +189,7 @@ mod tests {
             observations: 1,
             reports: 2,
             reviewed: 26,
+            deferred: 0,
             total: 26,
             counted: 5,
             reconstructing: None,
@@ -206,6 +218,13 @@ mod tests {
         assert!(Step::Condition.done(&decided));
         assert_eq!(Step::Condition.summary(&decided), "RYR1-related myopathy · RYR1");
         assert!(Step::Evidence.done(&decided));
+    }
+
+    #[test]
+    fn deferred_criteria_keep_the_criteria_step_open() {
+        let facts = CaseFacts { reviewed: 26, deferred: 2, total: 26, counted: 3, ..Default::default() };
+        assert!(!Step::Criteria.done(&facts), "a deferred criterion is still an open question");
+        assert_eq!(Step::Criteria.summary(&facts), "26 of 26 reviewed, 2 deferred · 3 counted");
     }
 
     #[test]

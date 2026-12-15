@@ -164,7 +164,6 @@ impl Workbench {
     pub(super) fn go_to(&mut self, step: Step) {
         self.close_pages();
         self.welcome = false;
-        self.review_layout.history_open = false;
         // A lab's record stays open on the steps that show it (Evidence, Criteria, Result);
         // the variant and condition pages are always today's case.
         if matches!(step, Step::Variant | Step::Condition) {

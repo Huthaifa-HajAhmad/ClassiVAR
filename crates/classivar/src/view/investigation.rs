@@ -37,6 +37,10 @@ impl Workbench {
             Editing::Record(i) => Some(i),
             Editing::Today => self.selected_latest().or_else(|| (!self.records.is_empty()).then_some(0)),
         };
+        // A report is never compared with itself.
+        if self.investigation.compare == self.investigation.report {
+            self.investigation.compare = None;
+        }
     }
 
     /// Show lab report `index` on the Evidence page. Reading is not editing: whose

@@ -70,15 +70,17 @@ impl Workbench {
             warning_ink(),
         ))
         .when_some(self.records.iter().position(|r| r.class.is_none()), |card, index| {
-            card.child(
+            card.child(super::focus::tagged(
+                "edit-incomplete-report".into(),
                 crate::look::secondary_button("edit-incomplete-report", "Edit unfinished report", cx).small().on_click(
                     cx.listener(move |this, _, window, cx| {
                         this.go_to(Step::Evidence);
                         this.show_record(index, window, cx);
+                        this.read_report(index);
                         cx.notify();
                     }),
                 ),
-            )
+            ))
         })
         .into_any_element()
     }

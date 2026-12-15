@@ -2,13 +2,22 @@
 
 use super::*;
 
+/// Where report `i` sits once report `removed` is gone: one place earlier when it came
+/// after it, nowhere when it was the one removed.
+fn after_removal(i: usize, removed: usize) -> Option<usize> {
+    match i.cmp(&removed) {
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(i - 1),
+        std::cmp::Ordering::Less => Some(i),
+    }
+}
+
 impl Workbench {
     pub(super) fn set_mode(&mut self, mode: Mode) {
         self.welcome = false;
         self.category = None;
         self.pointed_zone = None;
         self.close_pages();
-        self.review_layout.history_open = false;
         self.comparison = false;
         self.inspected = None;
         self.hovered = None;
@@ -26,7 +35,6 @@ impl Workbench {
         }
         self.close_pages();
         let record = &self.records[index];
-        self.review_layout.history_open = false;
         let name = record.label.clone();
         self.inspected = None;
         self.preview = false;
@@ -64,18 +72,15 @@ impl Workbench {
             return;
         }
         self.category = None;
-        self.latest_choice = self.latest_choice.and_then(|chosen| match chosen.cmp(&index) {
-            std::cmp::Ordering::Equal => None,
-            std::cmp::Ordering::Greater => Some(chosen - 1),
-            std::cmp::Ordering::Less => Some(chosen),
-        });
+        // Every place that names a report by its position follows its lab, or lets go of it.
+        let shift = |chosen: Option<usize>| chosen.and_then(|i| after_removal(i, index));
+        self.latest_choice = shift(self.latest_choice);
+        self.investigation.report = shift(self.investigation.report);
+        self.investigation.compare =
+            shift(self.investigation.compare).filter(|&i| Some(i) != self.investigation.report);
         self.records.remove(index);
         for item in &mut self.review.observations {
-            item.report = item.report.and_then(|i| match i.cmp(&index) {
-                std::cmp::Ordering::Equal => None,
-                std::cmp::Ordering::Greater => Some(i - 1),
-                std::cmp::Ordering::Less => Some(i),
-            });
+            item.report = shift(item.report);
         }
         // Stay next to the record that took its place, rather than jumping away.
         if self.records.is_empty() {

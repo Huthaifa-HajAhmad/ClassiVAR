@@ -28,6 +28,7 @@ impl Workbench {
             observations: self.review.observations.len(),
             reports: self.records.len(),
             reviewed: progress.reviewed,
+            deferred: progress.deferred,
             total: progress.total,
             counted: self.today.len(),
             reconstructing: match self.editing {

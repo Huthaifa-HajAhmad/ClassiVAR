@@ -274,3 +274,69 @@ fn a_record_added_by_hand_can_be_compared_with_today(cx: &mut TestAppContext) {
     draw(cx);
     assert!(cx.debug_bounds("view-compare").is_some(), "Compare reports is offered");
 }
+
+/// Removing a lab record keeps the Evidence page's chosen and compared reports
+/// pointing at the same labs (or at none), so the page never reads a removed one.
+#[gpui::test]
+fn removing_a_report_keeps_the_compared_report_valid(cx: &mut TestAppContext) {
+    use crate::view::Step;
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.go_to(Step::Evidence);
+        this.read_report(0);
+        this.investigation.compare = Some(1);
+        this.remove_record(1, window, cx);
+    });
+    draw(cx);
+    workbench.update(cx, |this, _| {
+        assert!(this.investigation.compare.is_none(), "the compared report was removed");
+        assert_eq!(this.investigation.report, Some(0), "the chosen report stays");
+    });
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.read_report(1);
+        this.investigation.compare = Some(0);
+        this.remove_record(0, window, cx);
+    });
+    draw(cx);
+    workbench.update(cx, |this, _| {
+        assert_eq!(this.investigation.report, Some(0), "the chosen report moved up with its lab");
+        assert!(this.investigation.compare.is_none());
+    });
+}
+
+/// "Edit unfinished report" opens the Evidence page on that report, with its form.
+#[gpui::test]
+fn editing_an_unfinished_report_shows_that_report(cx: &mut TestAppContext) {
+    use crate::view::{Editing, Mode, Step};
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.records[0].class = None;
+        this.mode = Mode::ReportedVariant;
+        this.comparison = true;
+        this.read_report(1);
+        this.go_to(Step::Result);
+    });
+    click(cx, "edit-incomplete-report");
+    workbench.update(cx, |this, _| {
+        assert!(this.step == Step::Evidence);
+        assert!(this.editing == Editing::Record(0));
+        assert_eq!(this.investigation.report, Some(0), "the page shows the report being edited");
+    });
+}
+
+/// With today's evidence open, the criteria list offers to copy a lab's evidence.
+#[gpui::test]
+fn todays_criteria_offer_to_copy_a_reports_evidence(cx: &mut TestAppContext) {
+    use crate::view::Step;
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.set_guided(false);
+        this.go_to(Step::Criteria);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("copy-latest").is_some(), "Copy evidence from the lab is offered");
+}

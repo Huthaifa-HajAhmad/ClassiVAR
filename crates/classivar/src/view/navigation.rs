@@ -58,9 +58,6 @@ impl Workbench {
         } else if self.review_layout.summary {
             self.review_layout.summary = false;
             cx.notify();
-        } else if self.review_layout.history_open {
-            self.review_layout.history_open = false;
-            cx.notify();
         } else if self.gene_cards_open {
             self.gene_cards_open = false;
             cx.notify();

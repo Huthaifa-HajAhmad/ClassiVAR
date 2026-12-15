@@ -290,7 +290,7 @@ fn every_picture_draws_with_a_previewed_block_in_both_themes_and_at_both_window_
                 draw(cx);
                 workbench.read_with(cx, |this, _| {
                     assert_eq!(this.today.len(), 5, "a preview never removes evidence");
-                    // Today's review keeps the timeline behind "Labs timeline" below 1500 px.
+                    // The reports rail shows only on the Result step; a criteria step gives the room to the questions.
                     assert!(!this.stage.rail_shown.get(), "the questions get the room in a {}px window", size.0);
                 });
             }
@@ -372,8 +372,8 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
 fn the_rail_opens_an_earlier_report_and_returns_to_today(cx: &mut TestAppContext) {
     let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (1240., 900.));
     for (selector, expected) in [("rail-record-0", Editing::Record(0)), ("rail-record-today", Editing::Today)] {
-        // At this width the timeline opens from the case bar's "Labs timeline".
-        workbench.update_in(cx, |this, _, _| this.review_layout.history_open = true);
+        // At this width the Result step shows the reports rail beside the explanation.
+        workbench.update_in(cx, |this, _, _| this.go_to(crate::view::Step::Result));
         draw(cx);
         let bounds = cx.debug_bounds(selector).expect("the stop is on the rail");
         cx.simulate_click(bounds.center(), Default::default());

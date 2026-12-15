@@ -6,7 +6,6 @@ pub(super) struct ReviewLayout {
     pub explain_step: bool,
     pub summary: bool,
     pub table_open: bool,
-    pub history_open: bool,
 }
 
 #[cfg(test)]

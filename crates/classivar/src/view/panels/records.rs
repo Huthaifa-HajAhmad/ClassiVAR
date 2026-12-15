@@ -91,7 +91,8 @@ impl Workbench {
                 d.child(crate::look::eyebrow("Compare with", cx)).child(crate::look::segmented(choices, cx).flex_wrap())
             })
             .when_some(self.selected_latest().filter(|&i| !self.records[i].evidence.is_empty()), |d, i| {
-                d.child(
+                d.child(super::focus::tagged(
+                    "copy-latest".into(),
                     crate::look::secondary_button(
                         "copy-latest",
                         format!("Copy evidence from {}", self.records[i].label),
@@ -107,7 +108,7 @@ impl Workbench {
                         }
                         cx.notify();
                     })),
-                )
+                ))
             })
             .into_any_element()
     }

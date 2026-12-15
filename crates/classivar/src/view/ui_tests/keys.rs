@@ -167,25 +167,3 @@ fn escape_cancels_a_question_even_while_an_answer_has_the_focus(cx: &mut TestApp
     press(cx, "escape");
     assert!(workbench.read_with(cx, |this, _| this.confirm.is_none() && !this.today.is_empty()), "Escape means Cancel");
 }
-
-/// On a narrow window the labs timeline is a page: Escape closes it as it closes the
-/// other pages, and choosing a step closes it, so one page never hides another.
-#[gpui::test]
-fn escape_and_a_step_close_the_labs_timeline(cx: &mut TestAppContext) {
-    let (workbench, cx) = open_editor(cx);
-    cx.simulate_resize(gpui::size(gpui::px(960.), gpui::px(600.)));
-    workbench.update_in(cx, |this, _, _| this.review_layout.history_open = true);
-    draw(cx);
-    press(cx, "escape");
-    workbench.read_with(cx, |this, _| assert!(!this.review_layout.history_open, "Escape closes the timeline"));
-    workbench.update_in(cx, |this, _, _| {
-        this.review_layout.history_open = true;
-        this.go_to(crate::view::Step::Condition);
-    });
-    workbench.read_with(cx, |this, _| {
-        assert!(
-            this.step == crate::view::Step::Condition && !this.review_layout.history_open,
-            "only the step's page shows"
-        )
-    });
-}

@@ -1,32 +1,9 @@
 //! The pages of steps 1 and 2 (the variant; the condition and the gene), the foot
-//! every step's page shares, the labs timeline page and the class strip of a narrow window.
+//! every step's page shares, and the class strip of a narrow window.
 
 use super::*;
 
 impl Workbench {
-    pub(super) fn history_page(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let back = self.back_button(
-            ("history-back".into(), "history-back".into()),
-            "Back to review".into(),
-            |this| this.review_layout.history_open = false,
-            cx,
-        );
-        let body = self.timeline_stops(cx);
-        self.focus_page(
-            width,
-            super::focus::Page {
-                id: "labs-timeline".into(),
-                back,
-                kicker: "Earlier reports".into(),
-                title: crate::look::title().child("Labs timeline").into_any_element(),
-                intro: None,
-                body,
-                footer: None,
-            },
-            cx,
-        )
-    }
-
     /// Step 1 or 2: the variant, or the condition and the gene, on the shared page frame.
     pub(super) fn case_details_page(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
         let step = self.step;

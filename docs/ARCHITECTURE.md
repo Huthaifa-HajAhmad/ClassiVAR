@@ -10,7 +10,7 @@
 - Whose evidence is edited (`Workbench::editing`) changes only through an explicit action: `show_record` ("Reconstruct its criteria", a mentioned code, the Criteria list's report picker) or "Back to my assessment". `read_report` only chooses the report the Evidence page shows; with none chosen the page shows the latest. `CaseFacts` carries `gene_link_decided` and `reconstructing`, so a tick needs a decision and the Criteria step names the lab being reconstructed.
 - `results.rs::class_with_breakdown` puts the class picture and "What it is made of" together (side by side from 880 px, the picture in 40 %); `picture.rs::signature` takes the width it may use. The narrow strip (`case_context.rs::compact_assessment`) reuses `review_summary/impact.rs::withheld_reason`.
 - `panels/variant_formats.rs` lists the accepted variant forms on the empty Variant page, each as the published RYR1 variant; its test reads every example with `variant::parse`. `guided/facts.rs::guided_observations` shows the observations linked to a guided question's criteria.
-- Test counts (2026-12-15): app 409, core 243 + 28 in its integration and example tests, sources 64 (+11 live, ignored), 1 doc test, 36 Python.
+- Test counts (2026-12-15): app 413, core 243 + 28 in its integration and example tests, sources 64 (+11 live, ignored), 1 doc test, 36 Python.
 
 ## Investigations and interpretation (2026-12-14)
 

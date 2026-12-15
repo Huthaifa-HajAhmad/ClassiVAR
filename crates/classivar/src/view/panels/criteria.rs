@@ -11,9 +11,6 @@ impl Workbench {
         if let Some(page) = self.focus_for(width, cx) {
             return page;
         }
-        if self.review_layout.history_open {
-            return self.history_page(width, cx);
-        }
         if self.review_layout.summary {
             return self.review_summary_page(width, cx);
         }
@@ -41,7 +38,10 @@ impl Workbench {
             Some((path, index)) => list.child(self.guided_body(path, index, cx)),
             // Child 1: the category chips under the picture scroll the sheet here.
             None => list
-                .when(self.editing != Editing::Today, |list| list.child(self.records_bar(cx)))
+                // A lab's record, or today's with the case's reports to copy from.
+                .when(self.editing != Editing::Today || !self.records.is_empty(), |list| {
+                    list.child(self.records_bar(cx))
+                })
                 .child(self.criteria_bar(cx))
                 .child(self.criteria_tabs(cx)),
         };
