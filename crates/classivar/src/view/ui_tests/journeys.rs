@@ -1,5 +1,5 @@
 //! Both first-use routes through the actual window with public records and offline answers.
-use super::first_review::click;
+use super::first_review::{click, reveal};
 use super::window::{draw, open};
 use crate::view::investigation::Provider;
 use classivar_core::{
@@ -52,10 +52,10 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
         );
     });
     cx.run_until_parked();
-    click(cx, "case-find-evidence");
+    click(cx, "step-evidence");
     assert!(cx.debug_bounds("fetch-ensembl").is_some());
     assert!(cx.debug_bounds("fetch-myvariant").is_some());
-    click(cx, "resume-criteria");
+    click(cx, "step-criteria");
     click(cx, "explain-step");
     assert!(cx.debug_bounds("concept-population").is_some());
     click(cx, "find-evidence");
@@ -77,8 +77,8 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
     cx.run_until_parked();
     click(cx, "keep-myvariant-0");
     click(cx, "observation-done");
-    assert!(cx.debug_bounds("guide-observations-1").is_some());
-    click(cx, "resume-criteria");
+    view.read_with(cx, |this, _| assert_eq!(this.review.observations.len(), 1, "the finding is kept"));
+    click(cx, "step-criteria");
     assert!(cx.debug_bounds("guided-question").is_some());
     view.update_in(cx, |this, window, cx| {
         let case = CaseFile::from_json(&this.case_file(cx).to_json(), this.rules).unwrap();
@@ -97,7 +97,7 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
 #[gpui::test]
 fn a_failed_request_empty_data_and_an_edited_variant_are_distinct(cx: &mut TestAppContext) {
     let (view, cx) = super::guided::guided(cx, ThemeMode::Dark);
-    click(cx, "investigate");
+    click(cx, "step-evidence");
     view.update_in(cx, |this, window, cx| {
         this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
         this.variant.checked_text = Some(INPUT.into());
@@ -149,7 +149,7 @@ fn a_first_report_review_preserves_the_labs_words_separately(cx: &mut TestAppCon
     let (view, cx) = open(cx, ThemeMode::Dark);
     cx.simulate_resize(size(px(1240.), px(900.)));
     click(cx, "welcome-reported");
-    assert!(cx.debug_bounds("case-details-page").is_some());
+    assert!(cx.debug_bounds("variant-page").is_some());
     view.update_in(cx, |this, window, cx| {
         this.boxes.variant.update(cx, |input, cx| input.set_value("VCV000017677", window, cx));
         this.start_registry_lookup(
@@ -181,7 +181,9 @@ fn a_first_report_review_preserves_the_labs_words_separately(cx: &mut TestAppCon
     draw(cx);
     assert!(cx.debug_bounds("submission-source").is_some());
     assert!(cx.debug_bounds("matrix-mention-PVS1").is_some());
+    reveal(&view, cx, "capture-narrative", 900.);
     click(cx, "capture-narrative");
+    reveal(&view, cx, "observation-done", 900.);
     click(cx, "observation-done");
     view.read_with(cx, |this, cx| {
         let saved = CaseFile::from_json(&this.case_file(cx).to_json(), this.rules).unwrap();
@@ -201,13 +203,30 @@ fn leaving_during_a_lookup_cannot_attach_the_answer_to_another_case(cx: &mut Tes
         this.variant.identity = Some(ryr1());
         this.investigate();
         this.fetch_public(Provider::MyVariant, |_| Err("Old result".into()), cx);
-        this.leave_investigation();
+        this.clear_case(window, cx);
         this.investigate();
     });
     cx.run_until_parked();
     draw(cx);
     assert!(cx.debug_bounds("myvariant-failed").is_none());
     view.read_with(cx, |this, _| assert!(this.investigation.searches.is_empty()));
+}
+
+/// Moving to another step and back is not a new case: the answers stay.
+#[gpui::test]
+fn leaving_the_evidence_step_keeps_the_public_searches(cx: &mut TestAppContext) {
+    let (view, cx) = super::guided::guided(cx, ThemeMode::Dark);
+    view.update_in(cx, |this, window, cx| {
+        this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
+        this.variant.checked_text = Some(INPUT.into());
+        this.variant.identity = Some(ryr1());
+        this.investigate();
+        this.fetch_public(Provider::MyVariant, |_| Err("Service unavailable".into()), cx);
+    });
+    cx.run_until_parked();
+    click(cx, "step-criteria");
+    click(cx, "step-evidence");
+    assert!(cx.debug_bounds("myvariant-failed").is_some(), "the failed search still says it failed");
 }
 
 #[gpui::test]

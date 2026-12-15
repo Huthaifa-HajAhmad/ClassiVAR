@@ -33,7 +33,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .child(crate::look::question().child("Appearance"))
+            .child(crate::look::title().child("Appearance"))
             .child(row("Theme", theme, cx))
             .child(row("Interface font", font, cx))
             .child(row("Numbers and codes", number, cx))
@@ -56,7 +56,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .child(crate::look::question().child("Layout"))
+            .child(crate::look::title().child("Layout"))
             .child(row("Spacing", density, cx))
             .child(row("Evidence panel", width, cx))
             .child(row("Chart", picture, cx))
@@ -93,17 +93,12 @@ impl SettingsWindow {
 }
 
 fn font_preview(cx: &App) -> Div {
-    div()
+    crate::look::sunken(cx)
         .mt_4()
-        .p_4()
-        .rounded_lg()
-        .bg(cx.theme().muted)
         .flex()
         .flex_col()
         .gap_2()
-        .child(
-            div().text_base().font_weight(FontWeight::SEMIBOLD).child("How common is the variant in population data?"),
-        )
+        .child(crate::look::heading().child("How common is the variant in population data?"))
         .child(
             div()
                 .flex()
@@ -118,17 +113,19 @@ fn font_preview(cx: &App) -> Div {
 fn layout_preview(p: Preferences, cx: &App) -> Div {
     let share = p.panel_width.review_width(1240., 0., false) / (1240. - 32. - 16.);
     let gap = 12. * p.density.scale();
-    let panel = || div().rounded_md().bg(cx.theme().popover).p(px(gap)).flex().flex_col().gap(px(gap));
+    let panel =
+        || div().rounded(px(crate::look::CARD_RADIUS)).bg(cx.theme().popover).p(px(gap)).flex().flex_col().gap(px(gap));
     let line = || div().h(px(6.)).rounded_full().bg(cx.theme().border);
     let evidence = panel()
         .debug_selector(|| "settings-preview-evidence".into())
         .w(relative(share))
-        .child("Evidence")
+        .child(crate::look::eyebrow("Evidence", cx))
         .child(line())
         .child(line().w(relative(0.7)));
     let shape = crate::view::chart_sketch(p.picture, cx.theme().is_dark());
-    let chart = panel().flex_1().min_w_0().items_center().child(p.picture.name()).child(shape);
-    div().mt_4().flex().gap(px(gap)).p(px(gap)).bg(cx.theme().muted).rounded_lg().child(evidence).child(chart)
+    let chart =
+        panel().flex_1().min_w_0().items_center().child(crate::look::eyebrow(p.picture.name(), cx)).child(shape);
+    crate::look::sunken(cx).mt_4().flex().gap(px(gap)).p(px(gap)).child(evidence).child(chart)
 }
 
 fn row(title: &str, control: Div, cx: &App) -> Div {
@@ -139,6 +136,6 @@ fn row(title: &str, control: Div, cx: &App) -> Div {
         .py_3()
         .border_b_1()
         .border_color(cx.theme().border)
-        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(title.to_string()))
+        .child(crate::look::section_head(title))
         .child(div().flex().min_w_0().child(control))
 }

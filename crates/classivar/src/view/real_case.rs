@@ -69,6 +69,8 @@ impl Workbench {
     /// panel's criteria as today's evidence.
     pub(super) fn load_real_case(&mut self, window: &mut gpui::Window, cx: &mut gpui::Context<Self>) {
         self.welcome = false;
+        // As opening a saved case does: the evidence is already chosen, so show the criteria.
+        self.step = super::Step::Criteria;
         self.records = RECORDS
             .iter()
             .map(|(label, year, class, of, list)| Record {

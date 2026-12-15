@@ -136,7 +136,7 @@ impl Workbench {
     pub(crate) fn apply_case(&mut self, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
         self.category = None;
         self.latest_choice = case.comparison_record;
-        self.reading = false;
+        self.step = Step::Criteria;
         self.comparison = false;
         self.inspected = None;
         self.preview = false;
@@ -237,7 +237,8 @@ impl Workbench {
         self.guided = None;
         self.sources_for = Editing::Today;
         self.case_gene.clear();
-        self.reading = false;
+        self.step = Step::Variant;
+        self.welcome = true;
         self.comparison = false;
         self.inspected = None;
         self.preview = false;

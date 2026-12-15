@@ -28,7 +28,7 @@ impl Workbench {
                 rules.source,
                 self.rules.magnitude(reading.strength)
             );
-            self.reading_apply("segregation-apply", reading, reason, cx)
+            self.reading_apply("segregation-apply", reading, reason, true, cx)
         });
         let result = match apply {
             Some(button) => div().child(button),
@@ -77,17 +77,30 @@ impl Workbench {
                 .flex()
                 .items_baseline()
                 .gap_3()
-                .py_1p5()
+                .py_2()
                 .border_b_1()
                 .border_color(border)
-                .child(div().w(px(64.)).flex_none().text_sm().font_weight(FontWeight::SEMIBOLD).child(row.gene.clone()))
-                .child(div().flex_1().min_w_0().text_sm().whitespace_normal().child(row.variant.clone()))
                 .child(
-                    crate::look::figure(crate::look::SMALL_TEXT, cx)
+                    crate::look::body()
+                        .w(px(64.))
                         .flex_none()
-                        .text_color(muted)
-                        .font_weight(FontWeight::NORMAL)
-                        .child(format!("ClinVar {} · {}", row.clinvar_id, row.allele_id)),
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(row.gene.clone()),
+                )
+                .child(crate::look::body().flex_1().min_w_0().child(row.variant.clone()))
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .items_baseline()
+                        .gap_1()
+                        .child(crate::look::caption(cx).child("ClinVar"))
+                        .child(
+                            crate::look::figure(12., cx)
+                                .text_color(muted)
+                                .font_weight(FontWeight::NORMAL)
+                                .child(format!("{} · {}", row.clinvar_id, row.allele_id)),
+                        ),
                 )
         });
         let citation = self.rules.source(BA1_SOURCE).map(|source| source.citation.clone());

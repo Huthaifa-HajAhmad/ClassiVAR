@@ -38,7 +38,7 @@ impl Workbench {
         let compared = re.latest_index.map(|i| &re.records[i]);
         let (Some(verdict), Some(compared), Some(today_class)) = (re.verdict, compared, today.class()) else {
             let hint = self.no_verdict_hint(today);
-            return card.child(div().text_sm().text_color(muted).child(hint)).into_any_element();
+            return card.child(crate::look::body().text_color(muted).child(hint)).into_any_element();
         };
 
         let (symbol, title) = verdict_title(verdict);
@@ -49,13 +49,16 @@ impl Workbench {
                 .flex_wrap()
                 .items_center()
                 .gap_4()
-                .child(div().text_xl().font_weight(FontWeight::BOLD).child(format!("{symbol}  {title}")))
+                .child(crate::look::heading().child(format!("{symbol}  {title}")))
                 .child(class_badge(today_class, self.rules, "Today: ", border, cx.theme().is_dark())),
         )
-        .child(div().text_sm().child(detail))
+        .child(crate::look::body().child(detail))
         .children(condition_caution(compared).map(warn))
         .children(self.reported_tier_note(compared))
-        .child(caption(muted).child("This is a candidate for you to review, not a decision. Check each change below."))
+        .child(
+            crate::look::caption(cx)
+                .child("This is a candidate for you to review, not a decision. Check each change below."),
+        )
         .into_any_element()
     }
 
@@ -67,13 +70,15 @@ impl Workbench {
             warning_ink(),
         ))
         .when_some(self.records.iter().position(|r| r.class.is_none()), |card, index| {
-            card.child(Button::new("edit-incomplete-report").small().label("Edit unfinished report").on_click(
-                cx.listener(move |this, _, window, cx| {
-                    this.reading = false;
-                    this.show_record(index, window, cx);
-                    cx.notify();
-                }),
-            ))
+            card.child(
+                crate::look::secondary_button("edit-incomplete-report", "Edit unfinished report", cx).small().on_click(
+                    cx.listener(move |this, _, window, cx| {
+                        this.go_to(Step::Evidence);
+                        this.show_record(index, window, cx);
+                        cx.notify();
+                    }),
+                ),
+            )
         })
         .into_any_element()
     }
@@ -105,15 +110,15 @@ impl Workbench {
         } else {
             "ClassiVAR cannot say which tier today's evidence falls in: official point ranges for the tiers are not published yet."
         };
-        Some(div().text_sm().child(format!("{} means: {} ({citation}) {ranges_note}", tier.name, tier.description)))
+        Some(crate::look::body().child(format!("{} means: {} ({citation}) {ranges_note}", tier.name, tier.description)))
     }
 
     pub(super) fn reasons_list(&self, re: &Reevaluation, cx: &mut Context<Self>) -> AnyElement {
         let muted = cx.theme().muted_foreground;
-        let mut list = div().flex().flex_col().gap_1().text_sm();
+        let mut list = crate::look::body().flex().flex_col().gap_1();
         if re.reasons.is_empty() {
             return list
-                .child(div().text_color(muted).child("No differences from the compared report."))
+                .child(crate::look::body().text_color(muted).child("No differences from the compared report."))
                 .into_any_element();
         }
         let there = re.latest_index.map_or_else(|| "the compared report".to_string(), |i| report_name(&re.records[i]));

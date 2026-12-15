@@ -149,25 +149,28 @@ impl Workbench {
     /// Close every page that takes the right panel (a criterion's page, a guide, an open helper).
     /// Pages belong to the evidence on screen, so they close when that evidence changes.
     pub(super) fn close_pages(&mut self) {
-        self.investigation = Default::default();
+        self.leave_investigation();
         self.about = None;
         self.review_layout.primer = false;
         self.review_layout.explain_step = false;
-        self.review_layout.case_open = false;
         self.review_layout.summary = false;
         self.close_guide();
         self.close_helpers();
     }
 
-    /// Open or close the case details. On a narrow window the labs timeline is a page
-    /// too and is drawn first, so it closes; on a wide one it is the rail and stays.
-    pub(super) fn toggle_case_details(&mut self) {
-        let open = !self.review_layout.case_open;
+    /// Show `step`'s page. Pages opened over a step (a criterion's page, a guide, a
+    /// helper) close. The variant and condition pages always show today's case, so
+    /// an earlier lab's record that was open closes there.
+    pub(super) fn go_to(&mut self, step: Step) {
         self.close_pages();
-        if self.stage.compact.get() {
-            self.review_layout.history_open = false;
+        self.welcome = false;
+        self.review_layout.history_open = false;
+        // A lab's record stays open on the steps that show it (Evidence, Criteria, Result);
+        // the variant and condition pages are always today's case.
+        if matches!(step, Step::Variant | Step::Condition) {
+            self.editing = Editing::Today;
         }
-        self.review_layout.case_open = open;
+        self.step = step;
     }
 
     #[cfg(test)]
@@ -274,18 +277,5 @@ impl Workbench {
         let (to, earlier) = (choice.strength, choice.reason.clone().unwrap_or_default());
         self.boxes.reason.update(cx, |input, cx| input.set_value(earlier, window, cx));
         self.raising = Some(Raise { code: code.to_string(), to, note: true });
-    }
-
-    /// Switch between the light and dark theme, and remember the choice for the
-    /// next time the program starts.
-    /// Use the light or dark theme, and remember the choice on this machine.
-    pub(super) fn set_theme(&mut self, mode: ThemeMode, window: &mut Window, cx: &mut Context<Self>) {
-        if (mode == ThemeMode::Dark) == cx.theme().is_dark() {
-            return;
-        }
-        let mut settings = crate::settings::current(cx);
-        settings.theme = mode;
-        crate::settings::update(settings, window, cx);
-        cx.notify();
     }
 }

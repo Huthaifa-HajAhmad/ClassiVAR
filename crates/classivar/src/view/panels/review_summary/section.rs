@@ -63,7 +63,7 @@ impl RenderOnce for DecisionImpact {
         let shown = window.use_keyed_state("decision-impact", cx, |_, _| false);
         let open = *shown.read(cx);
         let label = if open { "Hide decision impact" } else { "Show decision impact" };
-        let toggle = Button::new("decision-impact-toggle").label(label).small().outline().on_click(move |_, _, cx| {
+        let toggle = crate::look::quiet_button("decision-impact-toggle", label).small().on_click(move |_, _, cx| {
             shown.update(cx, |open, cx| {
                 *open = !*open;
                 cx.notify();
@@ -80,10 +80,10 @@ impl RenderOnce for DecisionImpact {
 
 impl DecisionImpact {
     fn body(&self, cx: &App) -> Div {
-        let muted = cx.theme().muted_foreground;
         let Some(found) = impact::impacts(self.rules, &self.today, self.limits, &self.questions) else {
-            return div()
-                .child(caption(muted).child("A current classification is needed to compare possible changes."));
+            return div().child(
+                crate::look::caption(cx).child("A current classification is needed to compare possible changes."),
+            );
         };
         let heading = div()
             .flex()
@@ -99,15 +99,19 @@ impl DecisionImpact {
             .flex_col()
             .gap_3()
             .child(heading)
-            .child(caption(muted).child(NOTE))
+            .child(crate::look::caption(cx).child(NOTE))
             .when(questions.is_empty(), |body| {
-                body.child(caption(muted).child("None of the tested questions changed or blocked the current result."))
+                body.child(
+                    crate::look::caption(cx)
+                        .child("None of the tested questions changed or blocked the current result."),
+                )
             })
             .children(questions)
             .when(!found.untested.is_empty(), |body| {
                 let names = found.untested.join(", ");
                 body.child(
-                    caption(muted).child(format!("{names} needs a guide answer before its effect can be tested.")),
+                    crate::look::caption(cx)
+                        .child(format!("{names} needs a guide answer before its effect can be tested.")),
                 )
             })
     }
@@ -116,11 +120,9 @@ impl DecisionImpact {
         let code = question.code.clone();
         let target = Target { step: step_of(self.rules, &code), code: code.clone() };
         let open = self.open.clone();
-        let button = Button::new(SharedString::from(format!("decision-impact-open-{code}")))
-            .label("Open")
+        let button = crate::look::secondary_button(format!("decision-impact-open-{code}"), "Open", cx)
             .accessibility_label(format!("Open {code}: {}", question.title))
             .small()
-            .outline()
             .on_click(move |_, window, cx| open(&target, window, cx));
         let lines: Vec<Div> =
             question.hypotheses.iter().map(|hypothesis| self.hypothesis_line(hypothesis, cx)).collect();
@@ -137,12 +139,9 @@ impl DecisionImpact {
                     .items_start()
                     .gap_3()
                     .child(crate::look::figure(14., cx).w(px(55.)).child(code.clone()))
-                    .child(
-                        div().flex_1().min_w_0().child(question.title.clone()).child(
-                            caption(cx.theme().muted_foreground)
-                                .child(super::super::primer::direction_words(question.direction)),
-                        ),
-                    )
+                    .child(div().flex_1().min_w_0().child(question.title.clone()).child(
+                        crate::look::caption(cx).child(super::super::primer::direction_words(question.direction)),
+                    ))
                     .child(tagged(format!("decision-impact-open-{code}"), button)),
             )
             .children(lines)
@@ -159,12 +158,6 @@ impl DecisionImpact {
                 notice(format!("Class withheld. {reason}"), warning_fill(), warning_ink()).into_any_element()
             }
         };
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_2()
-            .child(caption(cx.theme().muted_foreground).child(what))
-            .child(outcome)
+        div().flex().flex_wrap().items_center().gap_2().child(crate::look::caption(cx).child(what)).child(outcome)
     }
 }

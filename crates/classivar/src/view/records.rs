@@ -9,7 +9,6 @@ impl Workbench {
         self.pointed_zone = None;
         self.close_pages();
         self.review_layout.history_open = false;
-        self.reading = false;
         self.comparison = false;
         self.inspected = None;
         self.hovered = None;
@@ -53,7 +52,11 @@ impl Workbench {
             condition: None,
             source: None,
         });
+        // The case now has a report, so the result can compare with it.
+        self.mode = Mode::ReportedVariant;
         self.show_record(self.records.len() - 1, window, cx);
+        // The new report is also the one the Evidence page shows.
+        self.investigation.report = Some(self.records.len() - 1);
     }
 
     pub(super) fn remove_record(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {

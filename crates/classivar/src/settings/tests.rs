@@ -52,7 +52,7 @@ fn panel_presets_keep_space_for_the_result_and_use_full_width_when_narrow() {
         assert_eq!(preset.review_width(960., 0., false), 928.);
         assert!(preset.review_width(1240., 252., false) <= 520.);
     }
-    assert!(PanelWidth::Wide.sheet_width(1600.) > PanelWidth::Narrow.sheet_width(1600.));
+    assert!(PanelWidth::Wide.review_width(1600., 0., false) > PanelWidth::Narrow.review_width(1600., 0., false));
 }
 
 #[test]

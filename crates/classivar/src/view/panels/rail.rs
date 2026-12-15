@@ -46,33 +46,12 @@ impl Workbench {
             .flex_col()
             .gap_5()
             .py_2()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(eyebrow("Case", cx))
-                            .child(self.clear_case_button(cx)),
-                    )
-                    .when(!self.review_first(), |d| {
-                        d.child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title))
-                            .when(!self.case_gene.is_empty(), |d| {
-                                d.child(figure_line(self.case_gene.clone(), muted, cx))
-                            })
-                    }),
-            )
+            .child(div().flex().flex_col().gap_1().child(eyebrow("Case", cx)).when(!self.review_first(), |d| {
+                d.child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title))
+                    .when(!self.case_gene.is_empty(), |d| d.child(figure_line(self.case_gene.clone(), muted, cx)))
+            }))
             .child(eyebrow(if reported { "Reports over time" } else { "Your evidence" }, cx))
             .child(self.timeline_stops(cx))
-            .when(!reported, |d| {
-                d.child(caption(muted).child(
-                    "Choose Reported variant at the top to add what earlier labs reported and compare it with today.",
-                ))
-            })
             .into_any_element()
     }
 

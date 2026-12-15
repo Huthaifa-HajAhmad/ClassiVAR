@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use classivar_core::rules::{Fact, Hint, ReviewStep, RuleSet};
 
-use super::focus::{reading, tagged};
+use super::focus::tagged;
 use super::page::step_name;
 use super::*;
 
@@ -34,12 +34,40 @@ pub(in crate::view::panels) fn facts_summary(facts: &[Fact], answers: &BTreeMap<
 }
 
 impl Workbench {
+    /// What the curator kept on the Evidence page for this question's criteria, so the
+    /// question is answered next to its evidence. Kept evidence is not a decision: each
+    /// entry names the criteria it bears on, and only Apply counts anything.
+    pub(in crate::view::panels) fn guided_observations(
+        &self,
+        step: &ReviewStep,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
+        let items: Vec<_> = (self.review.observations.iter())
+            .filter(|item| item.codes.iter().any(|code| step.criteria.contains(code)))
+            .collect();
+        if items.is_empty() {
+            return None;
+        }
+        let mut list = div()
+            .debug_selector(|| "guided-observations".into())
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(crate::look::eyebrow(format!("Kept on Evidence · {}", items.len()), cx));
+        for item in items {
+            let codes = item.codes.iter().cloned().collect::<Vec<_>>().join(", ");
+            list = list.child(
+                self.finding_details(item, cx).child(crate::look::caption(cx).child(format!("Bears on {codes}"))),
+            );
+        }
+        Some(list)
+    }
+
     /// The collapsible optional variant-context card above the open step.
     pub(in crate::view::panels) fn guided_facts_card(&self, cx: &mut Context<Self>) -> Option<Div> {
         if self.rules.facts.is_empty() {
             return None;
         }
-        let muted = cx.theme().muted_foreground;
         let summary = facts_summary(&self.rules.facts, &self.review.facts);
         let any = self.rules.facts.iter().any(|f| self.review.facts.get(&f.id).is_some_and(|a| f.lists(a)));
         let label = match (self.facts_open, any) {
@@ -47,15 +75,13 @@ impl Workbench {
             (false, true) => "Edit",
             (false, false) => "Answer",
         };
-        let toggle = Button::new("guided-facts-toggle")
-            .label(label)
+        let toggle = crate::look::quiet_button("guided-facts-toggle", label)
             .accessibility_label(if self.facts_open {
                 "Hide optional variant context questions"
             } else {
                 "Answer optional variant context questions"
             })
             .small()
-            .outline()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.facts_open = !this.facts_open;
                 cx.notify();
@@ -70,15 +96,15 @@ impl Workbench {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap_0p5()
+                    .gap_1()
                     .child(crate::look::eyebrow("Variant type and splicing", cx))
-                    .when(any, |d| d.child(caption(muted).whitespace_normal().child(summary))),
+                    .when(any, |d| d.child(crate::look::caption(cx).child(summary))),
             )
             .child(tagged("guided-facts-toggle".into(), toggle));
         let mut card = crate::look::card(cx).flex().flex_col().gap_3().child(head);
         if self.facts_open {
             card =
-                card.child(caption(muted).whitespace_normal().child(
+                card.child(crate::look::caption(cx).child(
                     "Optional. Answers add hints to the steps below; they never apply, exclude or score criteria.",
                 ));
             for fact in &self.rules.facts {
@@ -90,7 +116,7 @@ impl Workbench {
 
     fn fact_question(&self, fact: &'static Fact, cx: &mut Context<Self>) -> Div {
         let chosen = self.review.facts.get(&fact.id).map(String::as_str);
-        let mut chips = div().flex().flex_wrap().gap_1p5();
+        let mut chips = div().flex().flex_wrap().gap_2();
         for (i, answer) in fact.answers.iter().enumerate() {
             let active = chosen == Some(answer.as_str());
             let id = format!("guided-fact-{}-{i}", fact.id);
@@ -111,8 +137,8 @@ impl Workbench {
         div()
             .flex()
             .flex_col()
-            .gap_1p5()
-            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(fact.question.clone()))
+            .gap_1()
+            .child(crate::look::body().font_weight(FontWeight::SEMIBOLD).child(fact.question.clone()))
             .child(chips)
     }
 
@@ -138,13 +164,12 @@ impl Workbench {
     }
 
     fn hint_item(&self, hint: &Hint, cx: &App) -> Div {
-        let muted = cx.theme().muted_foreground;
         div()
             .flex()
             .flex_col()
-            .gap_0p5()
-            .child(reading(hint.text.clone()))
-            .child(caption(muted).whitespace_normal().child(hint_note(self.rules, hint)))
+            .gap_1()
+            .child(crate::look::body().child(hint.text.clone()))
+            .child(crate::look::caption(cx).child(hint_note(self.rules, hint)))
     }
 }
 

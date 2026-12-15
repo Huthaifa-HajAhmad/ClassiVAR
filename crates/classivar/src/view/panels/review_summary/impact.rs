@@ -118,7 +118,7 @@ fn effect(result: &Assessment, baseline: Class) -> Option<Effect> {
 }
 
 /// Why the engine shows no class, in the engine's own words where it gives them.
-fn withheld_reason(result: &Assessment) -> String {
+pub(in crate::view::panels) fn withheld_reason(result: &Assessment) -> String {
     if let Some(conflict) = result.conflicts.first() {
         return format!("{} and {} cannot both apply. {}", conflict.a, conflict.b, conflict.reason);
     }

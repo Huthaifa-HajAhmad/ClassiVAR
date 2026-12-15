@@ -1,6 +1,6 @@
-//! Three short cards under the picture: what the 2015 table says, what would
-//! change the class, and how today compares with the latest earlier report (or,
-//! with no reports, where the total sits inside its class).
+//! Two short cards under the picture: what the 2015 table says, and how today
+//! compares with the latest earlier report (or, with no reports, where the total
+//! sits inside its class). What would change the class has its own section below.
 //!
 //! Every number comes from the engine (`classic_class`, `to_upgrade`,
 //! `to_downgrade`, the scored records), so a card cannot disagree with the
@@ -10,7 +10,7 @@ use classivar_core::Assessment;
 
 use super::point_axis::points_text;
 use super::*;
-use crate::look::{eyebrow, figure};
+use crate::look::eyebrow;
 
 /// One card: a small label, a short headline and one quiet line.
 fn insight(label: String, headline: String, line: String, cx: &App) -> Div {
@@ -21,8 +21,8 @@ fn insight(label: String, headline: String, line: String, cx: &App) -> Div {
         .flex_col()
         .gap_1()
         .child(eyebrow(label, cx))
-        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(headline))
-        .child(caption(cx.theme().muted_foreground).child(line))
+        .child(crate::look::heading().child(headline))
+        .child(crate::look::caption(cx).child(line))
 }
 
 /// The headline for the 2015 table card.
@@ -31,17 +31,6 @@ fn table_headline(result: &Assessment) -> String {
         (Some(class), Some(true)) => format!("Agrees: {}", class.short()),
         (Some(class), _) => format!("Differs: {}", class.short()),
         (None, _) => "Does not cover these strengths".to_string(),
-    }
-}
-
-/// The moves to the next class up and down, in points, from the engine.
-fn moves_headline(result: &Assessment) -> (String, String) {
-    let up = result.to_upgrade.map(|next| format!("+{} → {}", next.points_needed, next.class.short()));
-    let down = result.to_downgrade.map(|next| format!("−{} → {}", next.points_needed, next.class.short()));
-    match (up, down) {
-        (Some(up), Some(down)) => (up, down),
-        (Some(only), None) | (None, Some(only)) => (only, "Only one move is possible from here.".to_string()),
-        (None, None) => ("No move".to_string(), "Stand-alone evidence fixes this class.".to_string()),
     }
 }
 
@@ -60,7 +49,6 @@ fn change_line(earlier: i32, today: i32) -> String {
 
 impl Workbench {
     pub(super) fn insights(&self, result: &Assessment, class: Class, cx: &mut Context<Self>) -> Div {
-        let (up, down) = moves_headline(result);
         let earlier = self.selected_latest().and_then(|i| {
             let record = &self.records[i];
             let score =
@@ -82,7 +70,6 @@ impl Workbench {
             .flex_wrap()
             .gap_3()
             .child(insight("2015 table".into(), table_headline(result), super::hero::classic_comparison(result), cx))
-            .child(insight("What would change it".into(), up, down, cx))
             .child(third)
     }
 
@@ -100,7 +87,8 @@ impl Workbench {
             }
             None => String::new(),
         };
-        let total = figure(13., cx).child(format!("At {} points", points_text(result.total_points)));
+        let unit = if result.total_points.abs() == 1 { "point" } else { "points" };
+        let total = crate::look::heading().child(format!("At {} {unit}", points_text(result.total_points)));
         crate::look::card(cx)
             .flex_1()
             .min_w(px(180.))
@@ -109,7 +97,7 @@ impl Workbench {
             .gap_1()
             .child(eyebrow("Inside the class", cx))
             .child(total)
-            .child(caption(cx.theme().muted_foreground).child(line))
+            .child(crate::look::caption(cx).child(line))
     }
 }
 
@@ -117,7 +105,7 @@ impl Workbench {
 mod tests {
     use classivar_core::{Applied, RuleSet, Strength};
 
-    use super::{change_line, moves_headline, table_headline};
+    use super::{change_line, table_headline};
 
     #[test]
     fn the_change_since_a_report_is_written_with_its_sign() {
@@ -134,9 +122,5 @@ mod tests {
             .assess(&[Applied::new("PM2", Strength::Supporting), Applied::new("PP3", Strength::Supporting)])
             .unwrap();
         assert!(table_headline(&result).starts_with("Agrees"), "{}", table_headline(&result));
-        let (up, down) = moves_headline(&result);
-        let next = result.to_upgrade.unwrap();
-        assert_eq!(up, format!("+{} → {}", next.points_needed, next.class.short()));
-        assert!(down.starts_with('−'), "{down}");
     }
 }

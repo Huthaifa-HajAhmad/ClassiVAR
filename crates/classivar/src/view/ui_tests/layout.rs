@@ -9,7 +9,7 @@ use gpui_kit::component::ThemeMode;
 
 use super::window::{draw, open};
 use crate::settings::Picture;
-use crate::view::Mode;
+use crate::view::{Editing, Mode};
 
 /// A selector built at run time. The test context only looks up `'static` names, and a test may leak a few bytes.
 fn selector(name: String) -> &'static str {
@@ -20,7 +20,10 @@ fn selector(name: String) -> &'static str {
 fn guided_review_gives_the_question_room_and_keeps_navigation_visible(cx: &mut TestAppContext) {
     for theme in [ThemeMode::Light, ThemeMode::Dark] {
         let (workbench, cx) = open(cx, theme);
-        workbench.update_in(cx, |this, _, _| this.start_guided());
+        workbench.update_in(cx, |this, _, _| {
+            this.start_guided();
+            this.go_to(crate::view::Step::Criteria);
+        });
         for (width, height) in [(1240., 900.), (960., 600.)] {
             cx.simulate_resize(size(px(width), px(height)));
             workbench.update_in(cx, |this, _, _| this.go_to_step(1));
@@ -29,7 +32,7 @@ fn guided_review_gives_the_question_room_and_keeps_navigation_visible(cx: &mut T
             assert!(editor.size.width > px(width * 0.5), "the question gets most of the workspace");
             let next = cx.debug_bounds("guided-next").expect("Next is drawn");
             assert!(next.bottom() <= px(height), "Next stays inside the window");
-            assert!(cx.debug_bounds("case-context").is_some(), "case context stays within reach");
+            assert!(cx.debug_bounds("step-bar").is_some(), "the steps stay within reach");
             let question = cx.debug_bounds("guided-question").expect("the step's question is drawn");
             assert!(
                 question.bottom() <= next.top(),
@@ -71,6 +74,7 @@ fn the_review_summary_returns_to_deferred_questions(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(1240.), px(900.)));
     workbench.update_in(cx, |this, _, _| {
         this.start_guided();
+        this.go_to(crate::view::Step::Criteria);
         this.decide("PP3", Some(classivar_core::case::ReviewDecision::Deferred));
     });
     draw(cx);
@@ -95,6 +99,7 @@ fn an_applied_criterion_keeps_room_for_its_title_at_narrow_width(cx: &mut TestAp
         workbench.update_in(cx, |this, window, cx| {
             this.load_real_case(window, cx);
             this.set_mode(Mode::ReportedVariant);
+            this.go_to(crate::view::Step::Criteria);
             this.category = Some(Category::Population);
         });
         draw(cx);
@@ -128,6 +133,10 @@ fn record_date_and_remove_button_fit_inside_the_form(cx: &mut TestAppContext) {
                     });
                     settings::apply(cx);
                 });
+                workbench.update_in(cx, |this, _, _| {
+                    this.go_to(crate::view::Step::Evidence);
+                    this.editing = Editing::Record(0);
+                });
                 draw(cx);
                 let form = cx.debug_bounds("record-detail").expect("the earlier report is open");
                 let label = cx.debug_bounds("form-label-Report date").unwrap();
@@ -139,6 +148,9 @@ fn record_date_and_remove_button_fit_inside_the_form(cx: &mut TestAppContext) {
                 for (a, b) in [(label, year), (label, remove), (year, remove)] {
                     assert!(!a.intersects(&b), "at {width}, {text:?}: {a:?} overlaps {b:?}");
                 }
+                // The gene link is asked on the Condition step.
+                workbench.update_in(cx, |this, _, _| this.go_to(crate::view::Step::Condition));
+                draw(cx);
                 let gene = cx.debug_bounds("form-label-Causes the disease?").unwrap();
                 let choices = cx.debug_bounds("form-control-Causes the disease?").unwrap();
                 assert!(!gene.intersects(&choices));
@@ -157,7 +169,10 @@ fn tab(category: Category) -> &'static str {
 fn the_criteria_show_one_kind_of_evidence_at_a_time(cx: &mut TestAppContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
     cx.simulate_resize(size(px(1920.), px(1080.)));
-    workbench.update_in(cx, |this, _, _| this.set_mode(Mode::NewVariant));
+    workbench.update_in(cx, |this, _, _| {
+        this.set_mode(Mode::NewVariant);
+        this.go_to(crate::view::Step::Criteria);
+    });
     draw(cx);
     assert!(cx.debug_bounds("criterion-PVS1").is_some(), "the first kind of evidence is open at the start");
     assert!(cx.debug_bounds("criterion-PM2").is_none(), "other kinds wait behind their tab");
@@ -173,7 +188,10 @@ fn the_criteria_show_one_kind_of_evidence_at_a_time(cx: &mut TestAppContext) {
 #[gpui::test]
 fn the_tabs_sit_in_a_row_above_the_criteria_at_every_width(cx: &mut TestAppContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
-    workbench.update_in(cx, |this, _, _| this.set_mode(Mode::NewVariant));
+    workbench.update_in(cx, |this, _, _| {
+        this.set_mode(Mode::NewVariant);
+        this.go_to(crate::view::Step::Criteria);
+    });
     for width in [1920., 960.] {
         cx.simulate_resize(size(px(width), px(1000.)));
         draw(cx);
@@ -220,4 +238,62 @@ fn pointing_at_a_class_on_the_opening_preview_marks_it(cx: &mut TestAppContext) 
         draw(cx);
         workbench.read_with(cx, |this, _| assert_eq!(this.pointed_zone, Some(Class::Benign)));
     }
+}
+
+/// The class and what it is made of are read together: side by side on the Result
+/// step, with the wider column for the evidence, and the breakdown right under the
+/// class in the explanation beside a step.
+#[gpui::test]
+fn the_class_and_its_evidence_breakdown_are_read_together(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    cx.simulate_resize(size(px(1240.), px(900.)));
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.picture = Picture::Dial;
+        this.go_to(crate::view::Step::Result);
+    });
+    draw(cx);
+    let class = cx.debug_bounds("result-class").expect("the class is drawn");
+    let breakdown = cx.debug_bounds("result-breakdown").expect("the breakdown is drawn");
+    assert!(breakdown.left() >= class.right(), "the breakdown sits beside the class");
+    assert!(breakdown.top() < class.bottom(), "on the same row");
+    assert!(breakdown.size.width > class.size.width, "the evidence gets the wider column");
+    workbench.update_in(cx, |this, _, _| this.go_to(crate::view::Step::Criteria));
+    draw(cx);
+    let class = cx.debug_bounds("result-class").expect("the class is drawn beside the step");
+    let breakdown = cx.debug_bounds("result-breakdown").expect("the breakdown is drawn beside the step");
+    assert!(breakdown.top() >= class.bottom(), "the breakdown follows the class");
+}
+
+/// The instrument's size follows the case: small while nothing counts, so the empty
+/// state does not outweigh the page, and full size once a criterion counts.
+#[gpui::test]
+fn the_dial_is_small_while_empty_and_grows_when_evidence_counts(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    cx.simulate_resize(size(px(1240.), px(900.)));
+    workbench.update_in(cx, |this, _, _| {
+        this.picture = Picture::Dial;
+        this.start_guided();
+        this.go_to(crate::view::Step::Criteria);
+    });
+    draw(cx);
+    let empty = cx.debug_bounds("dial").expect("the empty dial is drawn");
+    workbench.update_in(cx, |this, _, _| {
+        this.today.insert("PM2".into(), crate::view::Choice::new(classivar_core::Strength::Supporting));
+    });
+    draw(cx);
+    let scored = cx.debug_bounds("dial").expect("the scored dial is drawn");
+    assert!(empty.size.height < scored.size.height * 0.8, "{empty:?} is not smaller than {scored:?}");
+}
+
+/// Before a variant is checked, the Variant page lists what the box accepts.
+#[gpui::test]
+fn the_empty_variant_page_lists_the_accepted_forms(cx: &mut TestAppContext) {
+    let (workbench, cx) = open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, _, _| {
+        this.start_guided();
+        this.go_to(crate::view::Step::Variant);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("variant-formats").is_some(), "the accepted forms are listed");
 }

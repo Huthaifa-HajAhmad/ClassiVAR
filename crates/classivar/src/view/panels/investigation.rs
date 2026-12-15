@@ -9,76 +9,78 @@ mod reports;
 mod summary;
 
 impl Workbench {
+    /// A way back to Evidence from a page that is not a step (a lab's record, the summary).
     pub(super) fn investigate_button(&self, cx: &mut Context<Self>) -> Div {
         tagged(
             "investigate".into(),
-            Button::new("investigate").small().outline().label("Investigate").on_click(cx.listener(
-                |this, _, _, cx| {
+            crate::look::quiet_button("investigate", "Evidence")
+                .small()
+                .icon(Icon::new(IconName::ChevronLeft))
+                .on_click(cx.listener(|this, _, _, cx| {
                     this.investigate();
                     cx.notify();
-                },
-            )),
+                })),
         )
     }
 
+    /// Step 3: what is known about the variant. Public sources, the lab reports, and
+    /// the observations the curator kept. Nothing here counts toward the class.
     pub(super) fn investigation_page(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
         if let Some(editor) = &self.investigation.editor {
             return self.observation_editor(editor, width, cx);
         }
-        let back = self.back_button(
-            ("investigation-back".into(), "investigation-back".into()),
-            "Back to review".into(),
-            |this| this.leave_investigation(),
-            cx,
-        );
         let count = self.review.observations.len();
-        let mut body = div().flex().flex_col().gap_4().child(self.public_sources(cx));
-        if let Some(index) = self.investigation.report {
-            body = body.child(self.report_selector(index, cx)).child(self.report_details(index, cx));
+        let gap = px(crate::look::space::XL);
+        let mut reports =
+            crate::look::form_section("Lab reports", false, cx).children(self.clinvar_import_row(false, cx));
+        // With no report chosen yet (a case just opened) or the chosen one deleted, the
+        // latest report shows, so the reports are never hidden while the case has some.
+        let chosen = self.investigation.report.filter(|&i| i < self.records.len());
+        let report = chosen.or_else(|| (!self.records.is_empty()).then(|| self.selected_latest().unwrap_or(0)));
+        if let Some(index) = report {
+            reports = reports
+                .child(self.report_selector(index, cx))
+                .when(self.editing == Editing::Record(index), |d| d.child(self.record_detail(index, cx)))
+                .child(self.report_details(index, cx));
         }
-        body =
-            body.child(page_part(format!("Observations · {count}"), cx).children(
-                self.review.observations.iter().enumerate().map(|(i, item)| self.observation_row(i, item, cx)),
-            ));
+        reports = reports.child(div().flex().child(self.add_record_button(cx)));
         let add = tagged(
             "add-observation".into(),
-            Button::new("add-observation")
-                .primary()
-                .label(if count >= MAX_OBSERVATIONS { "Observation limit reached" } else { "Add observation" })
-                .disabled(count >= MAX_OBSERVATIONS)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.add_observation(None, None, window, cx);
-                    cx.notify();
-                })),
-        );
-        let resume =
-            Button::new("my-review").outline().label("Review criteria").on_click(cx.listener(|this, _, _, cx| {
-                this.set_guided(this.rules.path.is_some());
+            crate::look::secondary_button(
+                "add-observation",
+                if count >= MAX_OBSERVATIONS { "Observation limit reached" } else { "Add observation" },
+                cx,
+            )
+            .small()
+            .icon(Icon::new(IconName::Plus))
+            .disabled(count >= MAX_OBSERVATIONS)
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.add_observation(None, None, window, cx);
                 cx.notify();
-            }));
-        let footer = div().child(add).child(div().flex_1()).child(tagged("resume-criteria".into(), resume));
+            })),
+        );
+        let observations = crate::look::form_section(&format!("Observations · {count}"), false, cx)
+            .children(self.review.observations.iter().enumerate().map(|(i, item)| self.observation_row(i, item, cx)))
+            .child(div().flex().child(add));
+        let body = div().flex().flex_col().gap(gap).child(self.public_sources(cx)).child(reports).child(observations);
         self.focus_page(
             width,
             Page {
                 id: "investigation".into(),
-                back,
-                kicker: "Investigation".into(),
-                title: crate::look::question()
-                    .child(self.variant_name(cx).unwrap_or_else(|| "Observations".into()))
-                    .into_any_element(),
+                back: div(),
+                kicker: Step::Evidence.kicker(),
+                title: crate::look::title().child("What is known about this variant?").into_any_element(),
                 intro: None,
                 body,
-                footer: Some(footer),
+                footer: Some(self.step_footer(Step::Evidence, cx)),
             },
             cx,
         )
     }
 
     fn observation_row(&self, i: usize, item: &Observation, cx: &mut Context<Self>) -> Div {
-        let edit = Button::new(SharedString::from(format!("edit-observation-{i}")))
+        let edit = crate::look::quiet_button(SharedString::from(format!("edit-observation-{i}")), "Edit")
             .small()
-            .outline()
-            .label("Edit")
             .accessibility_label(format!("Edit observation {}", i + 1))
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.edit_observation(i, window, cx);
@@ -111,10 +113,8 @@ impl Workbench {
             Editing::Today => None,
             Editing::Record(i) => Some(i),
         };
-        let add = Button::new("criterion-observation")
+        let add = crate::look::secondary_button("criterion-observation", "Add observation", cx)
             .small()
-            .outline()
-            .label("Add observation")
             .disabled(self.review.observations.len() >= MAX_OBSERVATIONS)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.investigate();

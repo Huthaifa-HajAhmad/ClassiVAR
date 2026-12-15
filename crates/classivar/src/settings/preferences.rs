@@ -82,15 +82,6 @@ impl Density {
 }
 
 impl PanelWidth {
-    pub fn sheet_width(self, window: f32) -> f32 {
-        let ratio = match self {
-            Self::Narrow => 0.25,
-            Self::Balanced => 0.3,
-            Self::Wide => 0.36,
-        };
-        (window * ratio).clamp(340., 560.)
-    }
-
     pub fn review_width(self, window: f32, rail: f32, focused: bool) -> f32 {
         let available = window - 32. - rail;
         let result = if focused { 420. } else { (available * 0.36).clamp(420., 540.) };

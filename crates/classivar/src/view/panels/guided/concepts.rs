@@ -1,5 +1,5 @@
 //! On-demand explanations for the guided questions. They have no access to scoring.
-use super::focus::{reading, tagged};
+use super::focus::tagged;
 use super::*;
 use classivar_core::rules::ReviewStep;
 
@@ -136,7 +136,7 @@ impl Workbench {
         let term = concept(&step.id)?.term;
         let open = self.review_layout.explain_step;
         let label = if open { "Hide explanation".into() } else { format!("Explain {}", term.to_lowercase()) };
-        let button = Button::new("explain-step").small().outline().label(label).toggled(open).on_click(cx.listener(
+        let button = crate::look::quiet_button("explain-step", label).small().toggled(open).on_click(cx.listener(
             |this, _, _, cx| {
                 this.review_layout.explain_step = !this.review_layout.explain_step;
                 cx.notify();
@@ -157,9 +157,9 @@ impl Workbench {
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
+                .child(crate::look::eyebrow(title, cx))
                 .when(step.id == "other-allele", |column| column.child(phase_diagram(index == 0, cx)))
-                .child(reading(text))
+                .child(crate::look::body().child(text))
         });
         Some(tagged(
             format!("concept-{}", step.id),
@@ -168,13 +168,11 @@ impl Workbench {
                 .flex_col()
                 .gap_2()
                 .child(div().flex().flex_wrap().gap_2().children(columns))
-                .child(reading(topic.question))
+                .child(crate::look::body().child(topic.question))
                 .child(
                     div().flex().child(
-                        Button::new("concept-source")
+                        crate::look::quiet_button("concept-source", "ACMG/AMP · Richards et al. 2015")
                             .small()
-                            .ghost()
-                            .label("ACMG/AMP · Richards et al. 2015")
                             .accessibility_label("Read the ACMG and AMP guidelines on PubMed Central")
                             .on_click(|_, _, cx| cx.open_url("https://pmc.ncbi.nlm.nih.gov/articles/PMC4544753/")),
                     ),

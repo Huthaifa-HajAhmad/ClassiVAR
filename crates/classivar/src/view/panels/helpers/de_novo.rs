@@ -142,7 +142,7 @@ impl Workbench {
             .child(
                 part("Your patients", cx)
                     .gap_4()
-                    .children(table.phenotypes.iter().enumerate().map(|(i, row)| self.de_novo_row(i, row, muted)))
+                    .children(table.phenotypes.iter().enumerate().map(|(i, row)| self.de_novo_row(i, row, cx)))
                     .child(self.de_novo_recessive_choice(table, cx)),
             )
             .child(result_card(result, cx))
@@ -152,9 +152,11 @@ impl Workbench {
     }
 
     /// One patient group: its label and the two count boxes. A group worth zero points has no boxes.
-    fn de_novo_row(&self, i: usize, row: &DeNovoPhenotype, muted: Hsla) -> Div {
+    fn de_novo_row(&self, i: usize, row: &DeNovoPhenotype, cx: &App) -> Div {
         if row.confirmed == 0.0 && row.unconfirmed == 0.0 {
-            return div().child(caption(muted).child(format!("{}: 0 points. Do not count these patients.", row.label)));
+            return div().child(
+                crate::look::caption(cx).child(format!("{}: 0 points. Do not count these patients.", row.label)),
+            );
         }
         let boxes = &self.helpers.de_novo.inputs[i];
         let limit = row.max_points.map(|max| format!("This row adds at most {max} points in total."));
@@ -162,20 +164,20 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_2()
-            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(row.label.clone()))
+            .child(crate::look::body().font_weight(FontWeight::SEMIBOLD).child(row.label.clone()))
             .child(fields([
                 field(
                     format!("Parents confirmed · {} each", points_text(row.confirmed)),
                     Input::new(&boxes[0]).aria_label(format!("De novo patients, {} (parents confirmed)", row.id)),
-                    muted,
+                    cx,
                 ),
                 field(
                     format!("Not confirmed · {} each", points_text(row.unconfirmed)),
                     Input::new(&boxes[1]).aria_label(format!("De novo patients, {} (parents not confirmed)", row.id)),
-                    muted,
+                    cx,
                 ),
             ]))
-            .children(limit.map(|text| caption(muted).child(text)))
+            .children(limit.map(|text| crate::look::caption(cx).child(text)))
     }
 
     fn de_novo_recessive_choice(&self, table: &DeNovoRules, cx: &mut Context<Self>) -> Div {
@@ -193,15 +195,16 @@ impl Workbench {
                         cx.notify();
                     })),
             )
-            .child(caption(cx.theme().muted_foreground).whitespace_normal().child(table.recessive_text.clone()))
+            .child(crate::look::caption(cx).child(table.recessive_text.clone()))
     }
 
     /// One Apply button for each code the total can be applied as.
     fn de_novo_apply(&self, outcome: &DeNovoOutcome, cx: &mut Context<Self>) -> Div {
+        let primary = outcome.apply.len() == 1;
         let mut buttons = div().flex().flex_wrap().gap_2();
         for (id, evidence) in &outcome.apply {
             let (evidence, reason) = (evidence.clone(), outcome.reason.clone());
-            buttons = buttons.child(self.reading_apply(*id, evidence, reason, cx));
+            buttons = buttons.child(self.reading_apply(*id, evidence, reason, primary, cx));
         }
         buttons
     }

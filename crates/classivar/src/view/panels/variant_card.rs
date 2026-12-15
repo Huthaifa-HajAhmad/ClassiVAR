@@ -26,11 +26,9 @@ impl Workbench {
             .items_center()
             .gap_2()
             .child(div().flex_1().min_w_0().child(Input::new(&self.boxes.variant).aria_label("Variant name")));
-        let check = Button::new("variant-check")
+        let check = crate::look::secondary_button("variant-check", "Check variant", cx)
             .icon(Icon::new(IconName::Search))
-            .label("Check variant")
             .accessibility_label("Check the variant with the ClinGen Allele Registry")
-            .outline()
             .on_click(cx.listener(|this, _, _, cx| this.check_variant(cx)));
         div()
             .flex()
@@ -56,19 +54,18 @@ impl Workbench {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(caption(cx.theme().muted_foreground).child("Which genome build is this position on?"))
+            .child(crate::look::caption(cx).child("Which genome build is this position on?"))
             .child(crate::look::segmented(segments, cx))
     }
 
     fn variant_answer(&self, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let typed = self.variant_name(cx);
         let checked = self.variant.checked_text.as_deref().map(str::trim);
         let changed = checked.is_some() && checked != typed.as_deref();
         let mut column = div().flex().flex_col().gap_1();
         match &self.variant.lookup {
             Lookup::Loading => {
-                column = column.child(caption(muted).child("Checking with the ClinGen Allele Registry…"))
+                column = column.child(crate::look::caption(cx).child("Checking with the ClinGen Allele Registry…"))
             }
             Lookup::Failed(message) => {
                 column = column.child(notice(
@@ -101,18 +98,16 @@ impl Workbench {
     /// Several alleles for one id (a multi-allelic rsID): the curator picks one.
     fn allele_choices(&self, list: &[VariantIdentity], cx: &mut Context<Self>) -> Div {
         let mut column = div().flex().flex_col().gap_1().child(
-            caption(cx.theme().muted_foreground)
+            crate::look::caption(cx)
                 .child("This id names several different variants. None is chosen for you; pick the one you mean."),
         );
         for (i, identity) in list.iter().enumerate() {
             let name = identity.display_name().unwrap_or("an allele without HGVS").to_string();
             let chosen = identity.clone();
             column = column.child(
-                Button::new(SharedString::from(format!("allele-choice-{i}")))
-                    .label(name.clone())
+                crate::look::secondary_button(format!("allele-choice-{i}"), name.clone(), cx)
                     .accessibility_label(format!("Use {name} as the case's variant"))
                     .small()
-                    .outline()
                     .on_click(cx.listener(move |this, _, _, cx| this.choose_identity(chosen.clone(), cx))),
             );
         }
@@ -158,9 +153,8 @@ impl Workbench {
     /// `short`: the rail's narrow form, with the ClinVar id in the tooltip.
     pub(super) fn clinvar_import_row(&self, short: bool, cx: &mut Context<Self>) -> Option<Div> {
         let id = self.clinvar_variation_id(cx)?;
-        let muted = cx.theme().muted_foreground;
         let state = match &self.variant.clinvar {
-            Lookup::Loading => Some(caption(muted).child("Reading ClinVar…")),
+            Lookup::Loading => Some(crate::look::caption(cx).child("Reading ClinVar…")),
             Lookup::Failed(message) => {
                 Some(notice(format!("Could not read ClinVar: {message}"), warning_fill(), warning_ink()))
             }
@@ -168,6 +162,11 @@ impl Workbench {
         };
         let full = format!("Import labs from ClinVar VCV{id:09}");
         let label = if short { "Import from ClinVar".to_string() } else { full.clone() };
+        let button = if short {
+            crate::look::quiet_button("clinvar-import", label)
+        } else {
+            crate::look::secondary_button("clinvar-import", label, cx)
+        };
         Some(
             div()
                 .flex()
@@ -175,14 +174,11 @@ impl Workbench {
                 .items_center()
                 .gap_2()
                 .child(
-                    Button::new("clinvar-import")
+                    button
                         .icon(Icon::new(IconName::Inbox))
-                        .label(label.clone())
                         .accessibility_label(format!("{full} as earlier records"))
-                        .tooltip(full.clone())
+                        .tooltip(full)
                         .small()
-                        .when(short, |b| b.ghost())
-                        .when(!short, |b| b.outline())
                         .on_click(cx.listener(|this, _, _, cx| this.import_clinvar(cx))),
                 )
                 .children(state),
@@ -192,7 +188,6 @@ impl Workbench {
     /// Under the record form: the record's condition, how it compares with the
     /// case's, and where an imported record came from.
     pub(super) fn record_condition_rows(&self, index: usize, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let Some(record) = self.records.get(index) else { return div() };
         let compared = Condition::compare(self.variant.condition.as_ref(), record.condition.as_ref());
         let note = match compared {
@@ -204,7 +199,7 @@ impl Workbench {
             classivar_core::ConditionMatch::Unknown
                 if record.condition.is_some() && self.variant.condition.is_some() =>
             {
-                Some(caption(muted).child("The names differ: check that this is the case's condition."))
+                Some(crate::look::caption(cx).child("The names differ: check that this is the case's condition."))
             }
             _ => None,
         };
@@ -221,7 +216,7 @@ impl Workbench {
             ))
             .children(note)
             .children(self.pick_button(Editing::Record(index), cx))
-            .children(record.source.as_ref().map(|source| caption(muted).child(source_text(source))))
+            .children(record.source.as_ref().map(|source| crate::look::caption(cx).child(source_text(source))))
     }
 }
 

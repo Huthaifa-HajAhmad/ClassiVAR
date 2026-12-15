@@ -12,7 +12,6 @@ impl Workbench {
     }
 
     pub(super) fn inspector(&self, assessment: &Assessment, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let item = assessment.items.iter().find(|item| item.counted && Some(&item.code) == self.inspected.as_ref());
         let found =
             item.and_then(|item| Some((item, self.rules.criterion(&item.code)?, self.current().get(&item.code)?)));
@@ -22,7 +21,7 @@ impl Workbench {
             } else {
                 "Click a block to see why it counts."
             };
-            return div().flex().justify_center().child(caption(muted).child(hint));
+            return div().flex().justify_center().child(crate::look::caption(cx).child(hint));
         };
         let mut body = div()
             .flex_1()
@@ -31,35 +30,33 @@ impl Workbench {
             .flex_col()
             .gap_2()
             .child(inspector_title(item, cx))
-            .child(div().text_base().child(criterion.summary.clone()));
+            .child(crate::look::body().child(criterion.summary.clone()));
         if let Some(reason) = &choice.reason {
-            body = body.child(div().text_sm().child(format!("Recorded reason: {reason}")));
+            body = body.child(crate::look::body().child(format!("Recorded reason: {reason}")));
         }
         if let Some(source) = self.rules.source(&criterion.source) {
-            body = body.child(caption(muted).child(source.citation.clone()));
+            body = body.child(crate::look::caption(cx).child(source.citation.clone()));
         }
         if self.editing == Editing::Today {
             body = body.child(self.preview_controls(assessment, &criterion.code, cx));
         }
-        div()
+        crate::look::card(cx)
+            .p_0()
             .flex()
-            .rounded(px(crate::look::CARD_RADIUS))
             .overflow_hidden()
-            .bg(cx.theme().muted)
             .child(div().w(px(4.)).flex_none().bg(direction_colour(item.direction)))
             .child(body.p_4())
     }
 
     /// The preview switch and, while it is on, today's result next to the result without the criterion.
     fn preview_controls(&self, assessment: &Assessment, code: &str, cx: &mut Context<Self>) -> Div {
-        let toggle = Button::new("preview-without")
-            .small()
-            .outline()
-            .label(if self.preview { "Close preview".to_string() } else { format!("Preview without {code}") })
-            .on_click(cx.listener(|this, _, _, cx| {
+        let label = if self.preview { "Close preview".to_string() } else { format!("Preview without {code}") };
+        let toggle = crate::look::secondary_button("preview-without", label, cx).small().on_click(cx.listener(
+            |this, _, _, cx| {
                 this.preview = !this.preview;
                 cx.notify();
-            }));
+            },
+        ));
         let panel = div().flex().flex_col().gap_3().pt_1().child(div().flex().child(toggle));
         if !self.preview {
             return panel;
@@ -78,9 +75,9 @@ impl Workbench {
                 .items_center()
                 .gap_3()
                 .child(outcome_tile("Your evidence", &Ok(assessment.clone()), cx))
-                .child(div().text_xl().child("→"))
+                .child(crate::look::heading().child("→"))
                 .child(without)
-                .child(caption(cx.theme().muted_foreground).child(format!("Preview only. {}", rules_tag(self.rules)))),
+                .child(crate::look::caption(cx).child(format!("Preview only. {}", rules_tag(self.rules)))),
         )
     }
 }
@@ -95,13 +92,13 @@ fn inspector_title(item: &Item, cx: &App) -> Div {
         .child(
             crate::look::figure(13., cx)
                 .px_2()
-                .py(px(2.))
+                .py_1()
                 .rounded(px(7.))
                 .bg(direction_colour(item.direction))
                 .text_color(direction_ink())
                 .child(item.code.clone()),
         )
-        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(format!(
+        .child(crate::look::heading().child(format!(
             "{} · {sign}{} point{}",
             item.strength.label(),
             points_text(item.points),
@@ -125,13 +122,12 @@ fn outcome_tile(
         },
         Err(error) => (None, format!("Cannot be scored: {error}")),
     };
-    let tile = match class {
-        Some(class) => tile.bg(class_fill(class, dark)).text_color(class_ink(class, dark)),
-        None => tile.bg(warning_fill()).text_color(warning_ink()),
+    let (tile, ink) = match class {
+        Some(class) => (tile.bg(class_fill(class, dark)), class_ink(class, dark)),
+        None => (tile.bg(warning_fill()), warning_ink()),
     };
-    tile.child(div().text_xs().child(title.to_string()))
-        .child(
-            div().font_weight(FontWeight::BOLD).child(class.map_or("No class".to_string(), |c| c.label().to_string())),
-        )
-        .child(div().text_xs().child(line))
+    tile.text_color(ink)
+        .child(crate::look::caption(cx).text_color(ink).child(title.to_string()))
+        .child(crate::look::heading().child(class.map_or("No class".to_string(), |c| c.label().to_string())))
+        .child(crate::look::caption(cx).text_color(ink).child(line))
 }

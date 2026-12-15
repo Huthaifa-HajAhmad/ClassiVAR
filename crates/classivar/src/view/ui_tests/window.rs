@@ -230,7 +230,7 @@ fn reading_and_comparison_controls_preserve_the_editing_scope(cx: &mut TestAppCo
         });
         cx.simulate_resize(gpui::size(gpui::px(960.), gpui::px(600.)));
         for (control, reading, comparison) in [
-            ("reading-view", true, false),
+            ("compact-explanation", true, false),
             ("view-compare", true, true),
             ("view-evidence", true, false),
             ("reading-view", false, false),
@@ -243,7 +243,7 @@ fn reading_and_comparison_controls_preserve_the_editing_scope(cx: &mut TestAppCo
                 assert!(cx.debug_bounds("report-0").is_none(), "different condition");
             }
             workbench.read_with(cx, |this, _| {
-                assert_eq!((this.reading, this.comparison), (reading, comparison), "{control}");
+                assert_eq!((this.reading(), this.comparison), (reading, comparison), "{control}");
                 assert!(this.editing == Editing::Record(0));
             });
         }
@@ -328,7 +328,7 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
     // A narrow window shows the picture once the curator opens the explanation.
     workbench.update_in(cx, |this, _, _| {
         this.picture = Picture::Dial;
-        this.reading = true;
+        this.go_to(crate::view::Step::Result);
     });
     draw(cx);
     let target = workbench.update_in(cx, |this, _, cx| {
@@ -595,4 +595,20 @@ fn ba1_on_a_variant_from_the_exception_list_withholds_the_class_everywhere(cx: &
         });
         draw(cx);
     }
+}
+
+/// On a narrow window the strip above the page says whose evidence it is and, when the
+/// class is withheld, why: it never reads as an empty result.
+#[gpui::test]
+fn the_narrow_strip_names_whose_evidence_and_why_a_class_is_withheld(cx: &mut TestAppContext) {
+    use classivar_core::Strength;
+    let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (960., 600.));
+    workbench.update_in(cx, |this, _, _| {
+        this.go_to(crate::view::Step::Criteria);
+        this.today.insert("PS2".into(), crate::view::Choice::new(Strength::Strong));
+        this.today.insert("PM6".into(), crate::view::Choice::new(Strength::Moderate));
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("compact-assessment").is_some(), "the narrow window shows the strip");
+    assert!(cx.debug_bounds("compact-withheld-reason").is_some(), "a withheld class says why");
 }

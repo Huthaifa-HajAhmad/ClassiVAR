@@ -16,27 +16,32 @@ fn both_routes_show_their_steps_and_start_above_the_fold(cx: &mut TestAppContext
                 assert!(rect.bottom() <= px(height) && rect.right() <= px(width), "{id} outside the window {rect:?}");
             }
             click(cx, "welcome-reported");
-            assert!(cx.debug_bounds("case-details-page").is_some());
+            assert!(cx.debug_bounds("variant-page").is_some());
             assert!(cx.debug_bounds("report-intake").is_some());
         }
     }
 }
 
+/// The step bar is the map of the case: every step is reachable from the first page,
+/// and deferring a question never counts it as evidence.
 #[gpui::test]
-fn guidance_tracks_a_deferred_question_until_the_first_applied_criterion(cx: &mut TestAppContext) {
+fn the_step_bar_leads_through_the_case_and_a_deferred_question_never_counts(cx: &mut TestAppContext) {
+    use crate::view::Step;
     let (view, cx) = open(cx, ThemeMode::Light);
     cx.simulate_resize(size(px(1240.), px(900.)));
     click(cx, "welcome-guided");
-    assert!(cx.debug_bounds("guide-variant").is_some());
-    assert!(cx.debug_bounds("case-find-evidence").is_none());
-    click(cx, "begin-evidence");
-    assert!(cx.debug_bounds("guide-criteria").is_some());
+    for step in ["step-variant", "step-condition", "step-evidence", "step-criteria", "step-result"] {
+        assert!(cx.debug_bounds(step).is_some(), "{step} is in the step bar");
+    }
+    click(cx, "step-next-variant");
+    view.read_with(cx, |this, _| assert!(this.step == Step::Condition));
+    click(cx, "step-back-condition");
+    view.read_with(cx, |this, _| assert!(this.step == Step::Variant));
+    click(cx, "step-criteria");
     click(cx, "guided-defer-BA1");
-    assert!(cx.debug_bounds("guide-deferred-1").is_some());
-    view.read_with(cx, |this, _| assert!(this.today.is_empty()));
+    view.read_with(cx, |this, _| assert!(this.today.is_empty() && !this.review.is_empty()));
     click(cx, "criterion-review-BA1");
     click(cx, "about-apply-BA1");
-    assert!(cx.debug_bounds("guide-criteria").is_none());
     view.read_with(cx, |this, _| assert!(this.today.contains_key("BA1")));
 }
 
@@ -44,15 +49,16 @@ fn guidance_tracks_a_deferred_question_until_the_first_applied_criterion(cx: &mu
 fn an_empty_case_can_switch_routes_without_carrying_over_the_previous_mode(cx: &mut TestAppContext) {
     let (view, cx) = open(cx, ThemeMode::Light);
     click(cx, "welcome-guided");
-    click(cx, "case-details-back");
+    // An empty case has nothing to lose, so New case returns to the start at once.
+    click(cx, "new-case");
     click(cx, "welcome-reported");
     view.read_with(cx, |this, _| assert!(this.guided.is_none()));
-    click(cx, "case-details-back");
+    click(cx, "new-case");
     click(cx, "welcome-guided");
     view.update_in(cx, |this, window, cx| {
         this.boxes.variant.update(cx, |input, cx| input.set_value("19-38500636-C-T", window, cx));
     });
-    click(cx, "case-details-back");
+    click(cx, "step-criteria");
     assert!(cx.debug_bounds("guided-question").is_some());
     view.read_with(cx, |this, cx| assert_eq!(this.variant_name(cx).as_deref(), Some("19-38500636-C-T")));
 }

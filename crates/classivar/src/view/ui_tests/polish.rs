@@ -243,6 +243,8 @@ fn clicking_an_imported_lab_in_the_rail_opens_it(cx: &mut TestAppContext) {
         this.category = Some(classivar_core::Category::ALL[0]);
         this.handles.criteria_scroll.scroll_to_top_of_item(1);
         this.picture = Picture::Column;
+        // The reports rail belongs to the Result step.
+        this.go_to(crate::view::Step::Result);
     });
     draw(cx);
     for selector in ["rail-record-0", "rail-record-today", "rail-record-0"] {

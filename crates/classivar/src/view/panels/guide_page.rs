@@ -91,10 +91,8 @@ impl Workbench {
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .when(active, |step| {
-                        step.debug_selector(move || format!("guide-current-{id}")).font_weight(FontWeight::BOLD)
-                    })
-                    .child(text)
+                    .when(active, |step| step.debug_selector(move || format!("guide-current-{id}")))
+                    .child(crate::look::eyebrow(text, cx).when(active, |label| label.text_color(cx.theme().foreground)))
                     .child(div().rounded_full().h(px(4.)).bg(colour)),
             );
         }
@@ -105,11 +103,9 @@ impl Workbench {
     /// Once answered, it folds to the chosen answer with Change, so step 2 comes into view.
     fn gene_step(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         if let Some(level) = self.guide_gene_level.as_deref().and_then(|id| c.gene_level_option(id)) {
-            let change = Button::new(SharedString::from(format!("gene-level-change-{}", c.code)))
-                .label("Change the gene's answer")
+            let change = crate::look::quiet_button(format!("gene-level-change-{}", c.code), "Change the gene's answer")
                 .accessibility_label(format!("Change the {} gene-level answer", c.code))
                 .small()
-                .ghost()
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.guide_gene_level = None;
                     this.guide_pick = None;
@@ -221,10 +217,8 @@ impl Workbench {
             None => format!("Apply {}", c.code),
         };
         let (code, situation) = (c.code.clone(), self.guide_pick.clone().unwrap_or_default());
-        let apply = Button::new(SharedString::from(format!("guide-apply-{}", c.code)))
-            .label(label.clone())
+        let apply = crate::look::primary_button(format!("guide-apply-{}", c.code), label.clone())
             .accessibility_label(label)
-            .primary()
             .disabled(outcome.is_none())
             .on_click(cx.listener(move |this, _, _, cx| {
                 if let Some(result) = outcome {
@@ -232,10 +226,8 @@ impl Workbench {
                 }
                 cx.notify();
             }));
-        let cancel = Button::new(SharedString::from(format!("guide-cancel-{}", c.code)))
-            .label("Cancel")
+        let cancel = crate::look::quiet_button(format!("guide-cancel-{}", c.code), "Cancel")
             .accessibility_label(format!("Close the {} strength guide without answering", c.code))
-            .ghost()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.close_guide();
                 cx.notify();

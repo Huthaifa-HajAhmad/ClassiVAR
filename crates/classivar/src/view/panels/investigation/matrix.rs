@@ -88,7 +88,7 @@ impl Workbench {
         col_box()
             .gap_2()
             .debug_selector(|| "matrix-conclusions".into())
-            .child(matrix_row("Class", reading(reported(index)), reading(right)))
+            .child(matrix_row(crate::look::eyebrow("Class", cx), reading(reported(index)), reading(right)))
             .child(div().flex().child(super::super::picture::status_pill(self.rules, cx)))
     }
 
@@ -119,7 +119,11 @@ impl Workbench {
         let mut grid = col_box()
             .gap_2()
             .debug_selector(|| "interpretation-matrix".into())
-            .child(matrix_row("Criterion", reading(left.title.clone()), reading(right.title.clone())))
+            .child(matrix_row(
+                crate::look::eyebrow("Criterion", cx),
+                reading(left.title.clone()),
+                reading(right.title.clone()),
+            ))
             .child(self.matrix_conclusions(index, other, cx))
             .when_some(overlap.as_ref(), |g, item| {
                 g.child(cross_lab_overlap_card(item, &left.title, &right.title, cx))
@@ -128,7 +132,11 @@ impl Workbench {
             let (a, b) = (left.cell(&c.code, mentions, cx), right.cell(&c.code, mentions, cx));
             if a.is_some() || b.is_some() {
                 let missing = || reading("Not recorded").text_color(cx.theme().muted_foreground);
-                grid = grid.child(matrix_row(&c.code, a.unwrap_or_else(missing), b.unwrap_or_else(missing)));
+                grid = grid.child(matrix_row(
+                    crate::look::figure(13., cx).child(c.code.clone()),
+                    a.unwrap_or_else(missing),
+                    b.unwrap_or_else(missing),
+                ));
             }
         }
         grid.when(left.evidence.is_empty() || right.evidence.is_empty(), |g| {
@@ -144,7 +152,7 @@ fn cross_lab_overlap_card(overlap: &CrossLabOverlap, left_title: &str, right_tit
         .debug_selector(|| "cross-lab-overlap".into())
         .child(crate::look::eyebrow("Cross-lab overlap", cx))
         .child(reading(overlap.condition_line.clone()).text_color(cx.theme().muted_foreground))
-        .child(crate::design::caption(cx.theme().muted_foreground).whitespace_normal().child(note))
+        .child(crate::look::caption(cx).child(note))
         .child(citation_groups_section(&overlap.citations, left_title, right_title, cx))
         .child(mentions_summary_section(&overlap.mentions, left_title, right_title, cx))
         .child(source_overlap_section(&overlap.sources, cx));
@@ -191,18 +199,16 @@ fn citation_group_row(
 ) -> Div {
     let row = col_box().gap_1().debug_selector(move || selector.into()).child(reading(heading.to_owned()));
     if let Some(note) = missing_note {
-        return row.child(crate::design::caption(cx.theme().muted_foreground).whitespace_normal().child(note));
+        return row.child(crate::look::caption(cx).child(note));
     }
     row.when(!pmids.is_empty(), |r| {
-        r.child(div().flex().flex_wrap().gap_1().children(pmids.iter().map(|id| {
+        r.child(div().flex().flex_wrap().gap_2().children(pmids.iter().map(|id| {
             let (url, btn_id) =
                 (format!("https://pubmed.ncbi.nlm.nih.gov/{id}/"), format!("matrix-pubmed-{group_key}-{id}"));
             tagged(
                 btn_id.clone(),
-                Button::new(SharedString::from(btn_id))
+                crate::look::secondary_button(btn_id, format!("PubMed {id}"), cx)
                     .small()
-                    .outline()
-                    .label(format!("PubMed {id}"))
                     .accessibility_label(format!("Open PubMed {id} ({heading})"))
                     .on_click(move |_, _, cx| cx.open_url(&url)),
             )
@@ -236,10 +242,10 @@ fn mentions_summary_section(mentions: &ReportedMentions, left_title: &str, right
 
 fn mention_chips(labels: &[String], common: bool, cx: &App) -> Div {
     let border = if common { crate::look::edge(cx) } else { cx.theme().border };
-    div().flex().flex_wrap().gap_1().children(labels.iter().map(|label| {
+    div().flex().flex_wrap().gap_2().children(labels.iter().map(|label| {
         crate::look::figure(11., cx)
             .px_2()
-            .py(px(2.))
+            .py_1()
             .rounded(px(6.))
             .border_1()
             .border_color(border)
@@ -262,13 +268,13 @@ fn source_overlap_section(sources: &overlap::ExactSourceOverlap, cx: &App) -> Di
     )
 }
 
-fn matrix_row(code: &str, left: Div, right: Div) -> Div {
+fn matrix_row(code: Div, left: Div, right: Div) -> Div {
     div()
         .flex()
         .gap_2()
         .items_start()
         .min_w_0()
-        .child(div().w(px(72.)).flex_none().whitespace_normal().child(code.to_owned()))
+        .child(div().w(px(72.)).flex_none().whitespace_normal().child(code))
         .child(div().flex_1().min_w_0().child(left))
         .child(div().flex_1().min_w_0().child(right))
 }
@@ -357,8 +363,10 @@ mod tests {
                 this.investigation.report = Some(0);
                 this.investigation.compare = Some(1);
             });
+            // This test checks widths. The narrow window is tall enough that the matrix,
+            // which sits below the reports on the Evidence page, is on screen without scrolling.
             for (width, height, editing) in
-                [(1240., 900., Editing::Today), (960., 600., Editing::Today), (960., 600., Editing::Record(0))]
+                [(1240., 900., Editing::Today), (960., 1800., Editing::Today), (960., 1800., Editing::Record(0))]
             {
                 cx.simulate_resize(size(px(width), px(height)));
                 workbench.update_in(cx, |this, _, _| this.editing = editing);

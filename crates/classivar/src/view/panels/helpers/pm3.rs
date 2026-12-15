@@ -63,7 +63,6 @@ impl Workbench {
         let Some(table) = self.rules.pm3.as_ref() else {
             return panel.into_any_element();
         };
-        let muted = cx.theme().muted_foreground;
         let typed: Vec<_> = self.helpers.pm3.inputs.iter().map(|input| self.typed_count(input, cx)).collect();
         let outcome = pm3_outcome(self.rules, table, &typed, self.helpers.pm3.eligible);
         let citation = self.rules.source(&table.source).map(|s| s.citation.clone());
@@ -80,7 +79,7 @@ impl Workbench {
                 part("Your patients", cx)
                     .gap_3()
                     .child(self.pm3_eligibility(cx))
-                    .child(fields(self.pm3_rows(table, muted))),
+                    .child(fields(self.pm3_rows(table, cx))),
             )
             .child(result_card(result, cx))
             .children(source_part(citation, cx))
@@ -88,7 +87,7 @@ impl Workbench {
     }
 
     /// A count box for each patient group of the table.
-    fn pm3_rows(&self, table: &Pm3Rules, muted: Hsla) -> Vec<Div> {
+    fn pm3_rows(&self, table: &Pm3Rules, cx: &App) -> Vec<Div> {
         table
             .rows
             .iter()
@@ -98,7 +97,7 @@ impl Workbench {
                 field(
                     format!("{} ({} per patient{})", row.label, row.points, limit),
                     Input::new(input).aria_label(format!("PM3 count: {}", row.label)),
-                    muted,
+                    cx,
                 )
             })
             .collect()
@@ -117,7 +116,7 @@ impl Workbench {
     }
 
     fn pm3_apply(&self, evidence: EvidenceReading, reason: String, cx: &mut Context<Self>) -> Div {
-        div().child(self.reading_apply("pm3-apply", evidence, reason, cx))
+        div().child(self.reading_apply("pm3-apply", evidence, reason, true, cx))
     }
 }
 

@@ -61,7 +61,6 @@ fn move_sentence(way: &str, kind: &str, next: classivar_core::NextClass) -> Stri
 impl Workbench {
     /// What would change the class: the moves in words, then as outlined bars from the total.
     pub(super) fn what_changes(&self, result: &Assessment, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let up = result.to_upgrade.map(|next| move_sentence("Up", "pathogenic", next));
         let down = result.to_downgrade.map(|next| move_sentence("Down", "benign", next));
         let bars = moves(result);
@@ -70,11 +69,11 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_4()
-            .child(div().flex().flex_col().gap_1().text_sm().children(up).children(down))
+            .child(crate::look::body().flex().flex_col().gap_1().children(up).children(down))
             .when_some(result.class().filter(|_| !bars.is_empty()), |card, class| {
                 card.child(self.moves_chart(result.total_points, class, &bars, cx))
             })
-            .child(caption(muted).child(
+            .child(crate::look::caption(cx).child(
                 "Outlined bars are moves that are possible, not evidence that is applied. Evidence that could move the class would come from kinds of evidence you have not used yet.",
             ))
             .into_any_element()
@@ -97,8 +96,10 @@ impl Workbench {
             let label = div()
                 .flex()
                 .flex_col()
-                .child(figure(12., cx).child(bar.label.clone()))
-                .child(caption(muted).child(bar.note.clone()));
+                .child(
+                    crate::look::caption(cx).text_color(ink).font_weight(FontWeight::SEMIBOLD).child(bar.label.clone()),
+                )
+                .child(crate::look::caption(cx).child(bar.note.clone()));
             row(label, div().child(fluid_bar(bar, &scale, (paper, muted), 14.)))
         };
         let pill = figure(12., cx)

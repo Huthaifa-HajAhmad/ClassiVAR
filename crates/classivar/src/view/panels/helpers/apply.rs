@@ -11,24 +11,26 @@ use classivar_core::EvidenceReading;
 impl Workbench {
     /// Apply `reading`, or, against applied rivals, "Replace X with Y" and "Keep X".
     /// `id` is the plain Apply button's id; the others add `-replace`, `-keep`, `-reconsider`.
+    /// `primary` is true when this is the sole Apply action on the helper page.
     pub(super) fn reading_apply(
         &self,
         id: impl Into<SharedString>,
         reading: EvidenceReading,
         reason: String,
+        primary: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id: SharedString = id.into();
         let what = format!("{} {}", reading.code, reading.strength.label());
         let conflicting = rivals(self.rules, |code| self.today.contains_key(code), reading.code);
         if conflicting.is_empty() {
-            return self.plain_apply_button(id, what, reading, reason, cx);
+            return self.plain_apply_button(id, what, reading, reason, primary, cx);
         }
         let names = join_codes(&conflicting);
         if self.kept.contains(reading.code) {
             return self.kept_proposal_notice(id, &names, &what, reading.code, cx);
         }
-        self.replace_or_keep_controls(id, conflicting, names, what, reading, reason, cx)
+        self.replace_or_keep_controls(id, conflicting, names, what, reading, reason, primary, cx)
     }
 
     fn plain_apply_button(
@@ -37,17 +39,21 @@ impl Workbench {
         what: String,
         reading: EvidenceReading,
         reason: String,
+        primary: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let label = format!("Apply {what}");
-        let button = Button::new(id.clone())
-            .label(label.clone())
-            .accessibility_label(format!("{label} to today's evidence"))
-            .small()
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.apply_reading(&reading, reason.clone());
-                cx.notify();
-            }));
+        let button = if primary {
+            crate::look::primary_button(id.clone(), label.clone())
+        } else {
+            crate::look::secondary_button(id.clone(), label.clone(), cx)
+        }
+        .accessibility_label(format!("{label} to today's evidence"))
+        .small()
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.apply_reading(&reading, reason.clone());
+            cx.notify();
+        }));
         tagged(id.to_string(), button).into_any_element()
     }
 
@@ -59,13 +65,10 @@ impl Workbench {
         code: &'static str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let reconsider_id = format!("{id}-reconsider");
-        let reconsider = Button::new(SharedString::from(reconsider_id.clone()))
-            .label("Reconsider")
+        let reconsider = crate::look::quiet_button(reconsider_id.clone(), "Reconsider")
             .accessibility_label(format!("Show the {code} proposal again"))
             .xsmall()
-            .ghost()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.reconsider_proposal(code);
                 cx.notify();
@@ -75,7 +78,7 @@ impl Workbench {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(caption(muted).child(format!("You kept {names}; {what} is not applied.")))
+            .child(crate::look::caption(cx).child(format!("You kept {names}; {what} is not applied.")))
             .child(tagged(reconsider_id, reconsider))
             .into_any_element()
     }
@@ -89,25 +92,26 @@ impl Workbench {
         what: String,
         reading: EvidenceReading,
         reason: String,
+        primary: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let verb = if conflicting.len() == 1 { "is" } else { "are" };
         let label = format!("Replace {names} with {what}");
         let code = reading.code;
-        let replace = Button::new(SharedString::from(format!("{id}-replace")))
-            .label(label.clone())
-            .accessibility_label(format!("{label} in today's evidence"))
-            .small()
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.replace_with_reading(&conflicting, &reading, reason.clone());
-                cx.notify();
-            }));
-        let keep = Button::new(SharedString::from(format!("{id}-keep")))
-            .label(format!("Keep {names}"))
+        let replace = if primary {
+            crate::look::primary_button(format!("{id}-replace"), label.clone())
+        } else {
+            crate::look::secondary_button(format!("{id}-replace"), label.clone(), cx)
+        }
+        .accessibility_label(format!("{label} in today's evidence"))
+        .small()
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.replace_with_reading(&conflicting, &reading, reason.clone());
+            cx.notify();
+        }));
+        let keep = crate::look::secondary_button(format!("{id}-keep"), format!("Keep {names}"), cx)
             .accessibility_label(format!("Keep {names} and set the {code} proposal aside"))
             .small()
-            .outline()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.keep_rival(code);
                 cx.notify();
@@ -116,7 +120,7 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_1()
-            .child(caption(muted).child(format!("{names} {verb} applied and cannot be used with {code}.")))
+            .child(crate::look::caption(cx).child(format!("{names} {verb} applied and cannot be used with {code}.")))
             .child(
                 div()
                     .flex()

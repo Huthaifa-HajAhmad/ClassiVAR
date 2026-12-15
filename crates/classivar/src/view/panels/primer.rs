@@ -5,7 +5,7 @@ use super::*;
 
 impl Workbench {
     pub(super) fn primer_button(&self, cx: &mut Context<Self>) -> Div {
-        let button = Button::new("classification-guide").small().outline().label("How classification works").on_click(
+        let button = crate::look::quiet_button("classification-guide", "How classification works").small().on_click(
             cx.listener(|this, _, _, cx| {
                 this.review_layout.primer = true;
                 cx.notify();
@@ -28,7 +28,7 @@ impl Workbench {
             id: "classification-guide-page".into(),
             back: self.primer_back(cx),
             kicker: "ACMG/AMP".into(),
-            title: crate::look::question().child("How classification works").into_any_element(),
+            title: crate::look::title().child("How classification works").into_any_element(),
             intro: None,
             body: self.primer_body(cx),
             footer: None,

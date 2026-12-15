@@ -2,78 +2,92 @@ use super::*;
 use classivar_core::ConditionMatch;
 
 impl Workbench {
+    /// Which lab's report to read. Reading does not change whose evidence is edited.
     pub(super) fn report_selector(&self, index: usize, cx: &mut Context<Self>) -> Div {
-        let choices = self.records.iter().enumerate().map(|(i, record)| {
-            let label = format!("{} · {}", record.label, record.year);
-            crate::look::segment(format!("investigate-report-{i}"), label, i == index, cx).on_click(cx.listener(
-                move |this, _, _, cx| {
-                    this.investigation.report = Some(i);
-                    this.investigation.compare = None;
-                    cx.notify();
-                },
-            ))
+        let pick: super::super::report_picker::Pick = std::rc::Rc::new(|this, choice, _, _| {
+            if let Some(i) = choice {
+                this.read_report(i);
+            }
         });
-        page_part("Reports", cx).child(div().flex().flex_wrap().gap_1().children(choices))
+        let picker = if self.records.len() >= super::super::report_picker::MENU_FROM {
+            (div().flex().debug_selector(|| "investigate-report-menu".into())).child(self.report_menu(
+                "investigate-report-menu",
+                Some(index),
+                false,
+                pick,
+                cx,
+            ))
+        } else {
+            let segments = self.report_segments("investigate-report", Some(index), false, &pick, cx);
+            div()
+                .flex()
+                .debug_selector(|| "investigate-report-chips".into())
+                .child(crate::look::segmented(segments, cx).flex_wrap())
+        };
+        div().flex().flex_col().gap_2().child(picker)
     }
 
     pub(super) fn report_details(&self, index: usize, cx: &mut Context<Self>) -> Div {
         let record = &self.records[index];
         let condition = record.condition.as_ref().map_or("Condition unknown", |c| &c.name);
-        let mut panel =
-            div().flex().flex_col().gap_3().child(reading(condition.to_owned())).when_some(record.class, |d, class| {
-                d.child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .gap_2()
-                        .child(class_badge(class, self.rules, "Reported · ", cx.theme().border, cx.theme().is_dark()))
-                        .child(super::super::picture::status_pill(self.rules, cx)),
-                )
-            });
+        let mut card = crate::look::card(cx).flex().flex_col().gap_3().child(reading(condition.to_owned())).when_some(
+            record.class,
+            |d, class| {
+                d.child(div().flex().flex_wrap().gap_2().child(class_badge(
+                    class,
+                    self.rules,
+                    "Reported · ",
+                    cx.theme().border,
+                    cx.theme().is_dark(),
+                )))
+            },
+        );
         if let Some(source) = &record.source {
-            panel = panel.child(self.source_details(index, source, cx));
+            card = card.child(self.source_details(index, source, cx));
         }
-        panel
+        let actions = div()
+            .flex()
+            .flex_wrap()
+            .gap_2()
             .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(
-                        Button::new("record-finding")
-                            .small()
-                            .outline()
-                            .label("Add report observation")
-                            .disabled(self.review.observations.len() >= MAX_OBSERVATIONS)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.add_observation(Some(index), None, window, cx);
-                                cx.notify();
-                            })),
-                    )
-                    .child(Button::new("reconstruct").small().outline().label("Reconstruct criteria").on_click(
-                        cx.listener(move |this, _, window, cx| {
-                            this.mode = Mode::ReportedVariant;
-                            this.show_record(index, window, cx);
-                            cx.notify();
-                        }),
-                    )),
+                crate::look::secondary_button("record-finding", "Add report observation", cx)
+                    .small()
+                    .disabled(self.review.observations.len() >= MAX_OBSERVATIONS)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.add_observation(Some(index), None, window, cx);
+                        cx.notify();
+                    })),
             )
-            .child(self.compare_reports(index, cx))
+            .child(tagged(
+                "reconstruct".into(),
+                crate::look::secondary_button("reconstruct", "Reconstruct its criteria", cx).small().on_click(
+                    cx.listener(move |this, _, window, cx| {
+                        this.mode = Mode::ReportedVariant;
+                        this.show_record(index, window, cx);
+                        this.go_to(Step::Criteria);
+                        cx.notify();
+                    }),
+                ),
+            ));
+        div().flex().flex_col().gap_4().child(card.child(actions)).child(self.compare_reports(index, cx))
     }
 
     fn source_details(&self, index: usize, source: &RecordSource, cx: &mut Context<Self>) -> Div {
-        let mut links = div().flex().flex_wrap().gap_1();
+        let mut links = div().flex().flex_wrap().gap_2();
         for id in &source.pubmed_ids {
             let url = format!("https://pubmed.ncbi.nlm.nih.gov/{id}/");
             links = links.child(
-                Button::new(SharedString::from(format!("pubmed-{id}")))
+                crate::look::secondary_button(format!("pubmed-{id}"), format!("PubMed {id}"), cx)
                     .small()
-                    .outline()
-                    .label(format!("PubMed {id}"))
                     .on_click(move |_, _, cx| cx.open_url(&url)),
             );
         }
         let date = source.last_evaluated.as_deref().unwrap_or("Date unknown");
+        let narrative = if source.narrative.is_empty() {
+            "Unavailable in this record".to_owned()
+        } else {
+            source.narrative.clone()
+        };
 
         div()
             .debug_selector(|| "submission-source".into())
@@ -83,39 +97,36 @@ impl Workbench {
             .child(reading(format!("{} · {date} · {}", source.accession, source.review_status)))
             .child(self.mentioned_criteria(index, source, cx))
             .when(!source.narrative.is_empty(), |panel| {
-                panel.child(tagged(
-                    "capture-narrative".into(),
-                    Button::new("capture-narrative")
-                        .small()
-                        .outline()
-                        .label("Capture explanation")
-                        .disabled(self.review.observations.len() >= MAX_OBSERVATIONS)
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            let Some(source) = &this.records[index].source else { return };
-                            let item = Observation {
-                                report: Some(index),
-                                source: source.accession.clone(),
-                                finding: source.narrative.clone(),
-                                origin: Origin::Documented,
-                                ..Default::default()
-                            };
-                            this.begin_observation(item, window, cx);
-                            cx.notify();
-                        })),
-                ))
+                panel.child(
+                    div().flex().child(tagged(
+                        "capture-narrative".into(),
+                        crate::look::secondary_button("capture-narrative", "Capture explanation", cx)
+                            .small()
+                            .disabled(self.review.observations.len() >= MAX_OBSERVATIONS)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                let Some(source) = &this.records[index].source else { return };
+                                let item = Observation {
+                                    report: Some(index),
+                                    source: source.accession.clone(),
+                                    finding: source.narrative.clone(),
+                                    origin: Origin::Documented,
+                                    ..Default::default()
+                                };
+                                this.begin_observation(item, window, cx);
+                                cx.notify();
+                            })),
+                    )),
+                )
             })
-            .child(page_part("Submitter’s explanation", cx).child(reading(if source.narrative.is_empty() {
-                "Unavailable in this record".to_owned()
-            } else {
-                source.narrative.clone()
-            })))
+            .child(page_part("Submitter’s explanation", cx).child(reading(narrative)))
             .child(links)
     }
 
     fn mentioned_criteria(&self, index: usize, source: &RecordSource, cx: &mut Context<Self>) -> Div {
         let panel = page_part("Criteria mentioned", cx);
         let Some(codes) = source.stated_criteria.as_deref() else {
-            return panel.child(reading("None identified"));
+            // A submission without codes says nothing about which evidence the lab used.
+            return panel.child(reading("No criterion codes found in this submission"));
         };
         let buttons = codes.split(", ").enumerate().map(|(n, token)| {
             let code = token.split('_').next().unwrap_or_default().to_ascii_uppercase();
@@ -126,10 +137,8 @@ impl Workbench {
             };
             tagged(
                 format!("mentioned-{token}"),
-                Button::new(SharedString::from(format!("mention-{n}")))
+                crate::look::secondary_button(format!("mention-{n}"), label, cx)
                     .small()
-                    .outline()
-                    .label(label)
                     .accessibility_label(format!("Review {token} for this report · {}", criterion.title))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.mode = Mode::ReportedVariant;
@@ -139,22 +148,20 @@ impl Workbench {
                     })),
             )
         });
-        panel.child(div().flex().flex_wrap().gap_1().children(buttons))
+        panel.child(div().flex().flex_wrap().gap_2().children(buttons))
     }
 
     fn compare_reports(&self, index: usize, cx: &mut Context<Self>) -> Div {
         let left = &self.records[index];
         let other = self.investigation.compare;
-        let mut buttons = div().flex().flex_wrap().gap_1().child(
-            crate::look::segment("vs-today", "My review", other.is_none(), cx).on_click(cx.listener(
-                |this, _, _, cx| {
-                    this.investigation.compare = None;
-                    cx.notify();
-                },
-            )),
-        );
+        let mut buttons = vec![crate::look::segment("vs-today", "My review", other.is_none(), cx).on_click(
+            cx.listener(|this, _, _, cx| {
+                this.investigation.compare = None;
+                cx.notify();
+            }),
+        )];
         for (i, record) in self.records.iter().enumerate().filter(|(i, _)| *i != index) {
-            buttons = buttons.child(
+            buttons.push(
                 crate::look::segment(
                     format!("against-{i}"),
                     format!("{} · {}", record.label, record.year),
@@ -167,7 +174,7 @@ impl Workbench {
                 })),
             );
         }
-        let mut panel = page_part("Compare with", cx).child(buttons);
+        let mut panel = page_part("Compare with", cx).child(crate::look::segmented(buttons, cx).flex_wrap());
         let condition = match other {
             Some(i) => {
                 let right = &self.records[i];

@@ -5,7 +5,6 @@ use super::*;
 impl Workbench {
     /// Who this result is about, the class, the points and where they sit.
     pub(super) fn hero(&self, result: &Assessment, variant: Option<&str>, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         // The gene the evidence was checked against, not text still being typed.
         let gene = self.case_gene.clone();
         let title = match variant {
@@ -20,15 +19,15 @@ impl Workbench {
             .flex_wrap()
             .items_baseline()
             .gap_3()
-            .when(!rail, |d| d.child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(title)))
-            .when(!rail && !gene.is_empty(), |d| d.child(div().text_sm().text_color(muted).child(gene)))
+            .when(!rail, |d| d.child(crate::look::heading().child(title)))
+            .when(!rail && !gene.is_empty(), |d| d.child(crate::look::caption(cx).child(gene)))
             .when(result.class().is_none(), |d| d.child(crate::look::eyebrow(self.scope_words(), cx)));
         let hero = div().flex().flex_col().gap_4().child(header);
         match result.class() {
             Some(class) => self.hero_class(hero, result, class, cx),
-            None if result.ba1_excluded() => hero_ba1_exception(hero, result, muted),
-            None if !result.conflicts.is_empty() => hero_conflicts(hero, result, muted),
-            None if result.both_sides_met => hero_both_sides(hero, result),
+            None if result.ba1_excluded() => hero_ba1_exception(hero, result, cx),
+            None if !result.conflicts.is_empty() => hero_conflicts(hero, result, cx),
+            None if result.both_sides_met => hero_both_sides(hero, result, cx),
             None if !result.combination_overuse.is_empty() => hero_overuse(hero, result),
             None if result.items.is_empty() && self.reported_only().is_some() => {
                 let picture = self.empty_picture(result, cx);
@@ -36,18 +35,20 @@ impl Workbench {
             }
             None if result.items.is_empty() => {
                 let picture = self.empty_picture(result, cx);
-                hero_empty(hero.child(picture), result, muted).child(self.category_picker(cx))
+                hero_empty(hero.child(picture), result, cx)
             }
-            None => hero_empty(hero, result, muted),
+            None => hero_empty(hero, result, cx),
         }
         .into_any_element()
     }
 
-    /// The chosen picture with nothing on it (grey, no class colour), so the switch works before any evidence.
+    /// The chosen picture with nothing on it (grey, no class colour), so the switch works
+    /// before any evidence. The dial is drawn small until a criterion counts, so the
+    /// empty state does not outweigh the page beside it.
     fn empty_picture(&self, result: &Assessment, cx: &mut Context<Self>) -> AnyElement {
         match self.picture {
             crate::settings::Picture::Dial => {
-                let room = (self.stage.width.get(), self.stage.height.get());
+                let room = (self.stage.width.get().min(super::dial::EMPTY_ROOM.0), super::dial::EMPTY_ROOM.1);
                 div().flex().justify_center().child(self.dial(result, None, room, false, cx)).into_any_element()
             }
             crate::settings::Picture::Column => {
@@ -57,56 +58,28 @@ impl Workbench {
         }
     }
 
-    pub(super) fn category_picker(&self, cx: &mut Context<Self>) -> Div {
-        let mut choices = div().flex().flex_wrap().justify_center().gap_2();
-        for category in Category::ALL {
-            if self.rules.criteria.iter().any(|criterion| criterion.category == category) {
-                choices = choices.child(
-                    Button::new(SharedString::from(format!("browse-{}", category.label())))
-                        .outline()
-                        .rounded(px(999.))
-                        .label(category.label())
-                        .selected(self.category == Some(category))
-                        .toggled(self.category == Some(category))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.category = Some(category);
-                            // Open that kind of evidence's tab in the criteria list.
-                            this.reading = false;
-                            // Child 1 of the sheet is the criteria bar, just above the tabs.
-                            this.handles.criteria_scroll.scroll_to_top_of_item(1);
-                            cx.notify();
-                        })),
-                );
-            }
-        }
-        choices
-    }
-
     /// A class is shown: the class banner with its review status, the evidence
     /// track, the selected criterion, and how the 2015 table compares.
     fn hero_class(&self, hero: Div, result: &Assessment, class: Class, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         // Stand-alone evidence fixes the class; the points total alone would not.
         let stand_alone = result
             .items
             .iter()
             .any(|i| i.counted && i.direction == Direction::Benign && i.strength == Strength::StandAlone);
-        hero.child(self.signature(result, class, cx))
+        hero.child(self.class_with_breakdown(result, class, cx))
             .child(self.inspector(result, cx))
             .child(self.insights(result, class, cx))
             .when(stand_alone, |d| {
-                d.child(caption(muted).child(
+                d.child(crate::look::caption(cx).child(
                     "Stand-alone benign evidence (BA1) fixes the class at Benign, whatever else is applied. The points total is shown for transparency.",
                 ))
             })
-            .when(class == Class::Vus, |d| d.child(self.vus_note(result.total_points, result.vus_tier.as_deref(), cx)))
+            .when(class == Class::Vus, |d| d.child(self.vus_note(result.vus_tier.as_deref(), cx)))
     }
 
-    /// Where in the VUS range the points are. The range comes from the rule set.
-    pub(super) fn vus_note(&self, total: i32, tier: Option<&str>, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
-        let low = self.rules.class_min_points.vus;
-        let high = self.rules.class_min_points.likely_pathogenic - 1;
+    /// Whether the rule set names a VUS sub-tier. Where the total sits in the VUS range
+    /// is in the "Inside the class" card above.
+    pub(super) fn vus_note(&self, tier: Option<&str>, cx: &mut Context<Self>) -> AnyElement {
         let tiers = self.rules.vus_tiers.iter().map(|t| t.name.as_str()).collect::<Vec<_>>().join(", ");
         let tier_note = if let Some(tier) = tier {
             format!("The loaded rule file gives official point ranges for the sub-tiers; this variant falls in {tier}.")
@@ -117,30 +90,22 @@ impl Workbench {
                 "Sub-tiers ({tiers}) have no official point ranges yet, so ClassiVAR does not name one for new evidence."
             )
         };
-        div()
-            .text_sm()
-            .text_color(muted)
-            .child(format!(
-                "VUS covers {low} to {high} points. This variant is at {total}: {} above the bottom and {} below Likely pathogenic. {tier_note}",
-                total - low,
-                self.rules.class_min_points.likely_pathogenic - total,
-            ))
-            .into_any_element()
+        crate::look::caption(cx).child(tier_note).into_any_element()
     }
 }
 
 /// BA1 counts for a variant on ClinGen's BA1 exception list: no class until BA1 is removed.
-fn hero_ba1_exception(hero: Div, result: &Assessment, muted: Hsla) -> Div {
+fn hero_ba1_exception(hero: Div, result: &Assessment, cx: &App) -> Div {
     hero.child(notice(
         "Class withheld: this variant is on ClinGen's BA1 exception list (July 2018), so BA1 must not be applied.",
         warning_fill(),
         warning_ink(),
     ))
-    .child(div().text_sm().child(
+    .child(crate::look::body().child(
         "These variants are common but may still be pathogenic or uncertain (Ghosh 2018). Remove BA1 and score the rest of the evidence.",
     ))
-    .children(also_withheld_because(result).into_iter().map(|reason| div().text_sm().child(format!("• Also: {reason}"))))
-    .child(caption(muted).child(format!("Points so far: {} (not a classification).", result.total_points)))
+    .children(also_withheld_because(result).into_iter().map(|reason| crate::look::body().child(format!("• Also: {reason}"))))
+    .child(crate::look::caption(cx).child(format!("Points so far: {} (not a classification).", result.total_points)))
 }
 
 /// The other reasons the class is withheld, so removing BA1 is not the only advice shown.
@@ -157,7 +122,7 @@ fn also_withheld_because(result: &Assessment) -> Vec<String> {
 }
 
 /// Criteria that contradict each other: no class until one of each pair is removed.
-fn hero_conflicts(hero: Div, result: &Assessment, muted: Hsla) -> Div {
+fn hero_conflicts(hero: Div, result: &Assessment, cx: &App) -> Div {
     hero.child(notice(
         "Class withheld: some criteria contradict each other. Remove one of each pair to see a class.",
         warning_fill(),
@@ -167,13 +132,13 @@ fn hero_conflicts(hero: Div, result: &Assessment, muted: Hsla) -> Div {
         result
             .conflicts
             .iter()
-            .map(|c| div().text_sm().child(format!("• {} and {} cannot both apply. {}", c.a, c.b, c.reason))),
+            .map(|c| crate::look::body().child(format!("• {} and {} cannot both apply. {}", c.a, c.b, c.reason))),
     )
-    .child(caption(muted).child(format!("Points so far: {} (not a classification).", result.total_points)))
+    .child(crate::look::caption(cx).child(format!("Points so far: {} (not a classification).", result.total_points)))
 }
 
 /// Evidence meets a pathogenic and a benign rule of the 2015 table: the points would hide the conflict.
-fn hero_both_sides(hero: Div, result: &Assessment) -> Div {
+fn hero_both_sides(hero: Div, result: &Assessment, cx: &App) -> Div {
     let side = |direction: Direction| {
         result
             .items
@@ -189,7 +154,7 @@ fn hero_both_sides(hero: Div, result: &Assessment) -> Div {
         warning_fill(),
         warning_ink(),
     ))
-    .child(div().text_sm().child(format!(
+    .child(crate::look::body().child(format!(
         "Pathogenic side: {}. Benign side: {}. The 2015 guidance calls this uncertain (VUS). The points alone would add up to {} and say {}, which hides the conflict, so ClassiVAR shows no class. Check that each criterion really applies.",
         side(Direction::Pathogenic),
         side(Direction::Benign),
@@ -197,7 +162,7 @@ fn hero_both_sides(hero: Div, result: &Assessment) -> Div {
         result.points_class.label()
     )))
     .when(has_ba1, |card| {
-        card.child(div().text_xs().child(
+        card.child(crate::look::caption(cx).child(
             "BA1 is stand-alone, but the pathogenic evidence here reaches a pathogenic rule on its own. A well-known pathogenic variant can be common (founder effect, reduced penetrance), which is why ClinGen keeps a BA1 exception list. Check that list before calling this Benign.",
         ))
     })
@@ -211,7 +176,7 @@ fn hero_overuse(hero: Div, result: &Assessment) -> Div {
         warning_ink(),
     ))
     .children(result.combination_overuse.iter().map(|over| {
-        div().text_sm().child(format!(
+        crate::look::body().child(format!(
             "{} + {} are {} points together; the limit is {}. {} Lower one of them (or remove one) to get a class.",
             over.a, over.b, over.points, over.max_points, over.reason
         ))
@@ -219,12 +184,13 @@ fn hero_overuse(hero: Div, result: &Assessment) -> Div {
 }
 
 /// Nothing counts yet, so there is no class to show.
-fn hero_empty(hero: Div, result: &Assessment, muted: Hsla) -> Div {
+fn hero_empty(hero: Div, result: &Assessment, cx: &App) -> Div {
     let small = if result.items.is_empty() {
-        "Choose an evidence category to browse its criteria. A class appears once you apply evidence that counts."
+        "No criterion counts yet. A class appears when you apply one in step 4, Criteria."
     } else {
         "Only criteria that no longer count are applied. Apply at least one that counts."
     };
+    let muted = cx.theme().muted_foreground;
     hero.child(
         div()
             .flex()
@@ -232,7 +198,7 @@ fn hero_empty(hero: Div, result: &Assessment, muted: Hsla) -> Div {
             .items_center()
             .gap_1()
             .child(crate::look::display().text_color(muted).child("No class yet"))
-            .child(div().text_sm().text_center().text_color(muted).child(small)),
+            .child(crate::look::body().text_center().text_color(muted).child(small)),
     )
 }
 

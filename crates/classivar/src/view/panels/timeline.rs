@@ -188,7 +188,7 @@ impl Workbench {
             .flex_col()
             .gap_3()
             .child(rows)
-            .child(caption(muted).child(summary))
+            .child(crate::look::caption(cx).child(summary))
             .into_any_element()
     }
 }
@@ -207,8 +207,8 @@ fn record_row(
         .flex_none()
         .flex()
         .flex_col()
-        .child(figure(12., cx).text_color(ink).child(bar.label.clone()))
-        .child(caption(muted).child(bar.note.clone()));
+        .child(crate::look::caption(cx).text_color(ink).font_weight(FontWeight::SEMIBOLD).child(bar.label.clone()))
+        .child(crate::look::caption(cx).child(bar.note.clone()));
     let track = div()
         .relative()
         .flex_1()

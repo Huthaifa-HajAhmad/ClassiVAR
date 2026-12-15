@@ -25,18 +25,22 @@ impl Workbench {
                 .items_center()
                 .gap_1()
                 .child(crate::look::display().child(class.label()))
-                .children(record.tier.clone().map(|tier| div().text_base().child(tier)))
-                .child(div().pt_1().child(crate::look::pill(cx).child("Stated by the lab · not scored")))
+                .children(record.tier.clone().map(|tier| crate::look::body().child(tier)))
+                .child(
+                    div().pt_1().child(
+                        crate::look::pill(cx)
+                            .font_family(cx.theme().font_family.clone())
+                            .child("Stated by the lab · not scored"),
+                    ),
+                )
                 .children(record.source.as_ref().map(|source| clinvar_card(source, cx))),
         )
-        .child(self.category_picker(cx))
     }
 }
 
 /// Where an imported report came from, as labelled rows: easier to read than one sentence.
 fn clinvar_card(source: &RecordSource, cx: &App) -> Div {
-    let muted = cx.theme().muted_foreground;
-    let named = source.stated_criteria.clone().unwrap_or_else(|| "None identified".to_string());
+    let named = source.stated_criteria.clone().unwrap_or_else(|| "None found in this submission".to_string());
     let rows = [
         ("Submission", source.accession.clone()),
         ("Review status", source.review_status.clone()),
@@ -44,7 +48,7 @@ fn clinvar_card(source: &RecordSource, cx: &App) -> Div {
         ("Codes mentioned", named),
         ("Imported", source.imported_on.clone()),
     ];
-    let mut card = crate::look::card(cx).mt_3().w_full().max_w(px(520.)).flex().flex_col().gap_1p5().text_sm().child(
+    let mut card = crate::look::card(cx).mt_3().w_full().max_w(px(520.)).flex().flex_col().gap_2().child(
         div()
             .flex()
             .items_center()
@@ -58,8 +62,8 @@ fn clinvar_card(source: &RecordSource, cx: &App) -> Div {
             div()
                 .flex()
                 .gap_3()
-                .child(div().w(px(120.)).flex_none().text_color(muted).child(label))
-                .child(div().flex_1().min_w_0().whitespace_normal().child(value)),
+                .child(crate::look::eyebrow(label, cx).w(px(120.)).flex_none())
+                .child(crate::look::body().flex_1().min_w_0().child(value)),
         );
     }
     card

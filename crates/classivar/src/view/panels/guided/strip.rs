@@ -20,7 +20,6 @@ impl Workbench {
         let progress = self.review.total_progress(self.rules, &today);
         let cells =
             self.rules.criteria.iter().map(|c| state_cell(self.review_state(&c.code), Some(c.direction), 10., cx));
-        let muted = cx.theme().muted_foreground;
         let mut summary = progress_words(progress);
         if progress.deferred > 0 {
             summary.push_str(". The result can change when deferred criteria are answered.");
@@ -31,11 +30,11 @@ impl Workbench {
             .flex_col()
             .gap_1()
             .child(crate::look::eyebrow("Review", cx))
-            .child(div().flex().flex_wrap().gap(px(3.)).children(cells))
-            .child(caption(muted).child(summary))
+            .child(div().flex().flex_wrap().gap(px(crate::look::space::XS)).children(cells))
+            .child(crate::look::caption(cx).child(summary))
             .when(!set_aside.is_empty(), |strip| {
                 strip.child(
-                    caption(muted)
+                    crate::look::caption(cx)
                         .child(format!("Set aside (not in these rules, not counted): {}", set_aside.join(", "))),
                 )
             });

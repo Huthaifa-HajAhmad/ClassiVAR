@@ -74,33 +74,31 @@ impl Workbench {
         let current = self.records[i].tier.clone();
         let tiers: Vec<String> = self.rules.vus_tiers.iter().map(|tier| tier.name.clone()).collect();
         let this = cx.entity().downgrade();
-        Button::new(SharedString::from(format!("tier-{i}")))
-            .label(format!("{} ▾", current.as_deref().unwrap_or("None stated")))
-            .accessibility_label(format!(
-                "Tier it named: {}. Choose a tier",
-                current.as_deref().unwrap_or("none stated")
-            ))
-            .small()
-            .outline()
-            .rounded(px(999.))
-            .dropdown_menu(move |mut menu, _, _| {
-                let choices = std::iter::once(None).chain(tiers.iter().cloned().map(Some));
-                for choice in choices {
-                    let this = this.clone();
-                    let label = choice.clone().unwrap_or_else(|| "None stated".to_string());
-                    let checked = choice == current;
-                    menu = menu.item(PopupMenuItem::new(label).checked(checked).on_click(move |_, _, cx| {
-                        let choice = choice.clone();
-                        let _ = this.update(cx, |this, cx| {
-                            if let Some(record) = this.records.get_mut(i) {
-                                record.tier = choice;
-                            }
-                            cx.notify();
-                        });
-                    }));
-                }
-                menu
-            })
-            .into_any_element()
+        crate::look::secondary_button(
+            format!("tier-{i}"),
+            format!("{} ▾", current.as_deref().unwrap_or("None stated")),
+            cx,
+        )
+        .small()
+        .accessibility_label(format!("Tier it named: {}. Choose a tier", current.as_deref().unwrap_or("none stated")))
+        .dropdown_menu(move |mut menu, _, _| {
+            let choices = std::iter::once(None).chain(tiers.iter().cloned().map(Some));
+            for choice in choices {
+                let this = this.clone();
+                let label = choice.clone().unwrap_or_else(|| "None stated".to_string());
+                let checked = choice == current;
+                menu = menu.item(PopupMenuItem::new(label).checked(checked).on_click(move |_, _, cx| {
+                    let choice = choice.clone();
+                    let _ = this.update(cx, |this, cx| {
+                        if let Some(record) = this.records.get_mut(i) {
+                            record.tier = choice;
+                        }
+                        cx.notify();
+                    });
+                }));
+            }
+            menu
+        })
+        .into_any_element()
     }
 }

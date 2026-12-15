@@ -1,10 +1,8 @@
-//! The lower half of the opening screen: pick how the class is drawn, what the
-//! app does and does not do, and the rules it is running.
+//! A small drawing of each picture of the class, for the Settings window.
 
 use std::f32::consts::PI;
 
 use super::*;
-use crate::look::eyebrow;
 use crate::settings::Picture;
 
 /// A small drawing of each picture, using the class colours in scale order.
@@ -53,74 +51,5 @@ pub(crate) fn chart_sketch(picture: Picture, dark: bool) -> AnyElement {
             .overflow_hidden()
             .children(fills.into_iter().map(|fill| div().flex_1().bg(fill)))
             .into_any_element(),
-    }
-}
-
-impl Workbench {
-    /// Three cards, one per picture; the one chosen is marked, and the choice is remembered.
-    pub(super) fn picture_choices(&self, cx: &mut Context<Self>) -> Div {
-        let mut row = div().flex().flex_wrap().gap_4();
-        for picture in Picture::ALL {
-            row = row.child(self.picture_card(picture, cx));
-        }
-        div().flex().flex_col().gap_3().child(eyebrow("View", cx)).child(row)
-    }
-
-    /// One picture's card: a small drawing, its name and selected state.
-    fn picture_card(&self, picture: Picture, cx: &mut Context<Self>) -> Button {
-        let theme = cx.theme();
-        let (ink, line, dark) = (theme.foreground, theme.border, theme.is_dark());
-        let chosen = self.picture == picture;
-        // The chosen card is raised: the panel colour, a firm edge and a small shadow. The
-        // others sit back on the quiet fill, and lighten while the pointer is over them.
-        let style = ButtonCustomVariant::new(cx)
-            .color(if chosen { theme.popover } else { theme.muted })
-            .foreground(ink)
-            .hover(if chosen { theme.popover } else { theme.accent })
-            .active(theme.popover);
-        Button::new(SharedString::from(format!("welcome-picture-{}", picture.name().to_lowercase())))
-            .custom(style)
-            .flex_1()
-            .min_w(px(200.))
-            .h_auto()
-            .p_4()
-            .rounded(px(crate::look::CARD_RADIUS))
-            .border_1()
-            .border_color(if chosen { crate::look::edge(cx) } else { line })
-            .when(chosen, |card| card.shadow(crate::look::lift(dark)))
-            .accessibility_label(format!("Draw the class as a {}", picture.name().to_lowercase()))
-            .selected(chosen)
-            .toggled(chosen)
-            .child(
-                div()
-                    .w_full()
-                    .flex()
-                    .items_center()
-                    .gap_4()
-                    .child(div().w(px(96.)).flex().justify_center().child(chart_sketch(picture, dark)))
-                    .child(
-                        div().flex_1().text_base().font_weight(FontWeight::SEMIBOLD).child(picture.name().to_string()),
-                    )
-                    .when(chosen, |row| {
-                        row.child(Icon::new(IconName::CircleCheck).w(px(18.)).h(px(18.)).flex_none().text_color(ink))
-                    }),
-            )
-            .on_click(cx.listener(move |this, _, _, cx| this.choose_picture(picture, cx)))
-    }
-
-    /// The rules the app is running, at the foot of the opening screen.
-    pub(super) fn welcome_footer(&self, cx: &App) -> Div {
-        let muted = cx.theme().muted_foreground;
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .justify_between()
-            .gap_3()
-            .pt_4()
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .child(super::picture::status_pill(self.rules, cx))
-            .child(caption(muted).child("Research only · Germline sequence variants"))
     }
 }

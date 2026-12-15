@@ -33,7 +33,7 @@ impl Workbench {
     }
 
     /// Empty the whole form, not only the criteria: the case, then the gene and its lookups.
-    fn start_over(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn start_over(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.clear_case(window, cx);
         self.case_gene.clear();
         self.gene = GeneChecks::idle();

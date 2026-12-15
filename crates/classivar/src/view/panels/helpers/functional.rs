@@ -146,7 +146,6 @@ impl Workbench {
 
     /// The damage / no damage choice, the controls confirmation and the boxes for the number of controls.
     fn functional_controls_inputs(&self, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let answers = [("functional-damage", "Damage (PS3)", true), ("functional-no-damage", "No damage (BS3)", false)]
             .into_iter()
             .map(|(id, label, damaging)| {
@@ -169,12 +168,12 @@ impl Workbench {
                     "Pathogenic validation controls",
                     Input::new(&self.helpers.functional.pathogenic_input)
                         .aria_label("Pathogenic validation control count"),
-                    muted,
+                    cx,
                 ),
                 field(
                     "Benign validation controls",
                     Input::new(&self.helpers.functional.benign_input).aria_label("Benign validation control count"),
-                    muted,
+                    cx,
                 ),
             ]))
     }
@@ -194,7 +193,7 @@ impl Workbench {
         fields([field(
             "OddsPath from the assay",
             Input::new(&self.helpers.functional.oddspath_input).aria_label("OddsPath value from the assay"),
-            cx.theme().muted_foreground,
+            cx,
         )])
     }
 
@@ -210,7 +209,7 @@ impl Workbench {
             AssayRoute::OddsPath => format!("OddsPath {} (Brnich 2019)", state.oddspath_input.read(cx).value().trim()),
         };
         let caution = (reading.code == "PS3" && reading.strength == Strength::VeryStrong).then(|| {
-            caption(cx.theme().muted_foreground).child(
+            crate::look::caption(cx).child(
                 "Even Very strong functional evidence is not enough alone for a Pathogenic class (Brnich 2019). The program does not check this for you.",
             )
         });
@@ -218,6 +217,7 @@ impl Workbench {
             "functional-apply",
             reading,
             reason,
+            true,
             cx,
         )))
     }

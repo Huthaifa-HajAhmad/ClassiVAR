@@ -6,7 +6,6 @@ impl Workbench {
     /// Asks why a strength is raised above its default. The raise is only made
     /// once a reason is written; Cancel (or Escape) leaves the strength as it was.
     pub(in crate::view::panels) fn raise_prompt(&self, c: &Criterion, cx: &mut Context<Self>) -> AnyElement {
-        let (border, muted, background) = (cx.theme().border, cx.theme().muted_foreground, cx.theme().background);
         let to = self.raising.as_ref().map_or(c.strength, |raise| raise.to);
         let empty = self.boxes.reason.read(cx).value().trim().is_empty();
         let note = self.raising.as_ref().is_some_and(|raise| raise.note);
@@ -21,18 +20,13 @@ impl Workbench {
                 "A stronger strength than the guideline default needs a reason. It is saved with the case and shown next to the criterion.".to_string(),
             )
         };
-        div()
+        crate::look::card(cx)
             .mt_1()
-            .p_3()
-            .rounded_md()
-            .border_1()
-            .border_color(border)
-            .bg(background)
             .flex()
             .flex_col()
             .gap_2()
-            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(title))
-            .child(caption(muted).child(help))
+            .child(crate::look::body().font_weight(FontWeight::SEMIBOLD).child(title))
+            .child(crate::look::caption(cx).child(help))
             .child(Input::new(&self.boxes.reason).aria_label(if note {
                 "Note on the evidence"
             } else {
@@ -54,8 +48,7 @@ fn raise_buttons(c: &Criterion, to: Strength, empty: bool, note: bool, cx: &mut 
         .flex()
         .gap_2()
         .child(
-            Button::new(SharedString::from(format!("raise-save-{}", c.code)))
-                .label(label)
+            crate::look::secondary_button(format!("raise-save-{}", c.code), label, cx)
                 .accessibility_label(accessible)
                 .small()
                 .disabled(empty)
@@ -65,15 +58,13 @@ fn raise_buttons(c: &Criterion, to: Strength, empty: bool, note: bool, cx: &mut 
                 })),
         )
         .child(
-            Button::new(SharedString::from(format!("raise-cancel-{}", c.code)))
-                .label("Cancel")
+            crate::look::quiet_button(format!("raise-cancel-{}", c.code), "Cancel")
                 .accessibility_label(if note {
                     format!("Do not change the note on {}", c.code)
                 } else {
                     format!("Do not raise {}", c.code)
                 })
                 .small()
-                .ghost()
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.raising = None;
                     cx.notify();

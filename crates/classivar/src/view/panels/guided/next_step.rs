@@ -63,12 +63,9 @@ impl Workbench {
         let today = to_applied(&self.today);
         let next = next_step(self.rules, &self.review, &today, open)?;
         let target = next.index;
-        let muted = cx.theme().muted_foreground;
-        let button = Button::new("guided-next-step")
-            .label(format!("Go to {}", next.name))
+        let button = crate::look::secondary_button("guided-next-step", format!("Go to {}", next.name), cx)
             .accessibility_label(format!("Go to step {}, {}: {}", target + 1, next.name, next.reason))
             .small()
-            .outline()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.go_to_step(target);
                 cx.notify();
@@ -81,7 +78,7 @@ impl Workbench {
                 .items_center()
                 .gap_2()
                 .child(tagged("guided-next-step".into(), button))
-                .child(caption(muted).whitespace_normal().child(next.reason)),
+                .child(crate::look::caption(cx).child(next.reason)),
         )
     }
 }

@@ -16,7 +16,7 @@ use std::time::Duration;
 use classivar_core::Assessment;
 
 use super::block_tip::{TIP_WIDTH, floating};
-use super::dial_geometry::{Segment, angle_of, labelled, polar, radius_for, segment_at, segments};
+use super::dial_geometry::{Segment, angle_of, inner_scale_fits, labelled, polar, radius_for, segment_at, segments};
 use super::evidence_stack::{bars, steps};
 use super::point_axis::{points_text, widened};
 use super::*;
@@ -77,6 +77,9 @@ impl Face {
 
 type Frame = Rc<Cell<Option<Point<Pixels>>>>;
 
+/// The room the empty dial is fitted into: the smallest radius with its labels.
+pub(super) const EMPTY_ROOM: (f32, f32) = (288., 216.);
+
 impl Workbench {
     fn dial_face(&self, result: &Assessment, class: Option<Class>, (width, height): (f32, f32), cx: &App) -> Face {
         let theme = cx.theme();
@@ -133,7 +136,7 @@ impl Workbench {
             },
         );
         let tip = self.dial_tip(&face, result, cx).filter(|_| interactive);
-        let dial = div().id("dial").relative().flex_none().w(px(w)).h(px(h));
+        let dial = div().id("dial").debug_selector(|| "dial".into()).relative().flex_none().w(px(w)).h(px(h));
         self.dial_pointer(dial, &face, interactive, cx)
             .child(drawing)
             .children(labels(&face, cx))
@@ -231,9 +234,12 @@ fn labels(face: &Face, cx: &App) -> Vec<AnyElement> {
         let colour = if active { face.ink } else { face.muted };
         out.push(place(face, zone.short().to_string(), (face.radius + 22., middle), colour, active, cx));
     }
-    for (_, from, _) in face.scale.zones.iter().skip(1) {
-        let at = (face.ring().0 - 30., angle_of(*from as f32, &face.scale));
-        out.push(place(face, points_text(*from), at, face.muted, false, cx));
+    // The point value at each class limit, when the dial is big enough to hold it.
+    if inner_scale_fits(face.radius) {
+        for (_, from, _) in face.scale.zones.iter().skip(1) {
+            let at = (face.ring().0 - 30., angle_of(*from as f32, &face.scale));
+            out.push(place(face, points_text(*from), at, face.muted, false, cx));
+        }
     }
     let middle = (face.ring().0 + face.ring().1) / 2.;
     for slice in labelled(&face.slices, middle, 34. * crate::settings::current(cx).text_size.scale()) {

@@ -57,7 +57,6 @@ impl Workbench {
 
     /// The PP4 half: the diagnostic yield, how many variants share the allele, and the paper's cautions.
     fn locus_phenotype_part(&self, inputs: &LocusInputs, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let locus = &self.helpers.locus;
         part("The phenotype · PP4", cx)
             .gap_3()
@@ -65,12 +64,12 @@ impl Workbench {
                 field(
                     "Diagnostic yield of testing for the phenotype (%)",
                     Input::new(&locus.yield_input).aria_label("Diagnostic yield, percent"),
-                    muted,
+                    cx,
                 ),
                 field(
                     "Variants on the same allele (1 if alone)",
                     Input::new(&locus.variants_input).aria_label("Variants sharing the allele"),
-                    muted,
+                    cx,
                 ),
             ]))
             .child(super::super::focus::reading(inputs.pp4_note.clone()))
@@ -90,7 +89,7 @@ impl Workbench {
             .child(fields([field(
                 "Informative family members (see the note)",
                 Input::new(&state.segregations_input).aria_label("Informative family member count"),
-                muted,
+                cx,
             )]))
             .child(super::super::focus::reading(inputs.pp1_note.clone()))
     }
@@ -136,19 +135,23 @@ impl Workbench {
         let mut result = div().flex().flex_col().gap_2();
         if let Some(reading) = reading {
             let (summary, reason) = locus_summary(rules, &reading, inputs);
+            let single = reading.choices.len() == 1;
             let mut choices = div().flex().flex_wrap().gap_2();
             for choice in reading.choices {
                 let (label, reason) = (choice_label(choice), reason.clone());
-                choices = choices.child(
-                    Button::new(SharedString::from(choice_id(choice)))
-                        .label(format!("Apply {label}"))
-                        .accessibility_label(format!("Apply {label} to today's evidence"))
-                        .small()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.apply_locus_choice(choice, reason.clone());
-                            cx.notify();
-                        })),
-                );
+                let text = format!("Apply {label}");
+                let button = if single {
+                    crate::look::primary_button(choice_id(choice), text)
+                } else {
+                    crate::look::secondary_button(choice_id(choice), text, cx)
+                }
+                .accessibility_label(format!("Apply {label} to today's evidence"))
+                .small()
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.apply_locus_choice(choice, reason.clone());
+                    cx.notify();
+                }));
+                choices = choices.child(button);
             }
             result = result.child(super::super::focus::reading(summary)).child(choices);
         } else if !inputs.unusable {

@@ -32,7 +32,7 @@ fn rules_with_version(version: &str) -> &'static RuleSet {
 fn live_theme_reload_updates_active_colours_without_panicking(cx: &mut TestAppContext) {
     let (_workbench, vcx) = open(cx, ThemeMode::Light);
     let before = vcx.update(|_, cx| cx.theme().background);
-    let set = theme::parse_themes(&edited(THEME_JSON, "#eeede9", "#f4f1ea")).expect("edited theme parses");
+    let set = theme::parse_themes(&edited(THEME_JSON, "#e8e6e0", "#f4f1ea")).expect("edited theme parses");
     vcx.update(|_, cx| theme::apply_theme_set(set, ThemeMode::Light, cx));
     draw(vcx);
     let after = vcx.update(|_, cx| cx.theme().background);
@@ -45,7 +45,7 @@ fn a_theme_poll_applies_an_edit_and_keeps_the_old_theme_when_it_fails(cx: &mut T
     let path = std::path::Path::new("theme.json");
     let before = vcx.update(|_, cx| cx.theme().background);
 
-    let set = theme::parse_themes(&edited(THEME_JSON, "#eeede9", "#f4f1ea")).expect("edited theme parses");
+    let set = theme::parse_themes(&edited(THEME_JSON, "#e8e6e0", "#f4f1ea")).expect("edited theme parses");
     workbench.update_in(vcx, |this, _, cx| apply_theme_poll(this, path, Ok((set, Vec::new())), cx));
     let after = vcx.update(|_, cx| cx.theme().background);
     assert_ne!(before, after);

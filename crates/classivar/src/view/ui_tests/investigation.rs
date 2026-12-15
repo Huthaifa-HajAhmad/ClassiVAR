@@ -16,11 +16,14 @@ fn investigate_before_applying_any_criterion(cx: &mut TestAppContext) {
         let (workbench, cx) = guided(cx, theme);
         for (w, h) in [(1240., 900.), (960., 600.)] {
             cx.simulate_resize(gpui::size(gpui::px(w), gpui::px(h)));
-            click(cx, "investigate");
+            click(cx, "step-evidence");
+            // Add observation ends the page; a short window scrolls to it first.
+            workbench.update_in(cx, |this, _, _| this.handles.page_scroll.scroll_to_bottom());
             click(cx, "add-observation");
             assert!(cx.debug_bounds("observation-editor").is_some());
+            workbench.update_in(cx, |this, _, _| this.handles.page_scroll.scroll_to_bottom());
             click(cx, "observation-done");
-            click(cx, "investigation-back");
+            click(cx, "step-criteria");
             workbench.read_with(cx, |this, _| assert!(this.today.is_empty()));
         }
     }
@@ -35,7 +38,7 @@ fn imported_report_opens_the_source_and_keeps_my_findings_separate(cx: &mut Test
     let xml = include_str!("../../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
     workbench.update_in(cx, |this, _, cx| {
         this.set_mode(Mode::ReportedVariant);
-        this.toggle_case_details();
+        this.go_to(crate::view::Step::Variant);
         let mut data = parse_variation(xml).unwrap().unwrap();
         data.submissions.retain(|s| s.accession == "SCV000271320");
         this.finish_clinvar_import(
@@ -85,7 +88,7 @@ fn different_conditions_never_share_a_comparison_matrix(cx: &mut TestAppContext)
 #[gpui::test]
 fn cancelling_an_empty_observation_leaves_no_saved_entry(cx: &mut TestAppContext) {
     let (workbench, cx) = guided(cx, ThemeMode::Light);
-    click(cx, "investigate");
+    click(cx, "step-evidence");
     click(cx, "add-observation");
     click(cx, "observation-back");
     workbench.read_with(cx, |this, _| assert!(this.review.observations.is_empty()));
@@ -162,4 +165,112 @@ fn a_linked_observation_appears_in_comparison_before_scoring(cx: &mut TestAppCon
     click(cx, "observation-done");
     assert!(cx.debug_bounds("matrix-finding-PS4").is_some());
     workbench.read_with(cx, |this, _| assert!(this.today.is_empty()));
+}
+
+/// An import of many labs would make a wall of chips; from five reports on, the report
+/// is chosen from a menu, on Evidence and on Criteria alike.
+#[gpui::test]
+fn many_lab_reports_are_chosen_from_a_menu(cx: &mut TestAppContext) {
+    use crate::view::{Editing, Step};
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.go_to(Step::Evidence);
+        this.investigation.report = Some(0);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("investigate-report-chips").is_some(), "two reports are chips");
+    workbench.update_in(cx, |this, window, cx| {
+        for _ in 0..4 {
+            this.add_record(window, cx);
+        }
+        this.go_to(Step::Evidence);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("investigate-report-menu").is_some(), "six reports are a menu");
+    assert!(cx.debug_bounds("investigate-report-chips").is_none());
+    workbench.update_in(cx, |this, _, _| {
+        this.go_to(Step::Criteria);
+        this.editing = Editing::Record(0);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("record-menu").is_some(), "the criteria's report is a menu too");
+}
+
+/// Importing while the Evidence page is open shows the imported reports at once.
+#[gpui::test]
+fn an_import_on_the_evidence_page_shows_a_report(cx: &mut TestAppContext) {
+    use classivar_sources::{Fetched, clinvar::parse_variation};
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    let xml = include_str!("../../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
+    workbench.update_in(cx, |this, _, cx| {
+        this.go_to(crate::view::Step::Evidence);
+        let mut data = parse_variation(xml).unwrap().unwrap();
+        data.submissions.retain(|s| s.accession == "SCV000271320");
+        this.finish_clinvar_import(
+            Ok(Fetched { source: "ClinVar", fetched_on: "2026-11-21".into(), value: Some(data) }),
+            cx,
+        );
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("submission-source").is_some(), "the imported report is open");
+    workbench.update(cx, |this, _| {
+        assert!(this.mode == crate::view::Mode::ReportedVariant, "the result can compare with the imported report");
+    });
+}
+
+/// Reading a lab's report never changes whose evidence the criteria edit. "Reconstruct
+/// its criteria" opens the lab's record on the Criteria step, and "Back to my
+/// assessment" returns to today's evidence.
+#[gpui::test]
+fn reading_a_report_keeps_today_until_the_curator_reconstructs_it(cx: &mut TestAppContext) {
+    use crate::view::{Editing, Step};
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.go_to(Step::Evidence);
+        this.read_report(1);
+    });
+    draw(cx);
+    workbench.update(cx, |this, _| assert!(this.editing == Editing::Today, "reading is not editing"));
+    click(cx, "reconstruct");
+    workbench.update(cx, |this, _| {
+        assert!(this.editing == Editing::Record(1), "reconstructing edits the lab's record");
+        assert!(this.step == Step::Criteria, "and opens its criteria");
+    });
+    click(cx, "back-to-today");
+    workbench.update(cx, |this, _| assert!(this.editing == Editing::Today, "back to today's evidence"));
+}
+
+/// The reports stay on the Evidence page however the curator gets there: after a
+/// saved case opens (no report chosen yet) and after the chosen report is deleted.
+#[gpui::test]
+fn the_evidence_page_always_shows_the_reports_a_case_has(cx: &mut TestAppContext) {
+    use crate::view::Step;
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.load_real_case(window, cx);
+        this.investigation.report = None;
+        this.go_to(Step::Evidence);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("investigate-report-chips").is_some(), "no report chosen yet");
+    workbench.update(cx, |this, _| this.investigation.report = Some(9));
+    draw(cx);
+    assert!(cx.debug_bounds("investigate-report-chips").is_some(), "the chosen report is gone");
+}
+
+/// A lab record entered by hand can be compared with today, like an imported one.
+#[gpui::test]
+fn a_record_added_by_hand_can_be_compared_with_today(cx: &mut TestAppContext) {
+    use crate::view::Step;
+    let (workbench, cx) = super::window::open(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, window, cx| {
+        this.start_guided();
+        this.go_to(Step::Evidence);
+        this.add_record(window, cx);
+        this.go_to(Step::Result);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("view-compare").is_some(), "Compare reports is offered");
 }

@@ -7,15 +7,15 @@
   <style id="tokens-fallback">
     :root {
       color-scheme: light;
-      --background: #eeede9;
+      --background: #e8e6e0;
       --foreground: #141414;
-      --border: #dcdad3;
+      --border: #dedcd5;
       --input-border: #85827a;
-      --muted: #e5e4df;
+      --muted: #e7e5df;
       --muted-foreground: #5a5954;
-      --accent: #e2e0da;
+      --accent: #e0ded7;
       --accent-foreground: #141414;
-      --secondary: #e5e4df;
+      --secondary: #f4f3ef;
       --secondary-foreground: #141414;
       --popover: #fdfdfc;
       --popover-foreground: #141414;
@@ -70,17 +70,17 @@
     }
     [data-theme="dark"] {
       color-scheme: dark;
-      --background: #0e0f11;
+      --background: #0c0d0f;
       --foreground: #eceae4;
-      --border: #272a2f;
+      --border: #2a2d33;
       --input-border: #6d6e6a;
-      --muted: #1d2024;
+      --muted: #22252a;
       --muted-foreground: #a3a39c;
-      --accent: #2a2e34;
+      --accent: #2c3036;
       --accent-foreground: #f4f2ec;
-      --secondary: #1d2024;
+      --secondary: #121417;
       --secondary-foreground: #eceae4;
-      --popover: #16181b;
+      --popover: #17191c;
       --popover-foreground: #eceae4;
       --primary: #eceae4;
       --primary-hover: #ffffff;
@@ -103,7 +103,8 @@
     }
     *, *::before, *::after { box-sizing: border-box; }
     .cv-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--panel-radius); box-shadow: var(--shadow-panel); }
-    .cv-card { background: var(--muted); border-radius: var(--card-radius); padding: var(--space-3); }
+    .cv-card { background: var(--popover); border: 1px solid var(--border); border-radius: var(--card-radius); padding: var(--space-4); }
+    .cv-sunken { background: var(--secondary); border-radius: var(--card-radius); padding: var(--space-4); }
     .cv-eyebrow { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--muted-foreground); }
     .cv-section-head { display: flex; flex-direction: column; gap: 2px; }
     .cv-section-title { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--foreground); }

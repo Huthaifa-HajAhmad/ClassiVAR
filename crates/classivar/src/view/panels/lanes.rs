@@ -21,26 +21,25 @@ impl Workbench {
         let sign = if direction == Direction::Pathogenic { "+" } else { "−" };
         cell.when(changed, |d| d.border_2().border_color(crate::look::edge(cx)))
             .child(
-                div()
+                crate::look::figure(11., cx)
                     .px_1()
                     .rounded_sm()
                     .bg(direction_colour(direction))
                     .text_color(direction_ink())
-                    .text_xs()
-                    .font_weight(FontWeight::BOLD)
                     .child(format!("{sign}{points}")),
             )
-            .child(div().text_xs().child(strength.label()))
+            .child(crate::look::caption(cx).child(strength.label()))
             .into_any_element()
     }
 
-    /// Notes about the result. They are information, so they are quiet, not yellow.
-    pub(super) fn notes(&self, result: &Assessment, variant: Option<&str>, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
+    /// Notes about the result, or nothing when there are none. They are information,
+    /// so they are neutral, not yellow.
+    pub(super) fn notes(&self, result: &Assessment, variant: Option<&str>, cx: &mut Context<Self>) -> Option<Div> {
         let mut texts: Vec<String> = Vec::new();
         if variant.is_none() {
             texts.push(
-                "No variant is named. Name it at the top, so this result can be attributed to a variant.".to_string(),
+                "No variant is named. Enter it in step 1, Variant, so this result can be attributed to a variant."
+                    .to_string(),
             );
         }
         match self.gene_link {
@@ -53,40 +52,30 @@ impl Workbench {
             ),
         }
         texts.extend(result.warnings.iter().map(|w| warning_text(w, |s| self.rules.magnitude(s))));
-        if texts.is_empty() {
-            return div().text_sm().text_color(muted).child("No notes.").into_any_element();
-        }
-        div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .text_sm()
-            .children(texts.into_iter().map(|text| note_row(text, muted)))
-            .into_any_element()
+        (!texts.is_empty())
+            .then(|| div().flex().flex_col().gap_2().children(texts.into_iter().map(|text| note_row(text, cx))))
     }
 }
 
 /// One note: a small "!" mark and the text.
-fn note_row(text: String, muted: Hsla) -> Div {
+fn note_row(text: String, cx: &App) -> Div {
     div()
         .flex()
         .gap_2()
         .child(
-            div()
+            crate::look::caption(cx)
                 .w(px(18.))
                 .h(px(18.))
                 .flex_none()
                 .rounded_full()
                 .border_1()
-                .border_color(muted)
-                .text_xs()
-                .text_color(muted)
+                .border_color(cx.theme().muted_foreground)
                 .flex()
                 .items_center()
                 .justify_center()
                 .child("!"),
         )
-        .child(div().flex_1().min_w_0().child(text))
+        .child(crate::look::body().flex_1().min_w_0().child(text))
 }
 
 /// The sentence for one warning of the engine. `magnitude` gives the points of a strength.

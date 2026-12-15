@@ -7,7 +7,6 @@ pub(super) use public::Provider;
 
 #[derive(Default)]
 pub(super) struct Investigation {
-    pub open: bool,
     pub searches: std::collections::BTreeMap<Provider, public::Search>,
     pub editor: Option<Editor>,
     pub report: Option<usize>,
@@ -22,23 +21,29 @@ pub(super) struct Editor {
 }
 
 impl Workbench {
+    /// Close the observation editor. An observation left empty is dropped. The public
+    /// lookups and the open report stay, so coming back to Evidence shows them again.
     pub(super) fn leave_investigation(&mut self) {
-        if let Some(editor) = self.investigation.editor.take() {
-            if self.review.observations[editor.index] == Observation::default() {
-                self.review.observations.remove(editor.index);
-            }
-        } else {
-            self.investigation = Default::default();
+        if let Some(editor) = self.investigation.editor.take()
+            && self.review.observations[editor.index] == Observation::default()
+        {
+            self.review.observations.remove(editor.index);
         }
     }
 
     pub(super) fn investigate(&mut self) {
-        self.close_pages();
-        self.investigation.open = true;
+        self.go_to(Step::Evidence);
         self.investigation.report = match self.editing {
             Editing::Record(i) => Some(i),
             Editing::Today => self.selected_latest().or_else(|| (!self.records.is_empty()).then_some(0)),
         };
+    }
+
+    /// Show lab report `index` on the Evidence page. Reading is not editing: whose
+    /// evidence the criteria change stays as it was ("Reconstruct criteria" changes it).
+    pub(super) fn read_report(&mut self, index: usize) {
+        self.investigation.report = Some(index);
+        self.investigation.compare = None;
     }
 
     pub(super) fn add_observation(

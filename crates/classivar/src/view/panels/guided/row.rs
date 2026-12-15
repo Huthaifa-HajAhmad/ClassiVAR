@@ -15,12 +15,11 @@ impl Workbench {
     /// One criterion on a step: its row, then its state and the decision buttons.
     pub(in crate::view::panels) fn guided_row(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         let state = self.review_state(&c.code);
-        let muted = cx.theme().muted_foreground;
         let mut actions = div().flex().flex_wrap().items_center().gap_2().px_2();
         if state != ReviewState::NotYetReviewed {
             actions = actions
                 .child(state_cell(state, Some(c.direction), 10., cx))
-                .child(caption(muted).child(state_words(state)));
+                .child(crate::look::caption(cx).child(state_words(state)));
         }
         if state != ReviewState::ReferenceOnly {
             actions = actions.child(div().flex_1());
@@ -51,9 +50,7 @@ impl Workbench {
 
     fn review_rule(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         let label = if c.discouraged { "Read" } else { "Review" };
-        let button = Button::new(SharedString::from(format!("review-rule-{}", c.code)))
-            .outline()
-            .label(label)
+        let button = crate::look::secondary_button(format!("review-rule-{}", c.code), label, cx)
             .accessibility_label(format!("{label} {} · {}", c.code, c.title))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.about = Some(c.code.clone());
@@ -72,8 +69,8 @@ impl Workbench {
             .gap_3()
             .px_2()
             .child(tag)
-            .child(div().flex_1().min_w_0().text_base().whitespace_normal().child(c.title.clone()))
-            .child(crate::look::figure(14., cx).child(super::super::primer::direction_words(c.direction)))
+            .child(crate::look::body().flex_1().min_w_0().child(c.title.clone()))
+            .child(crate::look::caption(cx).child(super::super::primer::direction_words(c.direction)))
             .child(super::focus::tagged(format!("criterion-review-{}", c.code), button))
     }
 
@@ -92,15 +89,12 @@ impl Workbench {
             None => format!("Clear the review of {}: it returns to not yet reviewed", c.code),
         };
         let id = format!("guided-{slug}-{}", c.code);
-        let button = Button::new(SharedString::from(id.clone()))
-            .label(label)
-            .accessibility_label(what)
-            .small()
-            .ghost()
-            .on_click(cx.listener(move |this, _, _, cx| {
+        let button = crate::look::quiet_button(id.clone(), label).accessibility_label(what).small().on_click(
+            cx.listener(move |this, _, _, cx| {
                 this.decide(&code, decision);
                 cx.notify();
-            }));
+            }),
+        );
         super::focus::tagged(id, button)
     }
 }

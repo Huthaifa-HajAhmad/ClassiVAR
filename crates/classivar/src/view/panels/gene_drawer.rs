@@ -67,21 +67,27 @@ impl Workbench {
                 cx,
             ))
             .child(self.specifications(cx));
-        let body = div().id("gene-drawer-body").flex_1().min_h_0().overflow_y_scroll().px_5().py_4().child(columns);
+        let body = div()
+            .id("gene-drawer-body")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .px(px(24. * crate::settings::current(cx).density.scale()))
+            .py(px(20. * crate::settings::current(cx).density.scale()))
+            .child(columns);
         Some(div().flex_1().min_h_0().flex().flex_col().child(self.drawer_head(cx)).child(body).into_any_element())
     }
 
     fn specifications(&self, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
-        let section = div().flex().flex_col().gap_2().child(crate::look::eyebrow("Gene-specific specifications", cx));
+        let section = div().flex().flex_col().gap_2().child(crate::look::section_head("Gene-specific specifications"));
         match &self.gene.cspec {
             Lookup::Idle => section,
-            Lookup::Loading => section.child(caption(muted).child("Checking ClinGen CSpec...")),
+            Lookup::Loading => section.child(crate::look::caption(cx).child("Checking ClinGen CSpec...")),
             Lookup::Failed(e) => {
                 section.child(notice(format!("Could not check ClinGen CSpec: {e}"), warning_fill(), warning_ink()))
             }
             Lookup::Done(data) => section
-                .child(caption(muted).child(format!(
+                .child(crate::look::caption(cx).child(format!(
                     "{} released | ClinGen CSpec | {}",
                     data.value.len(),
                     data.fetched_on
@@ -92,14 +98,16 @@ impl Workbench {
                         .flex()
                         .flex_col()
                         .gap_1()
-                        .child(spec.title.clone())
-                        .child(caption(muted).child(spec.diseases.join(", ")))
+                        .child(crate::look::body().child(spec.title.clone()))
+                        .child(crate::look::caption(cx).child(spec.diseases.join(", ")))
                         .child(
-                            Button::new(SharedString::from(format!("open-spec-{}", spec.id)))
-                                .small()
-                                .outline()
-                                .label(format!("Open {} v{}", spec.id, spec.version))
-                                .on_click(move |_, _, cx| cx.open_url(&url)),
+                            crate::look::secondary_button(
+                                format!("open-spec-{}", spec.id),
+                                format!("Open {} v{}", spec.id, spec.version),
+                                cx,
+                            )
+                            .small()
+                            .on_click(move |_, _, cx| cx.open_url(&url)),
                         )
                 })),
         }
@@ -111,39 +119,32 @@ impl Workbench {
             Editing::Today => "today's case".to_string(),
             Editing::Record(i) => self.records.get(i).map_or(String::new(), |r| r.label.clone()),
         };
+        let back = crate::look::quiet_button("gene-drawer-close", "Back")
+            .icon(Icon::new(IconName::ChevronLeft))
+            .accessibility_label("Back to the evidence")
+            .tooltip("Back to the evidence")
+            .small()
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.gene_cards_open = false;
+                cx.notify();
+            }));
         div()
             .flex()
-            .items_start()
+            .flex_col()
             .gap_2()
-            .px_4()
-            .pt_4()
-            .pb_3()
+            .px(px(24. * crate::settings::current(cx).density.scale()))
+            .pt_3()
+            .pb_4()
             .border_b_1()
             .border_color(border)
+            .child(div().flex().child(back))
+            .child(crate::look::eyebrow(format!("Gene sources · {}", self.case_gene), cx))
+            .child(crate::look::title().child("Choose the condition"))
             .child(
-                Button::new("gene-drawer-close")
-                    .icon(Icon::new(IconName::ChevronLeft))
-                    .accessibility_label("Back to the evidence")
-                    .tooltip("Back to the evidence")
-                    .small()
-                    .ghost()
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.gene_cards_open = false;
-                        cx.notify();
-                    })),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap_0p5()
-                    .child(crate::look::eyebrow(format!("Gene sources · {}", self.case_gene), cx))
-                    .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child("Choose the condition"))
-                    .child(caption(muted).child(format!(
-                        "Click a record to use it as the condition of {target}. Sources are expert opinion about the gene, not your variant."
-                    ))),
+                super::focus::reading(format!(
+                    "Click a record to use it as the condition of {target}. Sources are expert opinion about the gene, not your variant."
+                ))
+                .text_color(muted),
             )
     }
 
@@ -156,19 +157,17 @@ impl Workbench {
         rows: Vec<Row>,
         cx: &mut Context<Self>,
     ) -> Div {
-        let muted = cx.theme().muted_foreground;
-        let column =
-            div().flex().flex_col().gap_2().child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(title));
+        let column = div().flex().flex_col().gap_2().child(crate::look::section_head(title));
         match lookup {
             Lookup::Idle => column,
-            Lookup::Loading => column.child(caption(muted).child("Checking…")),
+            Lookup::Loading => column.child(crate::look::caption(cx).child("Checking…")),
             Lookup::Failed(message) => column.child(notice(
                 format!("Could not check: {message}. This is not \"nothing found\"."),
                 warning_fill(),
                 warning_ink(),
             )),
             Lookup::Done(found) => column
-                .child(caption(muted).child(format!("{} Fetched {}.", describe(found).0, found.fetched_on)))
+                .child(crate::look::caption(cx).child(format!("{} Fetched {}.", describe(found).0, found.fetched_on)))
                 .children(rows.into_iter().map(|row| self.pick_row(row, cx))),
         }
     }
@@ -215,53 +214,48 @@ impl Workbench {
     /// A record as a button. The chosen one is marked by its edge, fill and tick, not by words.
     fn pick_row(&self, row: Row, cx: &mut Context<Self>) -> AnyElement {
         let theme = cx.theme();
-        let (ink, muted, border, fill) = (theme.foreground, theme.muted_foreground, theme.border, theme.muted);
-        let edge = crate::look::edge(cx);
+        let (ink, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
+        let style = ButtonCustomVariant::new(cx)
+            .color(if row.chosen { theme.muted } else { theme.transparent })
+            .foreground(ink)
+            .hover(if row.chosen { theme.muted } else { theme.accent })
+            .active(theme.muted);
         let rating = row.rating.map(|(word, back, text)| {
-            div().flex_none().px(px(7.)).py(px(1.)).rounded(px(5.)).text_xs().bg(back).text_color(text).child(word)
+            crate::look::caption(cx).flex_none().px_2().rounded(px(6.)).bg(back).text_color(text).child(word)
         });
         let tick = Icon::new(if row.chosen { IconName::CircleCheck } else { IconName::Plus })
             .w(px(16.))
             .h(px(16.))
             .flex_none()
             .text_color(if row.chosen { ink } else { muted });
-        let picked = row.picked;
-        let selector = row.id.clone();
+        let (picked, selector) = (row.picked, row.id.clone());
         let button = Button::new(SharedString::from(row.id))
-            .ghost()
+            .custom(style)
             .w_full()
             .h_auto()
             .rounded(px(crate::look::CARD_RADIUS))
             .border_1()
-            .border_color(if row.chosen { edge } else { border })
-            .when(row.chosen, |b| b.bg(fill))
+            .border_color(if row.chosen { crate::look::edge(cx) } else { border })
+            .selected(row.chosen)
+            .toggled(row.chosen)
             .accessibility_label(format!("Use {} as the condition", row.name))
             .tooltip("Use as the condition")
-            .child(row_body(row.name, row.meta, rating, tick, (ink, muted)))
+            .child(row_body(row.name, row.meta, rating, tick, cx))
             .on_click(cx.listener(move |this, _, window, cx| this.take_pick(picked.clone(), window, cx)));
         div().w_full().debug_selector(move || selector).child(button).into_any_element()
     }
 }
 
 /// Inside a record's button: the name (wrapping), the rating pill and facts under it, and the tick.
-fn row_body(name: String, meta: String, rating: Option<Div>, tick: Icon, (ink, muted): (Hsla, Hsla)) -> Div {
+fn row_body(name: String, meta: String, rating: Option<Div>, tick: Icon, cx: &App) -> Div {
     let words = div()
         .flex_1()
         .min_w_0()
         .flex()
         .flex_col()
         .items_start()
-        .gap_0p5()
-        .child(
-            div()
-                .w_full()
-                .text_left()
-                .whitespace_normal()
-                .text_sm()
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(ink)
-                .child(name),
-        )
+        .gap_1()
+        .child(crate::look::body().w_full().text_left().font_weight(FontWeight::SEMIBOLD).child(name))
         .child(
             div()
                 .w_full()
@@ -270,7 +264,7 @@ fn row_body(name: String, meta: String, rating: Option<Div>, tick: Icon, (ink, m
                 .items_center()
                 .gap_2()
                 .children(rating)
-                .child(caption(muted).text_left().whitespace_normal().child(meta)),
+                .child(crate::look::caption(cx).text_left().child(meta)),
         );
     div().w_full().flex().items_start().gap_3().py_2().child(words).child(tick)
 }

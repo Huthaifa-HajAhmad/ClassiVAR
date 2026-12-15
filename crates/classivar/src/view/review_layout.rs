@@ -2,7 +2,6 @@
 
 #[derive(Default)]
 pub(super) struct ReviewLayout {
-    pub case_open: bool,
     pub primer: bool,
     pub explain_step: bool,
     pub summary: bool,

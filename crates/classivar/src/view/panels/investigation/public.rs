@@ -13,19 +13,17 @@ impl Workbench {
                 "Check a variant to look up public evidence"
             };
             return div().flex().items_center().flex_wrap().gap_2().child(reading(label)).child(
-                Button::new("public-variant")
+                crate::look::secondary_button("public-variant", "Go to Variant", cx)
                     .small()
-                    .outline()
-                    .label("Case details")
-                    .accessibility_label("Open case details for public evidence")
+                    .accessibility_label("Open the Variant step to check the variant")
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.toggle_case_details();
+                        this.go_to(Step::Variant);
                         cx.notify();
                     })),
             );
         };
-        let mut panel =
-            page_part("Public evidence", cx).child(crate::look::figure(14., cx).child(format!("GRCh38 · {allele}")));
+        let mut panel = crate::look::form_section("Public sources", true, cx)
+            .child(crate::look::caption(cx).child(format!("GRCh38 · {allele}")));
         let mut actions = div().flex().flex_wrap().gap_2();
         let mut results = div().flex().flex_col().gap_2();
         for provider in Provider::ALL {
@@ -47,10 +45,8 @@ impl Workbench {
             Some(Lookup::Failed(_)) => "Retry",
             _ => "Check",
         };
-        let button = Button::new(SharedString::from(format!("fetch-{id}")))
+        let button = crate::look::secondary_button(format!("fetch-{id}"), format!("{action} {}", provider.label()), cx)
             .small()
-            .outline()
-            .label(format!("{action} {}", provider.label()))
             .disabled(matches!(state, Some(Lookup::Loading)))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.lookup_public(provider, cx);
@@ -91,21 +87,19 @@ impl Workbench {
     }
 
     fn public_row(&self, id: String, source: String, finding: &Finding, cx: &mut Context<Self>) -> Div {
-        let mut row = crate::look::card(cx)
+        let mut row = crate::look::sunken(cx)
             .w_full()
             .flex()
             .flex_col()
             .gap_2()
             .child(crate::look::eyebrow(source.clone(), cx))
             .child(reading(finding.text.clone()));
-        let mut links = div().flex().flex_wrap().gap_1();
+        let mut links = div().flex().flex_wrap().gap_2();
         for pmid in &finding.pmids {
             let url = format!("https://pubmed.ncbi.nlm.nih.gov/{pmid}/");
             links = links.child(
-                Button::new(SharedString::from(format!("citation-{id}-{pmid}")))
-                    .label(format!("PubMed {pmid}"))
+                crate::look::secondary_button(format!("citation-{id}-{pmid}"), format!("PubMed {pmid}"), cx)
                     .small()
-                    .outline()
                     .on_click(move |_, _, cx| cx.open_url(&url)),
             );
         }
@@ -123,10 +117,8 @@ impl Workbench {
         };
         let item =
             Observation { source, finding: finding.text.clone(), origin: Origin::Documented, ..Default::default() };
-        let keep = Button::new(SharedString::from(format!("keep-{id}")))
+        let keep = crate::look::secondary_button(format!("keep-{id}"), label, cx)
             .small()
-            .outline()
-            .label(label)
             .accessibility_label(format!("{label} · {}", finding.source))
             .disabled(saved || full)
             .on_click(cx.listener(move |this, _, window, cx| {

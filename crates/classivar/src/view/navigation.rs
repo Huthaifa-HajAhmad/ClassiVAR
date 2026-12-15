@@ -42,23 +42,23 @@ impl Workbench {
         cx.notify();
     }
 
-    /// What Escape does: answer "Cancel" to a question, otherwise close the gene-sources
-    /// drawer, the open strength guide or reason prompt, a criterion's page, the labs timeline
-    /// page on a narrow window, or an open helper.
+    /// What Escape does: answer "Cancel" to a question, otherwise close the page opened
+    /// over the current step (the primer, the observation editor, the review summary, the
+    /// labs timeline, the gene sources, a strength guide, a reason prompt, a criterion's
+    /// page or an open helper). The step itself stays.
     pub(super) fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.confirm.is_some() {
             self.cancel_confirm(window, cx);
         } else if self.review_layout.primer {
             self.review_layout.primer = false;
             cx.notify();
-        } else if self.investigation.open && self.about.is_none() {
+        } else if self.investigation.editor.is_some() && self.about.is_none() {
             self.leave_investigation();
             cx.notify();
-        } else if self.review_layout.case_open || self.review_layout.summary {
-            self.review_layout.case_open = false;
+        } else if self.review_layout.summary {
             self.review_layout.summary = false;
             cx.notify();
-        } else if self.stage.compact.get() && self.review_layout.history_open {
+        } else if self.review_layout.history_open {
             self.review_layout.history_open = false;
             cx.notify();
         } else if self.gene_cards_open {

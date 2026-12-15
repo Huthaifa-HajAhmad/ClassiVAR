@@ -25,7 +25,7 @@ fn click(cx: &mut VisualTestContext, selector: &'static str) {
 pub(super) fn guided(cx: &mut TestAppContext, theme: ThemeMode) -> (Entity<Workbench>, &mut VisualTestContext) {
     let (workbench, cx) = open(cx, theme);
     click(cx, "welcome-guided");
-    click(cx, "begin-evidence");
+    click(cx, "step-criteria");
     assert_eq!(workbench.read_with(cx, |this, _| this.guided), Some(0), "the welcome entry opens step 1");
     (workbench, cx)
 }
@@ -382,4 +382,28 @@ fn a_keep_stands_while_any_applied_criterion_still_contradicts_the_proposal(cx: 
         assert!(!this.kept.contains("PM2"), "applying the proposal itself ends its Keep");
     });
     draw(cx);
+}
+
+/// What the curator kept on the Evidence page shows under the question it bears on,
+/// and only there; it is shown as kept evidence, never as a decision.
+#[gpui::test]
+fn kept_observations_show_under_the_question_they_bear_on(cx: &mut TestAppContext) {
+    use classivar_core::case::Observation;
+    let (workbench, cx) = guided(cx, ThemeMode::Light);
+    workbench.update_in(cx, |this, _, _| {
+        let item = Observation {
+            source: "Curator note".into(),
+            finding: "Linked to the population question".into(),
+            codes: ["PM2".to_string()].into_iter().collect(),
+            ..Default::default()
+        };
+        this.review.observations.push(item);
+        this.go_to_step(0);
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("guided-observations").is_some(), "the population question shows it");
+    workbench.update(cx, |this, _| assert!(this.today.is_empty(), "showing it counts nothing"));
+    workbench.update_in(cx, |this, _, _| this.go_to_step(1));
+    draw(cx);
+    assert!(cx.debug_bounds("guided-observations").is_none(), "another question does not");
 }

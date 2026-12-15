@@ -25,7 +25,7 @@ impl Workbench {
         let body = div()
             .flex()
             .flex_col()
-            .gap_4()
+            .gap(px(crate::look::space::XL))
             .children(fields)
             .child(self.origin_controls(index, item, cx))
             .child(self.criterion_links(index, item, cx));
@@ -36,7 +36,7 @@ impl Workbench {
                 id: "observation-editor".into(),
                 back,
                 kicker: format!("Observation {}", index + 1),
-                title: crate::look::question().child(title).into_any_element(),
+                title: crate::look::title().child(title).into_any_element(),
                 intro: None,
                 body,
                 footer: Some(self.observation_actions(editor, cx)),
@@ -49,25 +49,24 @@ impl Workbench {
         let index = editor.index;
         let done = tagged(
             "observation-done".into(),
-            Button::new("observation-done").primary().label("Done").on_click(cx.listener(|this, _, _, cx| {
+            crate::look::primary_button("observation-done", "Done").on_click(cx.listener(|this, _, _, cx| {
                 this.leave_investigation();
                 cx.notify();
             })),
         );
-        let remove = Button::new("remove-observation")
-            .outline()
-            .label(if editor.removing { "Confirm removal" } else { "Remove" })
-            .on_click(cx.listener(move |this, _, _, cx| {
-                if let Some(editor) = &mut this.investigation.editor {
-                    if editor.removing {
-                        this.investigation.editor = None;
-                        this.review.observations.remove(index);
-                    } else {
-                        editor.removing = true;
+        let remove =
+            crate::look::quiet_button("remove-observation", if editor.removing { "Confirm removal" } else { "Remove" })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(editor) = &mut this.investigation.editor {
+                        if editor.removing {
+                            this.investigation.editor = None;
+                            this.review.observations.remove(index);
+                        } else {
+                            editor.removing = true;
+                        }
                     }
-                }
-                cx.notify();
-            }));
+                    cx.notify();
+                }));
         div().child(done).child(remove)
     }
 
@@ -79,19 +78,30 @@ impl Workbench {
                     cx.notify();
                 }))
         });
-        let verify = crate::look::segment(
+        let verify = crate::look::secondary_button(
             "verified-observation",
             if item.verified { "Independently verified" } else { "Mark as verified" },
-            item.verified,
             cx,
         )
+        .small()
+        .selected(item.verified)
+        .toggled(item.verified)
+        .when(item.verified, |b| b.border_color(crate::look::edge(cx)))
         .disabled(item.finding.trim().is_empty() || item.source.trim().is_empty())
         .on_click(cx.listener(move |this, _, _, cx| {
             let item = &mut this.review.observations[index];
             item.verified = !item.verified;
             cx.notify();
         }));
-        page_part("Basis", cx).child(div().flex().flex_wrap().gap_2().children(origins).child(verify))
+        page_part("Basis", cx).child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(crate::look::segmented(origins, cx).flex_wrap())
+                .child(verify),
+        )
     }
 
     fn criterion_links(&self, index: usize, item: &Observation, cx: &mut Context<Self>) -> Div {
@@ -105,9 +115,10 @@ impl Workbench {
                 .items_center()
                 .gap_2()
                 .child(crate::look::figure(14., cx).w(px(82.)).child(label))
-                .child(div().flex_1().min_w_0().whitespace_normal().child(c.title.clone()));
+                .child(crate::look::body().flex_1().min_w_0().child(c.title.clone()));
             let button = Button::new(SharedString::from(format!("link-{code}")))
                 .ghost()
+                .rounded(px(8.))
                 .w_full()
                 .h_auto()
                 .py_2()

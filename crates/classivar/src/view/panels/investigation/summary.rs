@@ -2,17 +2,10 @@ use super::editor::origin_label;
 use super::*;
 
 impl Workbench {
-    pub(super) fn finding_details(&self, item: &Observation, cx: &App) -> Div {
+    pub(in crate::view::panels) fn finding_details(&self, item: &Observation, cx: &App) -> Div {
         let origin = origin_label(item.origin);
         let status = if item.verified { format!("{origin} · Independently verified") } else { origin.to_owned() };
-        let mut details = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .pt_3()
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .child(crate::look::eyebrow(status, cx));
+        let mut details = crate::look::card(cx).flex().flex_col().gap_1().child(crate::look::eyebrow(status, cx));
         if let Some(i) = item.report {
             let record = &self.records[i];
             details = details.child(reading(format!("{} · {}", record.label, record.year)));

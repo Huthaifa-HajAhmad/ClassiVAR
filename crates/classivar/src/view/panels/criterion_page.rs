@@ -85,14 +85,13 @@ impl Workbench {
 
     /// The bar at the foot: apply (or answer the guide), or, once applied, note, change and remove.
     fn criterion_page_footer(&self, c: &'static Criterion, strength: Option<Strength>, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let today = self.editing == Editing::Today;
         let guided = today && !c.guide.is_empty();
         let state = match strength {
             Some(s) => format!("Applied · {} · {} points", s.label(), signed(self.signed_points(c, s))),
             None => "Not applied".to_string(),
         };
-        let bar = div().child(caption(muted).flex_1().min_w_0().child(state));
+        let bar = div().child(crate::look::caption(cx).flex_1().min_w_0().child(state));
         let Some(_) = strength else {
             let label = if guided {
                 "Answer the strength guide".to_string()
@@ -100,21 +99,17 @@ impl Workbench {
                 let default = if today { c.strength } else { c.original_strength.unwrap_or(c.strength) };
                 format!("Apply {} · {} ({} points)", c.code, default.label(), signed(self.signed_points(c, default)))
             };
-            let apply = Button::new(SharedString::from(format!("about-apply-{}", c.code)))
-                .label(label.clone())
+            let apply = crate::look::primary_button(format!("about-apply-{}", c.code), label.clone())
                 .accessibility_label(label)
-                .primary()
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.toggle(c);
                     cx.notify();
                 }));
             return bar.child(tagged(format!("about-apply-{}", c.code), apply));
         };
-        let remove = Button::new(SharedString::from(format!("about-remove-{}", c.code)))
+        let remove = crate::look::quiet_button(format!("about-remove-{}", c.code), format!("Remove {}", c.code))
             .icon(Icon::new(IconName::Delete))
-            .label(format!("Remove {}", c.code))
             .accessibility_label(format!("Remove {}", c.code))
-            .ghost()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.remove_criterion(&c.code);
                 cx.notify();
@@ -122,10 +117,8 @@ impl Workbench {
         bar.when(today, |bar| bar.child(self.note_button(c, cx)))
             .when(guided, |bar| {
                 bar.child(
-                    Button::new(SharedString::from(format!("about-change-{}", c.code)))
-                        .label("Change the answer")
+                    crate::look::secondary_button(format!("about-change-{}", c.code), "Change the answer", cx)
                         .accessibility_label(format!("Answer the {} strength guide again", c.code))
-                        .outline()
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.next_strength(c, window, cx);
                             cx.notify();
@@ -139,10 +132,8 @@ impl Workbench {
     /// the criterion's row, so the page gives way to the list.
     fn note_button(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Button {
         let has_note = self.today.get(&c.code).is_some_and(|choice| choice.reason.is_some());
-        Button::new(SharedString::from(format!("note-{}", c.code)))
-            .label(if has_note { "Edit note" } else { "Add a note" })
+        crate::look::secondary_button(format!("note-{}", c.code), if has_note { "Edit note" } else { "Add a note" }, cx)
             .accessibility_label(format!("Note what you looked at for {}", c.code))
-            .outline()
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.about = None;
                 this.category = Some(c.category);

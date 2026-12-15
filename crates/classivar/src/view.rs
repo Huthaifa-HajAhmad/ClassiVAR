@@ -23,7 +23,7 @@ use classivar_sources::{
     panelapp::{self, Confidence, Instance, PanelAppGene},
 };
 use gpui_kit::component::{
-    ActiveTheme, Disableable, Icon, IconName, Selectable, Sizable, ThemeMode,
+    ActiveTheme, Disableable, Icon, IconName, Selectable, Sizable,
     button::{Button, ButtonCustomVariant, ButtonVariants},
     input::{Input, InputEvent, InputState},
 };
@@ -63,6 +63,7 @@ mod records;
 mod reload;
 mod review_layout;
 mod rules_window;
+mod steps;
 mod types;
 mod unsaved;
 mod variant;
@@ -74,6 +75,7 @@ mod widgets;
 pub(crate) use case_io::read_case_file;
 pub(crate) use panels::chart_sketch;
 
+use steps::{CaseFacts, Step};
 use types::*;
 
 use variant_state::VariantState;
@@ -112,7 +114,8 @@ pub struct Workbench {
     handles: Handles,
     /// What the picture remembers between draws.
     stage: StageMemory,
-    reading: bool,
+    /// Which of the five steps the page shows (see `steps.rs`).
+    step: Step,
     review_layout: review_layout::ReviewLayout,
     /// The earlier report compared with today, as the curator chose it (saved in the case).
     latest_choice: Option<usize>,
@@ -200,7 +203,7 @@ impl Workbench {
             boxes,
             handles: Handles::new(cx),
             stage: StageMemory::new(),
-            reading: false,
+            step: Step::Variant,
             review_layout: Default::default(),
             latest_choice: None,
             comparison: false,

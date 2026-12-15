@@ -58,17 +58,18 @@ impl Workbench {
             .when(picture_shown, |pane| pane.child(self.picture_switch(cx)))
             .child(
                 div().debug_selector(|| "reading-view".into()).child(
-                    Button::new("reading-view")
-                        .small()
-                        .ghost()
-                        .toggled(self.reading)
-                        .icon(Icon::new(if self.reading { IconName::Minimize } else { IconName::Maximize }))
-                        .label(if self.reading { "Show editor" } else { "Expand" })
-                        .accessibility_label(if self.reading { "Show editor" } else { "Expand explanation" })
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.reading = !this.reading;
-                            cx.notify();
-                        })),
+                    crate::look::quiet_button(
+                        "reading-view",
+                        if self.reading() { "Back to Criteria" } else { "Expand" },
+                    )
+                    .small()
+                    .icon(Icon::new(if self.reading() { IconName::Minimize } else { IconName::Maximize }))
+                    .accessibility_label(if self.reading() { "Back to Criteria" } else { "Open the Result step" })
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        let to = if this.reading() { Step::Criteria } else { Step::Result };
+                        this.go_to(to);
+                        cx.notify();
+                    })),
                 ),
             )
     }
@@ -109,14 +110,14 @@ impl Workbench {
     /// The sections under the class. They flow into two columns when the stage has
     /// room (a wide or maximized window) and stack in one column when it does not.
     fn explanation_grid(&self, result: &Assessment, variant: Option<&str>, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
         let cell = |section: Div| section.flex_grow(1.).flex_basis(px(440.)).min_w_0();
         div()
             .flex()
             .flex_wrap()
-            .gap_x_10()
+            .gap_x(px(crate::look::space::XXL))
             .gap_y_6()
-            .when(!result.items.is_empty(), |grid| {
+            // With a class, the breakdown sits with the class itself (`class_with_breakdown`).
+            .when(!result.items.is_empty() && result.class().is_none(), |grid| {
                 grid.child(cell(explanation_section("What it is made of").child(self.makeup(result, cx))))
             })
             .when(result.class().is_some(), |grid| {
@@ -124,30 +125,50 @@ impl Workbench {
             })
             .when(result.class().is_none() && result.has_evidence, |grid| {
                 grid.child(cell(
-                    div()
-                        .text_xs()
-                        .text_color(muted)
+                    crate::look::caption(cx)
                         .child("Resolve the withheld result above to see what would change the class."),
                 ))
             })
-            .when(self.has_case_data(cx), |grid| {
-                grid.child(cell(explanation_section("Notes on this result").child(self.notes(result, variant, cx))))
+            .when_some(self.has_case_data(cx).then(|| self.notes(result, variant, cx)).flatten(), |grid, notes| {
+                grid.child(cell(explanation_section("Notes on this result").child(notes)))
             })
             .when(result.class().is_some(), |grid| {
                 grid.child(cell(
-                    explanation_section("About these rules").child(caption(muted).child(rules_about_text(self.rules))),
+                    explanation_section("About these rules")
+                        .child(crate::look::caption(cx).child(rules_about_text(self.rules))),
                 ))
             })
     }
 
+    /// The class and what it is made of, read together: side by side when the pane has
+    /// room, the evidence in the wider column; the breakdown under the class when not.
+    pub(super) fn class_with_breakdown(&self, result: &Assessment, class: Class, cx: &mut Context<Self>) -> Div {
+        let width = self.stage.width.get();
+        let gap = crate::look::space::XXL;
+        let side_by_side = width >= 880.;
+        let picture_width = if side_by_side { (width - gap) * 0.4 } else { width };
+        let picture =
+            div().debug_selector(|| "result-class".into()).child(self.signature(result, class, picture_width, cx));
+        let breakdown = explanation_section("What it is made of")
+            .pt_0()
+            .debug_selector(|| "result-breakdown".into())
+            .child(self.makeup(result, cx));
+        if side_by_side {
+            div()
+                .flex()
+                .items_start()
+                .gap(px(gap))
+                .child(picture.w(px(picture_width)).flex_none())
+                .child(breakdown.flex_1().min_w_0())
+        } else {
+            div().flex().flex_col().gap_6().child(picture).child(breakdown)
+        }
+    }
+
     fn table_disclosure(&self, result: &Assessment, cx: &mut Context<Self>) -> Div {
-        let button = Button::new("combining-table-toggle")
-            .label(if self.review_layout.table_open {
-                "Hide 2015 combining table"
-            } else {
-                "Show 2015 combining table"
-            })
-            .outline()
+        let label =
+            if self.review_layout.table_open { "Hide 2015 combining table" } else { "Show 2015 combining table" };
+        let button = crate::look::quiet_button("combining-table-toggle", label)
             .small()
             .toggled(self.review_layout.table_open)
             .on_click(cx.listener(|this, _, _, cx| {
@@ -196,8 +217,10 @@ impl Workbench {
                 );
             }
             // Today's own notes stay visible while a record is being edited.
-            if let (Editing::Record(_), Ok(today)) = (self.editing, &re.today) {
-                sections.push(explanation_section("Notes on your evidence").child(self.notes(today, variant, cx)));
+            if let (Editing::Record(_), Ok(today)) = (self.editing, &re.today)
+                && let Some(notes) = self.notes(today, variant, cx)
+            {
+                sections.push(explanation_section("Notes on your evidence").child(notes));
             }
         }
         if self.records.iter().any(|r| r.class == Some(Class::Vus)) {
@@ -214,11 +237,11 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_3()
-            .p_5()
+            .p(px(crate::look::space::XL))
             .bg(background)
             .text_color(foreground)
             .child(notice(message, warning_fill(), warning_ink()))
-            .child(Button::new("error-clear").label("Clear this evidence").small().on_click(cx.listener(
+            .child(crate::look::quiet_button("error-clear", "Clear this evidence").small().on_click(cx.listener(
                 |this, _, _, cx| {
                     let scope = this.editing;
                     this.evidence_mut(scope).clear();

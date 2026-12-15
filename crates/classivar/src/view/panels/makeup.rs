@@ -93,7 +93,7 @@ impl Workbench {
                 empty_row(&drawn.empty, cx).when(!drawn.lanes.is_empty(), |row| row.border_t_1().border_color(border)),
             );
         }
-        div().flex().flex_col().gap_3().child(div().text_sm().child(summary(&drawn))).child(rows).into_any_element()
+        div().flex().flex_col().gap_3().child(crate::look::body().child(summary(&drawn))).child(rows).into_any_element()
     }
 }
 
@@ -112,7 +112,7 @@ fn lane_row(lane: &Lane, drawn: &Makeup, cx: &App) -> Div {
         .child(div().flex_1().min_w(px(NAME_WIDTH)).child(eyebrow(lane.category.label(), cx)))
         .child(two_sided(lane, drawn, cx))
         .child(figure(13., cx).w(px(NET_WIDTH)).flex_none().flex().justify_end().child(signed(net)));
-    div().flex().flex_col().gap_2().py(px(10.)).child(line).child(chips)
+    div().flex().flex_col().gap_2().py_2().child(line).child(chips)
 }
 
 /// A criterion: its code on its direction colour, its points and its strength.
@@ -133,15 +133,15 @@ fn chip(item: &Item, cx: &App) -> Div {
         .flex()
         .items_center()
         .gap_2()
-        .pl(px(3.))
+        .pl_1()
         .pr_3()
-        .py(px(3.))
+        .py_1()
         .rounded_full()
         .bg(theme.popover)
         .border_1()
         .border_color(theme.border)
         .child(tag)
-        .child(div().text_xs().text_color(theme.muted_foreground).child(words))
+        .child(crate::look::caption(cx).child(words))
 }
 
 /// Points against the disease grow left from the zero line, points for it grow
@@ -176,22 +176,20 @@ fn two_sided(lane: &Lane, drawn: &Makeup, cx: &App) -> Div {
 fn empty_row(empty: &[Category], cx: &App) -> Div {
     let theme = cx.theme();
     let names = empty.iter().map(|category| {
-        div()
+        crate::look::caption(cx)
             .px_2()
-            .py(px(2.))
+            .py_1()
             .rounded_full()
             .border_1()
             .border_dashed()
             .border_color(theme.border)
-            .text_xs()
-            .text_color(theme.muted_foreground)
             .child(category.label())
     });
     div()
         .flex()
         .items_center()
         .gap_3()
-        .py(px(10.))
+        .py_2()
         .child(div().w(px(NAME_WIDTH)).flex_none().child(eyebrow("Nothing yet", cx)))
         .child(div().flex_1().flex().flex_wrap().gap_2().children(names))
 }

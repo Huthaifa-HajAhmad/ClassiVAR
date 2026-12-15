@@ -14,7 +14,6 @@ impl Workbench {
                 rows = rows.child(change_row(&row.code, earlier.map(|s| s.label()), today.map(|s| s.label()), cx));
             }
         }
-        let muted = cx.theme().muted_foreground;
         Some(
             div()
                 .flex()
@@ -27,7 +26,7 @@ impl Workbench {
                         .items_center()
                         .justify_between()
                         .gap_3()
-                        .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child("Compare a report with today"))
+                        .child(crate::look::section_head("Compare a report with today"))
                         .when(self.comparable_reports().len() > 1, |head| head.child(self.report_picker(cx))),
                 )
                 .child(report_outcomes(record, re, cx))
@@ -41,7 +40,7 @@ impl Workbench {
                     } else {
                         "No criteria to compare."
                     };
-                    panel.child(caption(muted).child(detail))
+                    panel.child(crate::look::caption(cx).child(detail))
                 }),
         )
     }
@@ -71,9 +70,8 @@ fn change_row(code: &str, earlier: Option<&str>, today: Option<&str>, cx: &App) 
     let theme = cx.theme();
     let (ink, muted) = (theme.foreground, theme.muted_foreground);
     let strength = |text: Option<&str>, colour: Hsla| {
-        div()
+        crate::look::body()
             .flex_1()
-            .text_sm()
             .text_color(if text.is_some() { colour } else { muted })
             .child(text.unwrap_or("Unlisted").to_owned())
     };
@@ -113,7 +111,7 @@ fn report_outcomes(record: &classivar_core::Rescored, re: &Reevaluation, cx: &Co
                 .flex_col()
                 .gap_1()
                 .child(crate::look::eyebrow(label, cx))
-                .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(value)),
+                .child(crate::look::heading().child(value)),
         );
     }
     outcomes
