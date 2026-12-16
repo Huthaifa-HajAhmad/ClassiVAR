@@ -13,8 +13,9 @@ use classivar_core::Direction;
 use super::evidence_stack::Step;
 use crate::view::describe::Scale;
 
-/// The smallest and largest outer radius of the dial, in pixels.
-const MIN_RADIUS: f32 = 120.;
+/// The smallest and largest outer radius of the dial, in pixels. The smallest is
+/// the empty dial's (`EMPTY_ROOM`): with no slices it needs only the class names.
+const MIN_RADIUS: f32 = 96.;
 const MAX_RADIUS: f32 = 250.;
 
 /// The angle of a point value on the dial.
@@ -32,6 +33,13 @@ pub(super) fn polar(centre: (f32, f32), radius: f32, angle: f32) -> (f32, f32) {
 /// The outer radius that fits a stage `width` wide and `height` tall, leaving room for the labels.
 pub(super) fn radius_for(width: f32, height: f32) -> f32 {
     ((width - 96.) / 2.).min(height - 120.).clamp(MIN_RADIUS, MAX_RADIUS)
+}
+
+/// Whether the point scale inside the evidence ring (its ticks and the numbers at the
+/// class limits) has room at this outer radius. A small dial shows only the bands.
+pub(super) fn inner_scale_fits(radius: f32) -> bool {
+    // The numbers sit 30 px inside the ring, which starts 76 px inside the edge.
+    radius - 76. - 30. >= 36.
 }
 
 /// One counted criterion as a slice of the inner ring.
@@ -129,6 +137,12 @@ mod tests {
     fn a_point_straight_up_is_above_the_centre_on_screen() {
         let (x, y) = polar((100., 100.), 50., PI / 2.);
         assert!(close(x, 100.) && close(y, 50.));
+    }
+
+    #[test]
+    fn a_small_dial_leaves_out_the_inner_scale_rather_than_crowd_it() {
+        assert!(!super::inner_scale_fits(super::MIN_RADIUS), "the empty dial shows only its bands");
+        assert!(super::inner_scale_fits(150.), "a dial beside a step keeps its scale");
     }
 
     #[test]

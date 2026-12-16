@@ -1,5 +1,8 @@
 //! The bar of earlier records and the detail of the open record.
 
+use std::rc::Rc;
+
+use super::report_picker::{MENU_FROM, Pick};
 use super::*;
 
 impl Workbench {
@@ -17,94 +20,96 @@ impl Workbench {
             .into_any_element()
     }
 
-    /// One chip for each earlier record, and the Add and Today buttons.
+    /// Whose criteria the list shows: today's or an earlier record's. A few records are
+    /// chips; a long list (an import of many labs) is a menu. Then the Add button.
     fn record_chips(&self, cx: &mut Context<Self>) -> Div {
-        let mut chips = Vec::new();
-        for (i, r) in self.records.iter().enumerate() {
-            let chosen = self.editing == Editing::Record(i);
-            chips.push(
-                crate::look::segment(format!("record-{i}"), format!("{} · {}", r.label, r.year), chosen, cx).on_click(
-                    cx.listener(move |this, _, window, cx| {
-                        this.show_record(i, window, cx);
-                        cx.notify();
-                    }),
-                ),
-            );
-        }
-        let today_chosen = self.editing == Editing::Today;
-        chips.push(crate::look::segment("record-today", "Today (you)", today_chosen, cx).on_click(cx.listener(
-            |this, _, _, cx| {
+        let pick: Pick = Rc::new(|this, choice, window, cx| match choice {
+            Some(i) => this.show_record(i, window, cx),
+            None => {
                 this.inspected = None;
                 this.preview = false;
                 this.editing = Editing::Today;
-                cx.notify();
-            },
-        )));
+            }
+        });
+        let chosen = match self.editing {
+            Editing::Record(i) => Some(i),
+            Editing::Today => None,
+        };
+        let picker = if self.records.len() >= MENU_FROM {
+            div().flex().debug_selector(|| "record-menu".into()).child(self.report_menu(
+                "record-menu",
+                chosen,
+                true,
+                pick,
+                cx,
+            ))
+        } else {
+            div()
+                .flex()
+                .child(crate::look::segmented(self.report_segments("record", chosen, true, &pick, cx), cx).flex_wrap())
+        };
+        // With no earlier report there is nothing to choose: today's is the only one.
         div()
             .flex()
             .flex_col()
             .gap_2()
-            .child(crate::look::eyebrow("Reports", cx))
-            .child(crate::look::segmented(chips, cx).flex_wrap())
-            .child(div().flex().gap_2().child(
-                Button::new("record-add").icon(Icon::new(IconName::Plus)).label("Add record").small().ghost().on_click(
-                    cx.listener(|this, _, window, cx| {
-                        this.add_record(window, cx);
-                        cx.notify();
-                    }),
-                ),
-            ))
+            .when(!self.records.is_empty(), |d| d.child(picker))
+            .child(div().flex().child(self.add_record_button(cx)))
     }
 
-    /// Under the chips while today's own evidence is edited: copy the latest record, and a hint.
+    /// Add a lab's report by hand; it opens at once.
+    pub(super) fn add_record_button(&self, cx: &mut Context<Self>) -> Button {
+        crate::look::secondary_button("record-add", "Add record", cx).icon(Icon::new(IconName::Plus)).small().on_click(
+            cx.listener(|this, _, window, cx| {
+                this.add_record(window, cx);
+                cx.notify();
+            }),
+        )
+    }
+
+    /// Choose a report to compare or copy.
     fn today_detail(&self, cx: &mut Context<Self>) -> AnyElement {
-        let hint = if self.records.is_empty() {
-            "Add what earlier labs reported and used, then apply your own evidence to compare."
-        } else {
-            "Copying replaces today's criteria with the selected report's evidence."
-        };
         div()
             .flex()
             .items_center()
             .flex_wrap()
             .gap_2()
-            .when(self.latest_candidates().len() > 1, |d| {
-                d.child(
-                    caption(cx.theme().muted_foreground)
-                        .child("Dates overlap or are unknown. Choose the report to compare and copy."),
-                )
-                .children(self.latest_candidates().into_iter().map(|i| {
+            .when(self.comparable_reports().len() > 1, |d| {
+                let choices = self.comparable_reports().into_iter().map(|i| {
                     let r = &self.records[i];
                     crate::look::segment(
                         format!("latest-choice-{i}"),
                         format!("{} / {}", r.label, r.year),
-                        self.latest_choice == Some(i),
+                        self.selected_latest() == Some(i),
                         cx,
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.latest_choice = Some(i);
                         cx.notify();
                     }))
-                }))
+                });
+                d.child(crate::look::eyebrow("Compare with", cx)).child(crate::look::segmented(choices, cx).flex_wrap())
             })
             .when_some(self.selected_latest().filter(|&i| !self.records[i].evidence.is_empty()), |d, i| {
-                d.child(
-                    Button::new("copy-latest")
-                        .icon(Icon::new(IconName::Copy))
-                        .label(format!("Copy evidence from {}", self.records[i].label))
-                        .small()
-                        .outline()
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if this.today.is_empty() {
-                                this.start_from_latest();
-                            } else {
-                                this.ask(Confirm::StartFromLatest);
-                            }
-                            cx.notify();
-                        })),
-                )
+                d.child(super::focus::tagged(
+                    "copy-latest".into(),
+                    crate::look::secondary_button(
+                        "copy-latest",
+                        format!("Copy evidence from {}", self.records[i].label),
+                        cx,
+                    )
+                    .icon(Icon::new(IconName::Copy))
+                    .small()
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if this.today.is_empty() {
+                            this.start_from_latest();
+                        } else {
+                            this.ask(Confirm::StartFromLatest);
+                        }
+                        cx.notify();
+                    })),
+                ))
             })
-            .child(caption(cx.theme().muted_foreground).w_full().child(hint))
             .into_any_element()
     }
 
@@ -113,11 +118,9 @@ impl Workbench {
         let muted = cx.theme().muted_foreground;
         let record = &self.records[i];
         let remove_label = record.label.clone();
-        let remove = Button::new(SharedString::from(format!("record-remove-{i}")))
+        let remove = crate::look::quiet_button(format!("record-remove-{i}"), "Remove record")
             .icon(Icon::new(IconName::Delete))
-            .label("Remove record")
             .small()
-            .ghost()
             .text_color(muted)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.ask(Confirm::RemoveRecord(i, remove_label.clone()));
@@ -128,19 +131,23 @@ impl Workbench {
             .flex_wrap()
             .items_center()
             .justify_between()
-            .gap_1()
+            .gap_2()
             .w_full()
             .child(self.record_year_buttons(i, cx).debug_selector(|| "record-year".into()))
             .child(div().flex_none().debug_selector(|| "record-remove".into()).child(remove));
-        div()
+        crate::look::card(cx)
             .debug_selector(|| "record-detail".into())
             .flex()
             .flex_col()
-            .gap_2()
+            .gap_3()
             .child(form_row("Lab or source", self.lab_box(i, cx), cx))
             .child(form_row("It reported", self.record_class_buttons(i, cx), cx))
             .when(record.class.is_none(), |d| {
-                d.child(form_row("", caption(muted).child("Choose the class it reported to get a verdict."), cx))
+                d.child(form_row(
+                    "",
+                    crate::look::caption(cx).child("Choose the class it reported to get a verdict."),
+                    cx,
+                ))
             })
             .when(record.class == Some(Class::Vus), |d| d.child(form_row("Tier it named", self.tier_menu(i, cx), cx)))
             .child(self.record_condition_rows(i, cx))
@@ -162,9 +169,6 @@ impl Workbench {
                 )
                 .accessibility_label(format!("This record reported {}", class.label()))
                 .on_click(cx.listener(move |this, _, _, cx| {
-                    if this.records[i].class.is_none() {
-                        this.baseline = None;
-                    }
                     this.records[i].class = Some(class);
                     if class != Class::Vus {
                         // A sub-tier only makes sense for a VUS.
@@ -180,18 +184,18 @@ impl Workbench {
     /// The year: one step at a time on either side of the year menu, within the range the case file accepts.
     fn record_year_buttons(&self, i: usize, cx: &mut Context<Self>) -> Div {
         if self.records[i].source.is_some() {
-            return div().child(self.records[i].year.to_string());
+            return div().child(crate::look::figure(14., cx).child(self.records[i].year.to_string()));
         }
         let step = |id: String, glyph: &'static str, label: &'static str, change: i32, cx: &mut Context<Self>| {
-            Button::new(SharedString::from(id)).label(glyph).accessibility_label(label).small().ghost().on_click(
-                cx.listener(move |this, _, _, cx| {
+            crate::look::quiet_button(id, glyph).accessibility_label(label).small().on_click(cx.listener(
+                move |this, _, _, cx| {
                     let year = &mut this.records[i].year;
                     let next = (i32::from(year.known_year().unwrap_or(classivar_core::MIN_YEAR)) + change)
                         .clamp(i32::from(classivar_core::MIN_YEAR), i32::from(classivar_core::MAX_YEAR));
                     *year = ReportDate::year(next as u16);
                     cx.notify();
-                }),
-            )
+                },
+            ))
         };
         let earlier = step(format!("year-down-{i}"), "−", "One year earlier", -1, cx);
         let later = step(format!("year-up-{i}"), "+", "One year later", 1, cx);
@@ -217,7 +221,7 @@ pub(super) fn form_row(label: &'static str, control: impl IntoElement, cx: &App)
                 .w(px(FORM_LABEL_WIDTH * scale))
                 .flex_none()
                 .debug_selector(move || format!("form-label-{label}"))
-                .child(caption(cx.theme().muted_foreground).child(label)),
+                .child(crate::look::eyebrow(label, cx)),
         )
         .child(
             div()

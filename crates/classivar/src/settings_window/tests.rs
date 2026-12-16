@@ -86,12 +86,12 @@ fn font_choice_updates_the_app_and_a_save_failure_keeps_the_choice(cx: &mut Test
     let vcx = VisualTestContext::from_window(handle, cx).into_mut();
     vcx.simulate_resize(size(px(960.), px(900.)));
     draw(vcx);
-    let bounds = vcx.debug_bounds("settings-interface-font-1").expect("system font choice is visible");
+    let bounds = vcx.debug_bounds("settings-interface-font-0").expect("Source Sans choice is visible");
     vcx.simulate_click(bounds.center(), Default::default());
     draw(vcx);
     vcx.update(|_, cx| {
-        assert_eq!(settings::current(cx).interface_font, crate::settings::InterfaceFont::System);
-        assert_eq!(cx.theme().font_family.as_ref(), ".SystemUIFont");
+        assert_eq!(settings::current(cx).interface_font, crate::settings::InterfaceFont::SourceSans);
+        assert_eq!(cx.theme().font_family.as_ref(), "Source Sans 3");
         assert!(cx.global::<Appearance>().save_error.is_some(), "the missing storage folder is reported");
     });
 }
@@ -155,4 +155,86 @@ fn every_settings_page_draws_at_all_text_sizes_and_densities(cx: &mut TestAppCon
             }
         }
     }
+}
+
+#[gpui::test]
+fn resetting_one_section_preserves_the_other_and_help_has_no_reset(cx: &mut TestAppContext) {
+    setup(cx);
+    cx.update(|cx| super::open(RuleSet::builtin().unwrap(), cx).unwrap());
+    let (handle, view) = cx.update(|cx| cx.global::<super::OpenSettings>().0.clone().unwrap());
+    let vcx = VisualTestContext::from_window(handle, cx).into_mut();
+    vcx.simulate_resize(size(px(920.), px(760.)));
+    let custom = Preferences {
+        theme: ThemeMode::Dark,
+        interface_font: settings::InterfaceFont::SourceSans,
+        number_font: settings::NumberFont::Plex,
+        text_size: TextSize::Larger,
+        picture: settings::Picture::Track,
+        density: Density::Compact,
+        panel_width: settings::PanelWidth::Wide,
+    };
+    for section in Section::ALL {
+        view.update_in(vcx, |view, window, cx| {
+            settings::update(custom, window, cx);
+            view.section = section;
+        });
+        draw(vcx);
+        let button = vcx.debug_bounds("settings-reset");
+        let expected = match section {
+            Section::Appearance => Preferences {
+                picture: custom.picture,
+                density: custom.density,
+                panel_width: custom.panel_width,
+                ..Default::default()
+            },
+            Section::Layout => Preferences {
+                theme: custom.theme,
+                interface_font: custom.interface_font,
+                number_font: custom.number_font,
+                text_size: custom.text_size,
+                ..Default::default()
+            },
+            _ => {
+                assert!(button.is_none(), "Help and About must not change display settings");
+                continue;
+            }
+        };
+        vcx.simulate_click(button.expect("reset for this section").center(), Default::default());
+        draw(vcx);
+        vcx.update(|_, cx| assert_eq!(settings::current(cx), expected));
+    }
+}
+
+#[gpui::test]
+fn number_fonts_are_selectable_and_layout_preview_follows_panel_width(cx: &mut TestAppContext) {
+    setup(cx);
+    cx.update(|cx| super::open(RuleSet::builtin().unwrap(), cx).unwrap());
+    let handle = cx.windows()[0];
+    let vcx = VisualTestContext::from_window(handle, cx).into_mut();
+    vcx.simulate_resize(size(px(920.), px(760.)));
+    draw(vcx);
+    for (id, font) in [
+        ("settings-number-font-1", "IBM Plex Mono"),
+        ("settings-number-font-2", "JetBrains Mono"),
+        ("settings-number-font-3", if cfg!(windows) { "Consolas" } else { "Menlo" }),
+    ] {
+        let bounds = vcx.debug_bounds(id).expect("font option");
+        vcx.simulate_click(bounds.center(), Default::default());
+        draw(vcx);
+        // The test platform has no installed system fonts. GPUI substitutes a fallback when drawing.
+        vcx.update(|_, cx| {
+            assert_eq!(settings::current(cx).number_font.family(), font);
+            if settings::current(cx).number_font != settings::NumberFont::System {
+                assert_eq!(cx.theme().mono_font_family.as_ref(), font);
+            }
+        });
+    }
+    let mut widths = vec![];
+    for id in ["settings-section-Layout", "settings-panel-width-0", "settings-panel-width-2"] {
+        let bounds = vcx.debug_bounds(id).expect("layout controls");
+        vcx.simulate_click(bounds.center(), Default::default());
+        draw(vcx);
+        widths.push(vcx.debug_bounds("settings-preview-evidence").expect("evidence column").size.width);
+    }
+    assert!(widths[1] < widths[0] && widths[0] < widths[2]);
 }

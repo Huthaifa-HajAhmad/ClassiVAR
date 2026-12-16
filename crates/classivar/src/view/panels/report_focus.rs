@@ -2,7 +2,7 @@ use super::*;
 
 impl Workbench {
     pub(super) fn report_focus(&self, re: &Reevaluation, cx: &mut Context<Self>) -> Option<Div> {
-        let index = self.baseline.or(re.latest_index)?;
+        let index = re.latest_index?;
         let record = re.records.get(index)?;
         let mut rows = div().flex().flex_col().gap_1();
         let mut count = 0;
@@ -14,7 +14,6 @@ impl Workbench {
                 rows = rows.child(change_row(&row.code, earlier.map(|s| s.label()), today.map(|s| s.label()), cx));
             }
         }
-        let muted = cx.theme().muted_foreground;
         Some(
             div()
                 .flex()
@@ -27,34 +26,39 @@ impl Workbench {
                         .items_center()
                         .justify_between()
                         .gap_3()
-                        .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child("Compare a report with today"))
-                        .when(re.records.len() > 1, |head| head.child(self.report_picker(re, index, cx))),
+                        .child(crate::look::section_head("Compare a report with today"))
+                        .when(self.comparable_reports().len() > 1, |head| head.child(self.report_picker(cx))),
                 )
                 .child(report_outcomes(record, re, cx))
-                // The review status goes with a class the engine gives; with none, there is nothing to qualify.
-                .when(shows_a_class(record, re), |panel| {
-                    panel.child(div().flex().child(super::picture::status_pill(self.rules, cx)))
-                })
+                .child(div().flex().child(super::picture::status_pill(self.rules, cx)))
                 .when(count > 0, |panel| {
-                    panel.child(crate::look::eyebrow(format!("Changed criteria · {count}"), cx)).child(rows)
+                    panel.child(crate::look::eyebrow(format!("Differences as entered · {count}"), cx)).child(rows)
                 })
                 .when(count == 0, |panel| {
-                    panel.child(caption(muted).child("The listed criteria and strengths match."))
+                    let detail = if re.rows.iter().any(|row| row.cells[index].is_some()) {
+                        "The entered criteria and strengths match."
+                    } else {
+                        "No criteria to compare."
+                    };
+                    panel.child(crate::look::caption(cx).child(detail))
                 }),
         )
     }
 
-    fn report_picker(&self, re: &Reevaluation, index: usize, cx: &mut Context<Self>) -> Div {
+    /// One segment per report that may be compared. Choosing one sets the compared report, which is saved with the case.
+    fn report_picker(&self, cx: &mut Context<Self>) -> Div {
+        let selected = self.selected_latest();
         let mut choices = Vec::new();
-        for (i, entry) in re.records.iter().enumerate() {
+        for i in self.comparable_reports() {
+            let entry = &self.records[i];
             let label = format!("{} · {}", entry.label, entry.year);
             choices.push(div().debug_selector(|| format!("report-{i}")).child(
-                crate::look::segment(format!("compare-record-{i}"), label, index == i, cx).on_click(cx.listener(
-                    move |this, _, _, cx| {
-                        this.baseline = Some(i);
+                crate::look::segment(format!("compare-record-{i}"), label, selected == Some(i), cx).on_click(
+                    cx.listener(move |this, _, _, cx| {
+                        this.latest_choice = Some(i);
                         cx.notify();
-                    },
-                )),
+                    }),
+                ),
             ));
         }
         crate::look::segmented(choices, cx).flex_wrap()
@@ -66,9 +70,8 @@ fn change_row(code: &str, earlier: Option<&str>, today: Option<&str>, cx: &App) 
     let theme = cx.theme();
     let (ink, muted) = (theme.foreground, theme.muted_foreground);
     let strength = |text: Option<&str>, colour: Hsla| {
-        div()
+        crate::look::body()
             .flex_1()
-            .text_sm()
             .text_color(if text.is_some() { colour } else { muted })
             .child(text.unwrap_or("Unlisted").to_owned())
     };
@@ -92,16 +95,12 @@ fn outcome_text(result: &Result<classivar_core::Assessment, classivar_core::Asse
 }
 
 /// Does the engine give a class for this report or for today's evidence?
-fn shows_a_class(record: &classivar_core::Rescored, re: &Reevaluation) -> bool {
-    [&record.assessment, &re.today].into_iter().any(|a| a.as_ref().is_ok_and(|a| a.class().is_some()))
-}
-
 /// What the lab said, what its own evidence gives under the loaded rules, and what today gives.
 fn report_outcomes(record: &classivar_core::Rescored, re: &Reevaluation, cx: &Context<Workbench>) -> Div {
     let mut outcomes = div().flex().flex_wrap().gap_3();
     for (label, value) in [
         ("Lab reported", record.reported_class.label().to_owned()),
-        ("Its evidence, these rules", outcome_text(&record.assessment, "No criteria listed")),
+        ("Reconstruction", outcome_text(&record.assessment, "No criteria entered")),
         ("Today's evidence", outcome_text(&re.today, "No criteria applied")),
     ] {
         outcomes = outcomes.child(
@@ -112,7 +111,7 @@ fn report_outcomes(record: &classivar_core::Rescored, re: &Reevaluation, cx: &Co
                 .flex_col()
                 .gap_1()
                 .child(crate::look::eyebrow(label, cx))
-                .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(value)),
+                .child(crate::look::heading().child(value)),
         );
     }
     outcomes

@@ -22,19 +22,64 @@ pub enum ReviewDecision {
     Deferred,
 }
 
+pub const MAX_OBSERVATIONS: usize = 100;
+pub const MAX_OBSERVATION_CHARS: usize = 2000;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    #[default]
+    Unknown,
+    Documented,
+    Reconstructed,
+}
+
+/// A finding can be checked independently, even when a lab's reasoning is unknown.
+/// Links tell the reader where to look. They never apply a criterion.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Observation {
+    pub source: String,
+    pub finding: String,
+    pub reason: String,
+    pub origin: Origin,
+    pub verified: bool,
+    pub codes: std::collections::BTreeSet<String>,
+    pub report: Option<usize>,
+}
+
+impl Observation {
+    fn check(&self, reports: usize) -> Result<(), CaseError> {
+        if self.report.is_some_and(|i| i >= reports) {
+            return Err(CaseError::BadReview("Observation refers to a missing report".into()));
+        }
+        if self.codes.len() > MAX_REVIEW_ENTRIES
+            || self.codes.iter().any(|code| code.trim().is_empty() || code.chars().count() > MAX_REVIEW_NAME_CHARS)
+        {
+            return Err(CaseError::BadReview("Invalid observation criteria".into()));
+        }
+        if [&self.source, &self.finding, &self.reason].iter().any(|s| s.chars().count() > MAX_OBSERVATION_CHARS) {
+            return Err(CaseError::BadReview(format!("Observation fields allow {MAX_OBSERVATION_CHARS} characters")));
+        }
+        Ok(())
+    }
+}
+
 /// Saved review answers, including entries from rules no longer in use.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaseReview {
     #[serde(default)]
     pub decisions: BTreeMap<String, ReviewDecision>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub observations: Vec<Observation>,
     #[serde(default)]
     pub facts: BTreeMap<String, String>,
 }
 
 impl CaseReview {
     pub fn is_empty(&self) -> bool {
-        self.decisions.is_empty() && self.facts.is_empty()
+        self.decisions.is_empty() && self.facts.is_empty() && self.observations.is_empty()
     }
 
     /// Names of entries these rules cannot read: decisions about criteria they lack,
@@ -50,7 +95,13 @@ impl CaseReview {
         decisions.chain(facts).map(String::as_str).collect()
     }
 
-    pub(super) fn check(&self, today: &[Applied]) -> Result<(), CaseError> {
+    pub(super) fn check(&self, today: &[Applied], reports: usize) -> Result<(), CaseError> {
+        if self.observations.len() > MAX_OBSERVATIONS {
+            return Err(CaseError::BadReview(format!("At most {MAX_OBSERVATIONS} observations are allowed")));
+        }
+        for item in &self.observations {
+            item.check(reports)?;
+        }
         if self.decisions.len() > MAX_REVIEW_ENTRIES || self.facts.len() > MAX_REVIEW_ENTRIES {
             return Err(CaseError::BadReview(format!(
                 "at most {MAX_REVIEW_ENTRIES} decisions and {MAX_REVIEW_ENTRIES} facts are allowed"

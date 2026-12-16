@@ -17,24 +17,38 @@ macro_rules! choices {
     };
 }
 
-choices!(InterfaceFont, SourceSans, SourceSans => "Source Sans 3", System => "System font");
-choices!(NumberFont, Original, Original => "Original fonts", Plex => "IBM Plex Mono", JetBrains => "JetBrains Mono");
+choices!(InterfaceFont, System, SourceSans => "Source Sans 3", System => "System font");
+choices!(NumberFont, System, Original => "Original fonts", Plex => "IBM Plex Mono", JetBrains => "JetBrains Mono", System => "System font");
 choices!(TextSize, Normal, Normal => "100%", Larger => "115%", Largest => "130%");
 choices!(Density, Comfortable, Compact => "Compact", Comfortable => "Comfortable", Spacious => "Spacious");
 choices!(PanelWidth, Balanced, Narrow => "Narrow", Balanced => "Balanced", Wide => "Wide");
 
 impl InterfaceFont {
+    pub fn display_name(self) -> &'static str {
+        if cfg!(windows) { self.family() } else { self.label() }
+    }
+
     pub fn family(self) -> &'static str {
         match self {
             Self::SourceSans => "Source Sans 3",
+            Self::System if cfg!(windows) => "Segoe UI",
             Self::System => ".SystemUIFont",
         }
     }
 }
 
 impl NumberFont {
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::Original => "Plex + JetBrains dial",
+            other => other.family(),
+        }
+    }
+
     pub fn family(self) -> &'static str {
         match self {
+            Self::System if cfg!(windows) => "Consolas",
+            Self::System => "Menlo",
             Self::Original | Self::Plex => "IBM Plex Mono",
             Self::JetBrains => "JetBrains Mono",
         }
@@ -68,15 +82,6 @@ impl Density {
 }
 
 impl PanelWidth {
-    pub fn sheet_width(self, window: f32) -> f32 {
-        let ratio = match self {
-            Self::Narrow => 0.25,
-            Self::Balanced => 0.3,
-            Self::Wide => 0.36,
-        };
-        (window * ratio).clamp(340., 560.)
-    }
-
     pub fn review_width(self, window: f32, rail: f32, focused: bool) -> f32 {
         let available = window - 32. - rail;
         let result = if focused { 420. } else { (available * 0.36).clamp(420., 540.) };

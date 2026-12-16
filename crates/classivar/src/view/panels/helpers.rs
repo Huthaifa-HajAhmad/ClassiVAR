@@ -24,7 +24,7 @@ mod segregation;
 pub(super) use super::focus::page_part as part;
 
 /// One labelled box of a helper: the label above, the box under it. In `fields`, two share a row.
-pub(super) fn field(label: impl Into<SharedString>, input: impl IntoElement, muted: Hsla) -> Div {
+pub(super) fn field(label: impl Into<SharedString>, input: impl IntoElement, cx: &App) -> Div {
     div()
         .flex_1()
         .min_w(px(180.))
@@ -33,7 +33,7 @@ pub(super) fn field(label: impl Into<SharedString>, input: impl IntoElement, mut
         // A label that wraps to two lines must not push its box below its neighbour's.
         .justify_between()
         .gap_1()
-        .child(caption(muted).whitespace_normal().child(label.into()))
+        .child(crate::look::caption(cx).child(label.into()))
         .child(input)
 }
 
@@ -49,7 +49,7 @@ pub(super) fn question(label: impl Into<SharedString>, answers: Vec<Button>, cx:
         .flex_col()
         .items_start()
         .gap_1()
-        .child(caption(cx.theme().muted_foreground).child(label.into()))
+        .child(crate::look::caption(cx).child(label.into()))
         .child(crate::look::segmented(answers, cx).flex_wrap())
 }
 
@@ -77,7 +77,7 @@ pub(super) fn tick(id: impl Into<SharedString>, label: impl Into<SharedString>, 
             .items_start()
             .gap_2()
             .child(div().flex_none().pt(px(2.)).child(mark))
-            .child(div().text_sm().text_left().whitespace_normal().child(label.into())),
+            .child(crate::look::body().text_left().child(label.into())),
     )
 }
 

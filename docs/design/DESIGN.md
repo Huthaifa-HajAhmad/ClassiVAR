@@ -1,93 +1,109 @@
 # ClassiVAR design system
 
-A shared application title bar surrounds the opening screen and case workspace. The opening screen shows the empty dial (no class until criteria are chosen). **Changed 2026-11-22:** the fictional example, the Learning switch and the practice shelf were removed; the rule text of a criterion opens with "More".
+The rules every screen follows. If this file and the code disagree, fix one of them in the same change. The colour pairs and their tests are in `crates/classivar/src/design.rs`; the theme is `crates/classivar/assets/classivar-theme.json`; the type, space, surface and button helpers are in `crates/classivar/src/look.rs`. The HTML prototype of the layout is `docs/design/prototype/consolidated.html`.
 
-The current workbench puts the explanation on the left and the evidence editor on the right. Expand explanation gives the chart the full workspace. Compare reports starts with the selected report and the current evidence. See [the evidence workbench design](evidence-workbench.md).
-
-Written 2026-11-08 from the screens as built, not from a wish list. If this file and the code disagree, the code is right: fix this file. The colours and their tests are in `crates/classivar/src/design.rs`; the theme is `crates/classivar/assets/classivar-theme.json`.
-
-Status: partly done. Done: the colour jobs, the theme, the helpers bar, message kinds, a pass at 1240 px and 960 px in both themes, and (2026-11-20) the explanation sections redrawn as cards with the hover card on the dial, column and track, and Compare reports given the same section heads. Open: a macOS look-through.
+Rewritten 2026-12-14 after the frontend audit (`docs/review/FRONTEND-AUDIT.md`).
 
 ## The one idea
 
-The learner must read the class, and what moves it, at a glance. So the chrome is quiet neutral ink on paper, and **colour is kept for meaning**. A person who sees red, blue or yellow knows it means something.
+A curator should always know three things without searching: **where they are in the case, what to do next, and what the evidence adds up to.** So the window has one path (the step bar), one page at a time on one shared frame, and the explanation always beside it. Chrome is quiet neutral ink on paper; **colour is kept for meaning**.
+
+## The window
+
+```
+┌ title bar ─────────────────────────────────────────────────────────────┐
+│ New case                     UNVERIFIED rules vX · Rules · Open · Save · Settings │  top bar
+│ ① Variant │ ② Condition & gene │ ③ Evidence │ ④ Criteria │ ⑤ Result    │  step bar
+│ ┌ page ──────────────────────────┐ ┌ explanation ─────────────────┐ │
+│ │ Step 3 of 5 · Evidence          │ │ dial / column / track         │ │
+│ │ What is known about this variant? │ class · points · UNVERIFIED   │ │
+│ │ … body scrolls …                │ │ how the points add up, notes  │ │
+│ │ ‹ Condition & gene    [Continue] │ │                               │ │
+│ └─────────────────────────────────┘ └──────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Steps** (`view/steps.rs`, drawn by `view/panels/step_bar.rs`): Variant → Condition & gene → Evidence → Criteria → Result. `Workbench::step` is the only thing that decides which page shows; `Workbench::go_to(step)` is the only way to change it. Each step shows one line of what it holds ("RYR1-related myopathy · RYR1 link undecided", "17 lab reports", "9 of 26 reviewed · 2 counted", "Pathogenic · +12"). A tick means the curator made the step's decision (a checked variant, a decided gene link, a kept observation, every criterion reviewed), never only that data arrived. The current step is drawn in ink.
+- **Page** (`focus_page` in `view/panels/focus.rs`): a head (the step's kicker "Step N of 5 · Name" and the page's question as its title), a body that scrolls, and a foot: Back to the step before (quiet) at the left, and the one primary action ("Continue to …") at the right. Pages opened over a step (a criterion's "More", a strength guide, a helper, the gene sources, the primer, the review summary) use the same frame with Back at the top.
+- **Explanation** (`results_panel`): beside the page on every step, so the class is never hidden. "Expand" opens the Result step, where it takes the whole row (with the reports rail when labs reported the variant and the window is wide). The class and "What it is made of" are read together (`class_with_breakdown`): side by side when the pane is 880 px or wider, with 60 % for the evidence; the breakdown right under the class when it is not. "What would change it" follows; nothing above it repeats it.
+- **Whose evidence**: reading a lab's report never changes whose evidence is edited. "Reconstruct its criteria" opens the lab's record on the Criteria step; from then on the Criteria header ("Reconstructing Lab · year"), the Criteria step line ("Lab · N entered"), the explanation ("Earlier report · Lab · year") and the narrow strip name the lab, and "Back to my assessment" returns to today's evidence.
+- **Narrow window** (under 1100 px at 100 % text): the step bar keeps the names but drops the lines; the page takes the full width and a strip under the step bar shows whose evidence it is, the class (or "Class withheld" in the warning pair with the reason), the review status and "Open result".
+- **Start screen** (no case): the two ways in (Classify a variant; Question a lab's classification), the five steps as a list, and the empty instrument. Centred, so a tall window has no empty half.
+
+## Type
+
+Words use the interface font (Source Sans 3 or the system font, chosen in Settings). **Numbers, criterion codes and identifiers** use the monospaced face so they line up. Words, headings and labels never use the monospaced face.
+
+| Role | Helper | Size / line | Used for |
+|---|---|---|---|
+| Display | `look::display()` | 34 / 40 semibold | the class name |
+| Title | `look::title()` | 24 / 30 semibold | a page's question, a start-screen route |
+| Heading | `look::heading()`, `look::section_head(t)` | 17 / 24 semibold | a section inside a page or the explanation |
+| Body | `look::body()` | 15 / 22 | text meant to be read |
+| Label | `look::eyebrow(t)` | 13 / 18 semibold, quiet ink | a field's name, the small label over a value or a section of a form |
+| Caption | `look::caption(cx)` | 12 / 16, quiet ink | where a value came from, a date, a count |
+| Figure | `look::figure(size)` | mono semibold | totals (26–28), codes on chips and blocks (11–12) |
+| Code chip | `look::code(t)` | mono 12 on the chip fill | an id in running text (CA024770, MONDO:0100150) |
+
+`SMALL_TEXT` (11 px) is the floor. Do not add a new `text_size(...)`; use a role.
+
+## Space
+
+A 4 px grid, named in `look::space`: XS 4, S 8, M 12, L 16, XL 24, XXL 32.
+
+- Window margin 16; panels 16 apart.
+- Page padding 24 across (scaled by the density setting), 12 above and 16 below; sections of a page 24 apart, separated by a hairline (`look::form_section`).
+- Rows inside a section 12 apart; things on one line 8 apart; a label and its value 4 apart.
+- No other numbers except a 1 px hairline.
+
+## Surfaces
+
+From back to front:
+
+1. **Canvas**: theme `background`.
+2. **Panel** (`look::panel`): theme `popover`, hairline border, soft shadow. Corner 14.
+3. Inside a panel:
+   - **Card** (`look::card`): the panel colour with a hairline edge. Use it for a group the user reads or acts on (a checked variant, a lab report, an observation). Corner 10.
+   - **Sunken** (`look::sunken`): theme `secondary`, a shade below the panel. Use it for read-only output from a source.
+   - **Chip fill**: theme `muted`. Only for chips, the track of a segmented control and the open tab. Never for a card or a text box, so these never look alike.
+
+## Buttons
+
+Three levels, from `look.rs`. Never call `.primary()` or `.outline()` directly.
+
+| Level | Helper | Look | Used for |
+|---|---|---|---|
+| Primary | `look::primary_button(id, label)` | ink fill | **the one next step** on a page (Continue, Start, Apply in a guide). At most one per page. |
+| Secondary | `look::secondary_button(id, label, cx)` | panel fill, control edge | other actions on the page (Check, Add observation, Find lab reports, Save) |
+| Quiet | `look::quiet_button(id, label)` | no fill until hover | small moves: Back, Defer, Does not apply, Clear, More, Details, Change, Remove |
+
+A one-of-several choice is a **segmented control** (`look::segmented` + `look::segment`). A long one-of-many list is a menu button with ▾: an earlier lab report is chosen from chips up to four reports and from a menu from five on (`report_picker::MENU_FROM`).
+
+Every button keeps a stable id, a visible label, and `accessibility_label` when the label is a glyph or an abbreviation. The window tests and `scripts/gui-smoke.ps1` find controls by id and accessible name: renaming one means updating both.
 
 ## Colour: one job each
 
 | Job | Colours | Used for | Never used for |
 |---|---|---|---|
 | A class | `class_fill` / `class_ink` (five classes, light and dark) | the class badge, the points scale | anything else |
-| A direction | `direction_colour` (red for disease, blue against) with `direction_ink` | the dots on the two criteria groups, evidence blocks, chips in the history table | selection or links |
-| A blocking state | `warning_fill` / `warning_ink` (pale yellow, near-black text) | a withheld class, a failed lookup, the confirm bar, a missing record class, file messages | good news |
-| Something done | `confirm_fill` / `confirm_ink` (pale green, near-black text) | "Saved to …", and "Opened." when nothing needed fixing | a warning |
-| Chrome | the theme tokens (`background`, `foreground`, `muted_foreground`, `border`, `accent`, `primary`, `ring`) | everything else, including a selected or pressed button | meaning |
+| A direction | `direction_colour` (red for disease, blue against) with `direction_ink` | criterion codes, evidence blocks, chips in the history table | selection or links |
+| A blocking state | `warning_fill` / `warning_ink` | a withheld class, a failed lookup, the confirm bar, a missing record class, an undecided gene link, and the dot of the `UNVERIFIED` pill (the review status must never look weaker) | information or good news |
+| Something done | `confirm_fill` / `confirm_ink` | "Saved to …", "Condition set to …" | a warning |
+| Chrome | theme tokens | everything else, including selection (ink) | meaning |
 
-Rules:
-- Colour is never the only clue. Every class has its words, every direction a sign (+ or −), every warning its text.
-- A pair that carries meaning is checked at 4.5:1 for text in both themes (`design.rs` tests). The theme's own main pairs are checked in `theme.rs` tests (text 4.5:1 or 7:1, control edge and focus ring 3:1).
-- Do not write a raw `rgb(...)` in a view file. Add the colour to `design.rs` with its ink and its test. The confirmation window's dim layer is `scrim()` (45 % black); it carries no meaning, so it has no pair and no test.
-- The kit's own warning pair is about 1.8:1 in the light theme. Do not use it.
-- Chrome stays neutral: no blue, red or yellow tint in `accent`, `secondary` or `muted`, because those hues already mean benign, pathogenic and warning. (A blue-grey accent was tried and replaced on 2026-11-08 for this reason.)
-- File and case messages carry a kind (`status.rs`): done (green) or needs attention (yellow). A case opened under other rules, or with a strength lowered, asks for attention; a failed save or open always does.
-
-## Type
-
-Two faces. The system interface font for words; **JetBrains Mono** (built into the program, `assets/fonts/`) for numbers, criterion codes and small labels, so values line up and read as measurements. The roles live in `look.rs`:
-
-| Role | Function | Used for |
-|---|---|---|
-| Display | `display()`, 34 px semibold | the class name |
-| Figure | `figure(size)`, mono semibold | the total (28 px), codes on chips and blocks (11 to 12 px) |
-| Eyebrow | `eyebrow(text)`, mono 11 px capitals, muted (`SMALL_TEXT`, the smallest text in the app) | the small label above a value or section ("TODAY'S ASSESSMENT", "2015 TABLE") |
-| Emphasis edge | `edge()`: the text colour at `EDGE_STRENGTH` (0.55) | the outline around the one marked thing in a group: the class shown on the dial and the class strip, the chosen picture on the opening screen, a history cell that differs from the latest record. Full-strength ink read as a bright white line in the dark theme; a test keeps the softer edge at 3:1 or more on the page, card and panel colours in both themes. The outline on a selected block keeps full ink, because it marks what the user clicked. |
-| Section head | `section_head(label, title)`: an eyebrow over an 18 px semibold title | every section of the explanation ("COMPOSITION" over "What it is made of", "2015 TABLE", "MOVES", "NOTES", "RULES") |
-| Body | `text_sm` | everything else |
-| Caption | `caption(muted)` from `design.rs` | notes, sources, hints |
-
-## Space and shape
-
-- A 4 px grid: 4, 8, 12, 16, 24, 32. Page margin 16 px; panels 16 px apart; stage padding 32 px.
-- Three surfaces: the **canvas** (theme `background`), **panels** floating on it (`look::panel`: theme `popover`, hairline border, a two-layer soft shadow from `look::elevation`), and **cards** inside a panel (`look::card`: theme `muted`, no shadow).
-- Corners: 16 for panels, 10 for cards and controls, 7 for segments and code chips, full round for pills and chips.
-- A one-of-several choice is a **segmented control** (`look::segmented` with `look::segment`): the chosen segment is raised (panel colour and a small shadow in light; the lighter `accent` in dark). It is still a `Button`, so it keeps its id, focus ring and pressed state for assistive technology.
-- Shadows carry no meaning: plain black at low opacity, a little stronger in dark.
-
-## Layout
-
-- **Frame**: the title bar on the canvas colour with no line under it: the logo mark (a small ink dial), the name, and the case with whose evidence is open. No controls, so it all drags the window.
-- **Dropdowns**: a text box with suggestions shows them in a floating panel under it (`suggest.rs`); a ▾ menu beside it lists every choice for the keyboard. A one-of-many value with a long list (strength, year, VUS tier) is a menu button with the current value and ▾; the current choice is ticked. Short lists stay segmented controls.
-- **Top bar** (no border, on the canvas): the mode switch (New variant | Reported variant), "Research use · not for clinical reporting", then the status pill ("UNVERIFIED rules vX" with a yellow attention dot while unverified), Open, Save (the one primary button) and the Light / Dark switch (two halves, each with a swatch; the Learning switch was removed 2026-11-22).
-- **Rail** (left, 236 to 300 px growing with the window, only at 1180 px and wider): the case name, then the reports over time as a vertical timeline. Each stop: name and year, the class letter set over its own band of a thin scale (that band in full colour, the others faint), a tick at the total under the loaded rules, and the total. A report whose class the engine withholds gets no tick. Today is the last stop. Clicking a stop opens that evidence.
-- **Stage** (middle, a floating panel): Evidence | Compare reports, the picture switch (Dial | Column | Track) and Expand. Under them the picture with its readout, the keyboard chips, the inspector, three insight cards, and the sections below (each a section head over a card; space, not lines, separates them).
-- **Sheet** (right, 30 % of the window, 340 to 560 px, a floating panel): "Evidence" with what is being edited and Clear; then the case form in sections (Variant with the checked-variant card, Gene with the gene-sources card, Condition, Earlier reports), the helpers bar and the criteria. Expand hides it.
-- **Pictures.** The dial (default), the column and the track draw the same engine numbers. The class shown is in full colour and, on the dial, raised with an ink rim; the other bands are quieter. Every picture selects a criterion on click and previews the class without it on a second click (dashed needle, line or marker). With no evidence the dial is grey with no needle.
-- **How the points add up** (under the scale, shown only where the scale is, so it never suggests a class the result withholds): one row per counted criterion, strongest pathogenic first, then benign. Each row is a bar from the running total before the criterion to the total after it, on the scale's own axis, in the direction colours, with the class limits as thin lines and the new total at the right. The axis widens when the evidence goes past the scale (a total of 19 is past 12), and the first and last class zones stretch with it; the point value at each limit is printed under the zones, so a widened axis still reads in points. A line of words under the picture gives the same numbers ("PS1 +4 → 4, PM2 +1 → 5 …"), which is its text alternative. The layout rules are plain functions in `view/panels/evidence_stack.rs` with their own tests; the axis is drawn once in `view/panels/point_axis.rs` and shared with "What would change it".
-- **Column arrangement.** Beside the readout while the readout keeps 200 px; with earlier reports it goes above the column, which scrolls sideways in its own box if it is still wider than the stage.
-- **Hover card** (dial, column and track): with the pointer over a slice or a block, a small floating panel shows the code on its direction colour, the strength, the signed points and the rule summary, and what a click does next. The hovered slice gets a faint ink edge. It repeats what a click opens in the inspector, so the keyboard chips lose nothing. Clicking still selects, and a second click still previews without the criterion. On the track the card hangs under the band and opens away from the nearer edge.
-- **What it is made of**: one card. Each kind of evidence that has a criterion is a row: its name as an eyebrow, its criteria as chips (code on the direction colour, signed points, strength; a criterion listed but not counted has a dashed outline and says so), a two-sided bar (against the disease grows left from the zero line, for it grows right, on one length per point in every row; a side no row uses gets no room) and the net points. The kinds with nothing yet are named on a last row ("NOTHING YET") as dashed outlined names.
-- **What the 2015 table says** (same condition as before): one sentence naming the rows that decide the class, then four class cards (Pathogenic and Likely pathogenic, then Benign and Likely benign), each headed by its class on its own colour and "1 of 7 met" or "8 rows". Every row is written in the monospaced face and ends in one dot per criterion it asks for, grouped per strength, filled in the direction colour where the evidence holds one. A row the evidence meets gets a check on the direction colour, the word "met", full ink and a light fill; the other rows are muted. The one row that is not from the 2015 paper says "added by ClinGen in 2020". Meaning is in the words and the mark, never in colour alone. With no row met, the sentence says the table gives VUS; while a class is withheld the sentence names no class and says it needs expert judgment. A row the evidence is part of the way to (started, not met, at most two criteria short) adds a muted "needs 1 more Strong" after its text; it names strengths, never criteria, and it never appears on a row whose class the evidence already has, because adding to that row would change nothing.
-- **What would change it** (one card: the text lines, then a picture): the class strip (the class shown in full colour with an ink edge, the others quieter, on the panel colour so a pale class still shows) with the total on a dark pill and a thin line through every row; the move up as a dashed outlined bar above the strip and the move down below it, each ending in a dot on the class limit, with its numbers ("Up +1 / to LP") at the left. Outlined means a move that is possible, never evidence that is applied. Zone names are the short ones (B, LB, VUS, LP, P), so a narrow stage never cuts them. A class with nowhere to go (the top one, or stand-alone benign) draws only the move it does have; a withheld class draws none. The numbers come from the engine, so the picture and the lines above it cannot disagree.
-- **Compare reports** uses the same section heads as the Evidence tab ("VERDICT", "CHANGES", "TIMELINE", "HISTORY", "NOTES", "REFERENCE"). Pictures and tables sit in a card (the timeline, the history table); text-only sections do not.
-- **Records against today, in points** (Compare reports): one card. The short zone names over a thin class strip (today's class edged in ink), then one row per drawn record and today: the year and "reported VUS" at the left, a filled bar from zero to its total with a dot at the end (red above zero, blue below, grey at zero), and "= 5" at the right. Today is last, under a hairline, with a thicker bar. The lab's class is written, never drawn.
-- Minimum window 960 × 600. The scale fits the result pane at that width; the stack scrolls sideways inside its own box when it is wider.
+- Colour is never the only clue: every class has its words, every direction a sign, every warning its text.
+- Pairs that carry meaning are checked at 4.5:1 in both themes (`design.rs` tests); the theme's own pairs in `theme.rs` tests.
+- No raw `rgb(...)` in a view file. Chrome stays neutral: no blue, red or yellow tint in `accent`, `secondary` or `muted`.
 
 ## States
 
-- Selected or pressed: a filled button with a visible edge (theme `accent`). It is also announced as pressed to assistive technology (`.toggled`).
-- Focus: the theme `ring`, 3:1 against the page.
-- Hover: the theme's hover fill. Hover and selected look alike on some buttons; the pressed state is the one that is announced.
-- Empty: "No class yet" and every kind of evidence named under "Nothing yet" in "What it is made of". A failed lookup is never shown as "nothing found".
+- **Instrument size**: the dial is small (`dial::EMPTY_ROOM`) while nothing counts and fills its room once a criterion does; below the size where its inner scale fits (`inner_scale_fits`) it shows only the class bands.
+- **Empty**: "No class yet", the grey dial, and where to act ("Apply one in step 4, Criteria").
+- **Withheld**: the reason in the warning pair; no class is invented.
+- **Failed lookup**: says it failed, with Retry. Never "nothing found".
+- **Selected or pressed**: ink fill or an ink edge, announced with `.toggled`.
+- **Focus**: the theme `ring`, 3:1 against the page.
 
-## Every new control
+## Settings
 
-A stable id, a visible label, and an `accessibility_label` when the label is a glyph or an abbreviation (see `AGENTS.md`). The smoke script finds controls by accessible name, so renaming one means updating `scripts/gui-smoke.ps1`.
-
-## Not decided yet
-
-- Spacing and type scale: the 2026-11-08 decision to keep GPUI's own scale was replaced on 2026-11-20 by the roles in `look.rs` (see Type, and Space and shape).
-- Frame times: not measured. A timer around `render` would only measure building the element tree, so a real number needs a way to see layout and drawing too.
-
-
-## Settings (2026-12-03)
-
-A dedicated native window groups Appearance, Layout, Help and About. Appearance offers Light/Dark, Source Sans 3 or the system font, Original fonts, IBM Plex Mono or JetBrains Mono for numbers, and 100/115/130 percent text size. Original fonts preserves the existing dial; either named choice also applies to the dial. Type dimensions use rem units so labels and toolkit inputs scale together. Layout offers three spacing presets, three evidence-panel widths and the existing chart choices. The default density and widths preserve the existing layout. Density changes panel and row spacing rather than shrinking button targets. Larger text switches the review to its narrow layout sooner. The Settings body scrolls; navigation and Reset appearance remain separate from it. Choices apply immediately across open windows and persist locally. About identifies the originating window's rules and review status. Saving a preference failure is visible in Settings.
+A separate window: Appearance (Light / Dark, fonts, text size), Layout (spacing, panel width, the picture of the class), Help and About. Light and dark are chosen there, not in the top bar.

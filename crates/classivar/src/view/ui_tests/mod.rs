@@ -3,11 +3,15 @@
 mod case;
 #[cfg(debug_assertions)]
 mod dev;
+mod first_review;
 mod focus;
 mod guided;
 mod guided_keys;
+mod investigation;
+mod journeys;
 mod keys;
 mod layout;
+mod onboarding;
 mod polish;
 mod settings;
 mod stale;

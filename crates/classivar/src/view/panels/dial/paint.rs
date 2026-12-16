@@ -71,7 +71,9 @@ pub(super) fn paint_face(face: &Face, needle: f32, origin: Point<Pixels>, window
         }
     }
     let inner = face.ring().0 - 6.;
-    for value in face.scale.min..=face.scale.max {
+    // The point ticks inside the ring, when the dial is big enough to hold them.
+    let ticks = inner_scale_fits(face.radius).then_some(face.scale.min..=face.scale.max);
+    for value in ticks.into_iter().flatten() {
         let limit = face.scale.zones.iter().any(|(_, from, _)| *from == value);
         let (reach, colour) = if limit { (12., face.ink) } else { (5., face.muted) };
         if let Some(path) = spoke(face, (inner - reach, inner), angle_of(value as f32, &face.scale), 1., origin, false)

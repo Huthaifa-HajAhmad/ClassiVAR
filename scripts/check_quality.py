@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 # Existing files and functions can shrink. Remove each exception when it meets the limit.
-FILES = {"classivar-core/src/case.rs": 346, "classivar/src/view/actions.rs": 348}
+FILES = {}
 FUNCTIONS = {
     ("case.rs", "check", 50): 57,
     ("view.rs", "new", 50): 63,

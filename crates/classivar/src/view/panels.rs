@@ -34,8 +34,10 @@ mod guided;
 mod helper_bar;
 mod helper_cards;
 mod helpers;
+mod report_picker;
 mod review_summary;
 mod source_inheritance;
+mod step_bar;
 
 pub(super) use helpers::POPULATION_BOXES;
 mod hero;
@@ -44,10 +46,12 @@ mod identity_card;
 mod insights;
 mod inspector;
 mod interactions;
+mod investigation;
 mod lanes;
 mod makeup;
 mod picture;
 mod point_axis;
+mod primer;
 mod rail;
 mod record_fields;
 mod records;
@@ -60,9 +64,11 @@ mod timeline;
 mod top;
 mod track;
 mod variant_card;
+mod variant_formats;
 mod verdict;
 mod welcome;
 mod welcome_more;
+pub(crate) use welcome_more::chart_sketch;
 mod welcome_preview;
 mod what_if;
 
@@ -121,6 +127,8 @@ impl Workbench {
 }
 
 impl Workbench {
+    /// The case workspace: the top bar, the step bar, then the page of the current step
+    /// beside the explanation. On the Result step the explanation takes the whole row.
     fn workspace(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.welcome && !self.has_case_data(cx) {
             return self.welcome_screen(cx);
@@ -135,15 +143,9 @@ impl Workbench {
         let unsaved = self.has_unsaved_changes(cx);
         let (background, foreground) = (cx.theme().background, cx.theme().foreground);
         let (rail, sheet) = self.measure_stage(window, cx);
-        let middle = div().flex_1().min_w_0().h_full().flex().flex_col().child(self.results_panel(
-            &result,
-            reevaluation.as_ref(),
-            &incomplete,
-            variant.as_deref(),
-            cx,
-        ));
-
-        let compact = self.stage.compact.get() && !self.reading;
+        let explanation = self.results_panel(&result, reevaluation.as_ref(), &incomplete, variant.as_deref(), cx);
+        let middle = div().flex_1().min_w_0().h_full().flex().flex_col().child(explanation);
+        let facts = self.case_facts_for_steps(&result, cx);
         div()
             .size_full()
             .relative()
@@ -153,11 +155,28 @@ impl Workbench {
             .text_color(foreground)
             .child(self.top_bar(unsaved, cx))
             .children(self.file_status_banner(unsaved, cx))
-            .when(self.review_first(), |body| body.child(self.case_context(cx)))
-            .when(compact, |body| body.child(self.compact_assessment(&result, cx)))
+            .child(self.step_bar(&facts, cx))
+            .when(self.stage.compact.get() && !self.reading(), |body| body.child(self.compact_assessment(&result, cx)))
             .child(self.stage_row(middle, (rail, sheet), variant.as_deref(), cx))
             .children(self.confirm_modal(cx))
             .into_any_element()
+    }
+
+    /// The Result step, with no page opened over it: the explanation takes the whole row.
+    pub(super) fn reading(&self) -> bool {
+        self.step == Step::Result && !self.page_open()
+    }
+
+    /// A page opened over the current step: a criterion's page, a strength guide, an open
+    /// helper, the gene sources, the primer or the review summary.
+    pub(super) fn page_open(&self) -> bool {
+        self.about.is_some()
+            || self.guide_open.is_some()
+            || self.raising.is_some()
+            || self.gene_cards_open
+            || self.review_layout.primer
+            || self.review_layout.summary
+            || self.helper_entries().iter().any(|entry| entry.open)
     }
 }
 
@@ -176,48 +195,34 @@ impl Workbench {
         }
     }
 
-    /// Note how much room the picture and the rail have in a window this size.
-    /// Returns whether the rail shows and how wide the editor sheet is (0 when hidden).
+    /// Note how much room the picture has in a window this size. Returns whether the
+    /// reports rail shows (Result step of a reported variant, wide window) and how wide
+    /// the page is (0 on the Result step).
     fn measure_stage(&self, window: &Window, cx: &App) -> (bool, f32) {
         let (width, height) = (f32::from(window.viewport_size().width), f32::from(window.viewport_size().height));
-        let review = self.review_first();
         let scale = crate::settings::current(cx).text_size.scale();
-        let rail = if review {
-            self.mode == Mode::ReportedVariant && (width >= 1500. || self.review_layout.history_open)
-        } else {
-            width >= rail::RAIL_FROM
-        };
-        let focused = self.about.is_some()
-            || self.guide_open.is_some()
-            || self.raising.is_some()
-            || self.gene_cards_open
-            || self.review_layout.case_open
-            || self.review_layout.summary
-            || self.helper_entries().iter().any(|entry| entry.open);
-        let sheet = if self.reading {
+        let compact = width < 1100. * scale;
+        let reading = self.reading();
+        let rail = reading && self.mode == Mode::ReportedVariant && width >= rail::RAIL_FROM;
+        let sheet = if reading {
             0.
-        } else if review && width < 1100. * scale {
+        } else if compact {
             width - 32.
-        } else if review {
-            crate::settings::current(cx).panel_width.review_width(
-                width,
-                if rail && width >= 1100. { rail_width(width) + 16. } else { 0. },
-                focused,
-            )
         } else {
-            crate::settings::current(cx).panel_width.sheet_width(width)
+            crate::settings::current(cx).panel_width.review_width(width, 0., self.page_open())
         };
         self.stage.rail_shown.set(rail);
         self.stage.rail_width.set(rail_width(width));
         self.stage.width.set(stage_width(width, rail.then(|| rail_width(width)), sheet));
-        self.stage.compact.set(review && width < 1100. * scale);
-        // The top bar, the banner, the stage toolbar and the class readout under the dial take about 330 px.
-        self.stage.height.set(height - 330.);
+        self.stage.compact.set(compact);
+        // The top bar, the step bar, the banner, the stage toolbar and the class readout take about 380 px.
+        self.stage.height.set(height - 380.);
         (rail, sheet)
     }
 
-    /// The row under the top bar: the rail, the middle panel and the editor sheet.
+    /// The row under the step bar: the page of the current step and the explanation.
     fn stage_row(&self, middle: Div, (rail, sheet): (bool, f32), variant: Option<&str>, cx: &mut Context<Self>) -> Div {
+        let reading = self.reading();
         div()
             .flex()
             .flex_1()
@@ -225,10 +230,9 @@ impl Workbench {
             .gap_4()
             .px_4()
             .pb_4()
-            .when(rail && !self.stage.compact.get(), |body| body.child(self.rail(variant, cx)))
-            .when(self.review_first() && !self.reading, |body| body.child(self.criteria_panel(sheet, cx)))
-            .when(!self.stage.compact.get() || self.reading, |body| body.child(middle))
-            .when(!self.review_first() && !self.reading, |body| body.child(self.criteria_panel(sheet, cx)))
+            .when(rail, |body| body.child(self.rail(variant, cx)))
+            .when(!reading, |body| body.child(self.criteria_panel(sheet, cx)))
+            .when(reading || !self.stage.compact.get(), |body| body.child(middle))
     }
 }
 
@@ -280,16 +284,13 @@ fn stage_width(window: f32, rail: Option<f32>, sheet: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::{rail_width, stage_width};
-    use crate::settings::PanelWidth;
 
     #[test]
-    fn the_rail_and_the_sheet_grow_with_a_wide_window_and_keep_their_size_in_a_small_one() {
-        assert_eq!(PanelWidth::Balanced.sheet_width(960.), 340.);
-        assert_eq!(PanelWidth::Balanced.sheet_width(1240.), 372.);
-        assert_eq!(PanelWidth::Balanced.sheet_width(1920.), 560.);
+    fn the_rail_grows_with_a_wide_window_and_leaves_room_for_the_picture() {
         assert_eq!(rail_width(1240.), 236.);
         assert_eq!(rail_width(1920.), 300.);
-        let wide = stage_width(1920., Some(rail_width(1920.)), PanelWidth::Balanced.sheet_width(1920.));
+        // On the Result step the page is gone (sheet 0) and the rail shows.
+        let wide = stage_width(1920., Some(rail_width(1920.)), 0.);
         assert!(wide > 900., "a maximized window leaves room for two columns of sections ({wide})");
     }
 }

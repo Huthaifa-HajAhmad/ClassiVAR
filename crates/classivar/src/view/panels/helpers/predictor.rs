@@ -74,7 +74,6 @@ impl Workbench {
     /// published calibration gives. It only fills in the criterion; the curator
     /// still presses Apply.
     pub(in crate::view::panels) fn predictor_helper(&self, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let panel = self.helper_start();
         let Some(tool) = self.rules.predictors.get(self.helpers.predictor.tool) else {
             return panel.into_any_element();
@@ -85,7 +84,7 @@ impl Workbench {
         let score = fields([field(
             format!("{} score", tool.name),
             Input::new(&self.helpers.predictor.input).aria_label("Predictor score"),
-            muted,
+            cx,
         )]);
         let result = div()
             .flex()
@@ -151,12 +150,11 @@ impl Workbench {
     /// The Apply button, or a reminder to confirm the tool's condition first.
     fn predictor_apply(&self, tool: &Predictor, reading: EvidenceReading, cx: &mut Context<Self>) -> Div {
         if tool.eligibility.is_some() && !self.helpers.predictor.eligible {
-            return div()
-                .child(caption(cx.theme().muted_foreground).child("Confirm the condition above before applying."));
+            return div().child(crate::look::caption(cx).child("Confirm the condition above before applying."));
         }
         let score = self.helpers.predictor.input.read(cx).value().trim().to_string();
         let reason = predictor_reason(tool, &reading, &score);
-        div().child(self.reading_apply("predictor-apply", reading, reason, cx))
+        div().child(self.reading_apply("predictor-apply", reading, reason, true, cx))
     }
 }
 

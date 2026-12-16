@@ -249,3 +249,44 @@ fn a_gene_link_that_is_not_established_lowers_today_and_says_why() {
     let re = rules().reevaluate_in(&records, &applied(&evidence), GeneDecision::NotDecided);
     assert_eq!(re.verdict, Some(Verdict::Holds));
 }
+
+#[test]
+fn a_chosen_report_for_this_condition_wins_over_the_latest_date() {
+    let reports =
+        [(crate::ReportDate::year(2022), ConditionMatch::Same), (crate::ReportDate::year(2019), ConditionMatch::Same)];
+    assert_eq!(comparison_index(&reports, Some(1)), Some(1), "the curator may compare with an older report");
+    assert_eq!(comparison_index(&reports, None), Some(0), "without a choice, the dated latest report");
+}
+
+#[test]
+fn a_chosen_report_for_another_condition_is_ignored() {
+    let reports = [
+        (crate::ReportDate::year(2022), ConditionMatch::Same),
+        (crate::ReportDate::year(2024), ConditionMatch::Different),
+    ];
+    assert_eq!(comparison_index(&reports, Some(1)), Some(0), "the other-condition report is never compared");
+    assert_eq!(comparison_index(&reports, Some(7)), Some(0), "a choice past the end is ignored too");
+}
+
+#[test]
+fn without_a_choice_dates_that_do_not_name_one_latest_report_give_none() {
+    let overlapping =
+        [(crate::ReportDate::year(2022), ConditionMatch::Same), (crate::ReportDate::year(2022), ConditionMatch::Same)];
+    assert_eq!(comparison_index(&overlapping, None), None, "the same year does not say which came last");
+    let unknown =
+        [(crate::ReportDate::year(2022), ConditionMatch::Same), (crate::ReportDate::unknown(), ConditionMatch::Same)];
+    assert_eq!(comparison_index(&unknown, None), None, "an unknown date is never guessed");
+    assert_eq!(comparison_index(&unknown, Some(1)), Some(1), "the curator's choice settles it");
+}
+
+#[test]
+fn a_report_with_an_unconfirmed_condition_is_still_compared_and_marked() {
+    // Names differ without MONDO ids: the screen must flag it, the engine still compares it.
+    let mut old = record("Lab A", 2020, Class::LikelyPathogenic, &[("PS3", Strong), ("PM1", Moderate)]);
+    old.condition = ConditionMatch::Unknown;
+    let today = applied(&[("PS3", Strong), ("PM1", Moderate)]);
+    let re = rules().reevaluate(&[old], &today);
+    assert_eq!(re.latest_index, Some(0));
+    assert_eq!(re.records[0].condition, ConditionMatch::Unknown);
+    assert_eq!(re.verdict, Some(Verdict::Holds));
+}

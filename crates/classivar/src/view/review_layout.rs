@@ -2,10 +2,10 @@
 
 #[derive(Default)]
 pub(super) struct ReviewLayout {
-    pub case_open: bool,
+    pub primer: bool,
+    pub explain_step: bool,
     pub summary: bool,
     pub table_open: bool,
-    pub history_open: bool,
 }
 
 #[cfg(test)]

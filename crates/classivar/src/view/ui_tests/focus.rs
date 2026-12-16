@@ -28,7 +28,10 @@ fn drawn(cx: &mut VisualTestContext, name: &str) -> bool {
 fn new_variant(cx: &mut TestAppContext) -> (gpui::Entity<Workbench>, &mut VisualTestContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
     cx.simulate_resize(size(px(1920.), px(1080.)));
-    workbench.update_in(cx, |this, _, _| this.set_mode(Mode::NewVariant));
+    workbench.update_in(cx, |this, _, _| {
+        this.set_mode(Mode::NewVariant);
+        this.go_to(crate::view::Step::Criteria);
+    });
     draw(cx);
     (workbench, cx)
 }

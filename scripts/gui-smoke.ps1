@@ -6,7 +6,7 @@
 # ClassiVAR is verifiably the front window, and captures only the client area.
 #
 # Controls are found by accessible name, so renaming these means updating the
-# script: "Dark theme", "*PVS1:*not applied*", "PVS1 Very
+# script: "Start guided review", "Step 4: Criteria*", "theme: Dark", "*PVS1:*not applied*", "PVS1 Very
 # strong:*", "PVS1 strength: Very strong*", "BRCA1". Text boxes are found by
 # their aria labels. The script never calls the gene sources, so it runs
 # offline; the live source tests cover the network.
@@ -16,6 +16,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1 -Exe path\to\classivar.exe
 # Screenshots are written to %TEMP%\classivar-smoke and the paths are printed.
 param(
+    [switch]$SettingsOnly,
     [string]$Exe = "",
     [string]$OutDir = (Join-Path $env:TEMP "classivar-smoke")
 )
@@ -287,25 +288,36 @@ try {
     # (Page Up or Page Down with the pointer over it) until the button is fully on screen.
     function Scroll-To-Button([string]$name) {
         $previous = -1
+        $fineScroll = $false
         for ($i = 0; $i -lt 12; $i++) {
             $r = (Find-Button-Like $name).Current.BoundingRectangle
             $area = Get-ListArea
             # Leave a margin at the foot: a button on the very bottom edge can sit
             # under the taskbar, where a click lands outside the app.
             if ($r.Y -ge $area.Top -and ($r.Y + $r.Height) -le ($area.Bottom - 60)) { return }
+            # At minimum height a page can jump over the entire clickable area.
+            # After passing the button, move one wheel notch at a time.
             if ($r.Y -eq $previous) { return }
+            if ($previous -ge $area.Top -and $r.Y -lt $area.Top) { $fineScroll = $true }
             $previous = $r.Y
             Point-At-List
-            if ($r.Y -lt $area.Top) { Press-Key "{PGUP}" } else { Press-Key "{PGDN}" }
+            if ($fineScroll) {
+                Focus-App
+                $delta = if ($r.Y -lt $area.Top) { 120 } else { -120 }
+                $data = [BitConverter]::ToUInt32([BitConverter]::GetBytes([int]$delta), 0)
+                [ClassiVarSmokeWin]::mouse_event(0x0800, 0, 0, $data, [UIntPtr]::Zero)
+                Start-Sleep -Milliseconds 450
+            } elseif ($r.Y -lt $area.Top) { Press-Key "{PGUP}" } else { Press-Key "{PGDN}" }
         }
-        throw "could not scroll the button into view: $name"
+        throw "could not scroll $name into view at $r (top $($area.Top), bottom $($area.Bottom))"
     }
     # Put the criteria list back at the top, so the next steps start from a known
     # place. The first controls in the list are the category tabs (no helper or guide
     # page may be open); the list is at the top when a tab is below the header.
     function Scroll-List-To-Top {
         for ($i = 0; $i -lt 12; $i++) {
-            $r = (Find-Button-Like "* criteria*").Current.BoundingRectangle
+            # A tab's name is "<kind> criteria, N of M applied"; the step bar's "Step 4: Criteria." has no comma.
+            $r = (Find-Button-Like "* criteria, *").Current.BoundingRectangle
             if ($r.Y -ge (Get-ListArea).Top) { return }
             Point-At-List
             Press-Key "{PGUP}"
@@ -340,12 +352,29 @@ try {
         $g.CopyFromScreen($p.X, $p.Y, 0, 0, (New-Object System.Drawing.Size($r.Right, $r.Bottom)))
         $path = Join-Path $OutDir "$name.png"
         $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-        # A background probe: the result pane's empty bottom-right corner, away
-        # from result content, criteria rows and scroll bars.
-        $c = $bmp.GetPixel(60, $r.Bottom - 40)
+        # A background probe: the window's bare margin at the bottom left, outside
+        # every panel, so no row, badge or scroll bar can sit there.
+        $c = $bmp.GetPixel(8, $r.Bottom - 8)
         $g.Dispose(); $bmp.Dispose()
         $script:shots += $path
         return [pscustomobject]@{ Path = $path; Background = $c }
+    }
+    # Light and dark are chosen in the Settings window, which opens in front.
+    function Set-Theme([string]$mode) {
+        Click-Button "Settings"
+        $main = $h
+        for ($i = 0; $i -lt 25; $i++) {
+            $front = [ClassiVarSmokeWin]::GetForegroundWindow()
+            if ($front -ne $main -and $front -ne 0) { break }
+            Start-Sleep -Milliseconds 150
+        }
+        if ($front -eq $main) { throw "Settings did not open in front" }
+        $script:h = $front
+        Click-Button "theme: $mode"
+        Press-Escape
+        $script:h = $main
+        Focus-App
+        Start-Sleep -Milliseconds 400
     }
     function Names {
         return @((Root).FindAll([System.Windows.Automation.TreeScope]::Descendants,
@@ -353,10 +382,76 @@ try {
     }
 
     Focus-App
+    if ($SettingsOnly) {
+        Click-Button "Settings"
+        $main = $h
+        for ($i = 0; $i -lt 25; $i++) {
+            $front = [ClassiVarSmokeWin]::GetForegroundWindow()
+            if ($front -ne $main -and $front -ne 0) { break }
+            Start-Sleep -Milliseconds 150
+        }
+        $foreground = [System.Windows.Automation.AutomationElement]::FromHandle($front)
+        if ($front -eq $main -or $foreground.Current.ProcessId -ne $proc.Id) {
+            throw "Settings is not the front ClassiVAR window"
+        }
+        $h = $front
+        $null = Find-Button "number font: Consolas"
+        $null = Capture "settings-appearance"
+        Click-Button "number font: IBM Plex Mono"
+        Click-Button "Layout"
+        Click-Button "panel width: Wide"
+        Click-Button "chart: Track"
+        $null = Capture "settings-layout"
+        Click-Button "Reset layout"
+        if (-not (Select-String -Path $settings -SimpleMatch "number_font=IBM Plex Mono" -Quiet)) {
+            throw "Reset layout lost the selected font"
+        }
+        Click-Button "Appearance"
+        Click-Button "number font: Consolas"
+        if (-not (Select-String -Path $settings -SimpleMatch "number_font=System font" -Quiet)) {
+            throw "Consolas was not saved"
+        }
+        Click-Button "theme: Dark"
+        Click-Button "Help"
+        $null = Capture "settings-help"
+        Click-Button "About"
+        $null = Capture "settings-about"
+        Press-Escape
+        $h = $main
+        Focus-App
+        Write-Host "Settings smoke passed."
+        return
+    }
     # The first frame can be captured before the window has painted, so wait
     # for a control to appear in the accessibility tree first (it is pushed
     # with the first painted frame), then capture and check the background.
-    Click-Button "Start new variant"
+    $null = Find-Button "How classification works"
+    $null = Capture "00-start"
+    Click-Button "How classification works"
+    $null = Find-Button "Close the classification guide"
+    $null = Capture "00-guide"
+    Click-Button "Close the classification guide"
+    # Both routes open step 1, Variant. An empty case has nothing to lose, so
+    # "Start a new case" returns to the start screen without asking.
+    Click-Button "Start guided review"
+    $null = Find-Button "Continue to Condition & gene"
+    $null = Capture "00-variant-intake"
+    Click-Button "Start a new case"
+    Click-Button "Find lab reports"
+    $null = Find-Button "Continue to Condition & gene"
+    $null = Capture "00-report-intake"
+    Click-Button "Start a new case"
+    Click-Button "Go straight to the criteria"
+    Click-Button-Like "Step 3: Evidence*"
+    Click-Button "Add observation"
+    Set-BoxText "Observation" "BRCA1 c.5266dup"
+    $null = Capture "00-observation"
+    Click-Button "Done"
+    $null = Find-Button "Edit observation 1"
+    Click-Button "Edit observation 1"
+    Click-Button "Remove"
+    Click-Button "Confirm removal"
+    Click-Button-Like "Step 4: Criteria*"
     $null = Find-Button-Like "Save case*"
     $light = Capture "01-light"
     if ($light.Background.R -lt 200) { throw "the app did not start in the light theme" }
@@ -373,18 +468,14 @@ try {
     Press-Key "{PGUP}"
     Press-Key "{PGUP}"
 
-    Click-Button "Dark theme"
+    Set-Theme "Dark"
     $dark = Capture "02-dark"
     if ($dark.Background.R -gt 80) { throw "the background did not change from light to dark" }
     $saved = @(Get-Content $settings | Where-Object { $_ -cmatch '^theme=' })
     if ($saved.Count -ne 1 -or $saved[0] -ne "theme=dark") { throw "expected one saved dark theme, got: $saved" }
-    $darkHalf = Find-Button "Dark theme"
-    $state = $null
-    try { $state = $darkHalf.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState } catch {}
-    if ("$state" -ne "On") { throw "the Dark half of the theme switch is not marked as chosen" }
 
-    # The gene box is always in the top panel; helpers are now cards inside their tabs,
-    # so the old "Evidence helpers" toggle no longer exists.
+    # The gene box is on step 2, Condition & gene.
+    Click-Button-Like "Step 2: Condition*"
     Set-GeneText "brc"
     $suggest = Capture "03-suggestions"
     Find-Button "BRCA1" | Out-Null
@@ -392,6 +483,7 @@ try {
     Click-Button "BRCA1"
     $value = (Gene-Box).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
     if ($value -ne "BRCA1") { throw "the suggestion did not fill the gene box (got '$value')" }
+    Click-Button-Like "Step 4: Criteria*"
 
     # PVS1 asks the gene-level question (Abou Tayoun 2018, Table 1) first, then which situation fits.
     # Open the PVS1 guide. After the guide closes, the list keeps its scroll and the
@@ -740,6 +832,11 @@ try {
 
     # Page Down and Page Up scroll the list under the mouse pointer.
     # PS1 belongs to Variant type; the open tab is still Population after BS1/BS2.
+    # One tab of criteria fits a tall window, so the window is made 600 px tall
+    # for this check (the list must overflow to scroll) and put back after it.
+    $saved = [System.Windows.Automation.AutomationElement]::FromHandle($h).Current.BoundingRectangle
+    [ClassiVarSmokeWin]::SetWindowPos($h, [IntPtr]::Zero, [int]$saved.X, [int]$saved.Y, [int]$saved.Width, 600, 0x0044) | Out-Null
+    Start-Sleep -Milliseconds 900
     Scroll-To-Button "Variant type criteria*"
     Click-Button-Like "Variant type criteria*"
     Scroll-To-Button "*PS1:*applied)"
@@ -755,8 +852,11 @@ try {
     # A tab has fewer rows than the old full list, so the page steps need not be
     # symmetric (Page Down may hit the bottom early); Page Up must still move back.
     if ($up -le $down) { throw "Page Up did not scroll the criteria list back" }
+    [ClassiVarSmokeWin]::SetWindowPos($h, [IntPtr]::Zero, [int]$saved.X, [int]$saved.Y, [int]$saved.Width, [int]$saved.Height, 0x0044) | Out-Null
+    Start-Sleep -Milliseconds 900
 
     # Clearing the gene box and pressing Enter must not offer to wipe the case.
+    Click-Button-Like "Step 2: Condition*"
     Set-GeneText ""
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
     Start-Sleep -Milliseconds 500
@@ -764,13 +864,16 @@ try {
     if (@(Names | Where-Object { $_ -eq "Yes, continue" }).Count -ne 0) {
         throw "an empty gene box still offers to clear the case"
     }
+    # The criteria list is on step 4; the Condition page takes its place on step 2.
+    Click-Button-Like "Step 4: Criteria*"
+    Start-Sleep -Milliseconds 300
     if (@(Names | Where-Object { $_ -like "*PVS1:*applied*" }).Count -ne 1) {
         throw "the case evidence was lost when the gene box was cleared"
     }
 
-    # The path that once overflowed the stack: Reported variant with an earlier record.
-    # The record is entered by hand: it reported VUS with PM2.
-    Click-Button "Reported variant"
+    # The path that once overflowed the stack: a case with an earlier record.
+    # The record is entered by hand on step 3, Evidence: it reported VUS with PM2.
+    Click-Button-Like "Step 3: Evidence*"
     Click-Button "Add record"
     Find-Button-Like "Record 1*" | Out-Null
     # The record's form sits below the case sections; a control off screen ignores a click.
@@ -781,6 +884,8 @@ try {
     $state = $null
     try { $state = $vus.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState } catch {}
     if ("$state" -ne "On") { throw "choosing VUS for the new record did not take (toggle state '$state')" }
+    # The record's criteria are on step 4; the record stays open there.
+    Click-Button-Like "Step 4: Criteria*"
     # Opening a report resets the tab to the first one; PM2 belongs to Population.
     Scroll-To-Button "Population criteria*"
     Click-Button-Like "Population criteria*"
@@ -875,7 +980,7 @@ try {
     Click-Button-Like "Population criteria*"
     Find-Button-Like "*PM2:*applied*" | Out-Null
 
-    Click-Button "Light theme"
+    Set-Theme "Light"
     $back = Capture "08-light-again"
     if ($back.Background.R -lt 200) { throw "the background did not return to light" }
 
@@ -887,15 +992,21 @@ try {
 
     # The guided review over the same evidence: switch to it, mark a criterion, move
     # to the next step with Next, and switch back to the free list.
-    Click-Button "New variant"
+    # The header's "Back to my assessment" stays in view; the report chips scroll away.
+    Click-Button "Back to my assessment"
     Click-Button "Guided review: one step at a time"
-    Find-Button-Like "Step 1, Population*" | Out-Null
+    Find-Button-Like "Question 1, Population*" | Out-Null
+    Scroll-To-Button "Review BA1*"
+    Click-Button-Like "Review BA1*"
+    Find-Button-Like "Apply BA1*" | Out-Null
+    Capture "10a-review-rule" | Out-Null
+    Click-Button "Back to the criteria from BA1"
     Scroll-To-Button "Mark BA1 as does not apply"
     Click-Button "Mark BA1 as does not apply"
     Find-Button-Like "Clear the review of BA1*" | Out-Null
     Capture "10-guided-population" | Out-Null
-    Scroll-To-Button "Next step"
-    Click-Button "Next step"
+    Scroll-To-Button "Next*Variant type"
+    Click-Button-Like "Next*Variant type"
     Scroll-To-Button "Mark PVS1 as deferred"
     Find-Button-Like "Mark PVS1 as deferred" | Out-Null
     Capture "10b-guided-variant-type" | Out-Null

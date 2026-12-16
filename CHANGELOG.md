@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Start a guided variant review or investigate a ClinVar report from the opening screen. Each guided step offers an explanation. Review progress and counted criteria are shown separately.
+- Keep sourced observations from MyVariant.info or Ensembl VEP for supported GRCh38 substitutions. Imported lab explanations, citations and code mentions stay separate from the curator’s decisions.
+- Compare eligible reports, inspect citation overlap and save the report chosen for comparison. Explore how a single unresolved question could change an existing class without changing the case.
+- Preview fonts and layout in Settings and reset each group independently. Windows defaults to Segoe UI and Consolas and respects saved font choices.
 - Address review findings: never upgrade copied evidence; clear stale variant/ClinVar async state; require complete human reviewed-rule signoffs; reject unknown rule/case fields; harden `CASE_FORMAT=2` case validation, dates, MONDO ids and size limits; preserve safe `max_strength`/`levels`; normalize invalid ClinVar dates; fail safe on close; add CSpec offline contracts, URL encoding and bounded output; clarify selected-report comparison; refresh documentation.
 - Rules 0.15.1-draft remain UNVERIFIED. New assessments with both PS2 and PM6 withhold the class. Earlier records keep both. The population and prediction helpers reject inconsistent or out-of-range inputs.
 - A failed variant check cancels an older pending answer. Local diagnostics are optional.

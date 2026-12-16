@@ -66,6 +66,100 @@ fn an_empty_answer_is_no_such_variation_and_other_text_is_an_error() {
 }
 
 #[test]
+fn brca1_fixture_retains_relevant_narratives_and_valid_pubmed_ids() {
+    let v = variation();
+    let innsbruck = scv(&v, "SCV000212010");
+    assert_eq!(innsbruck.narrative, "", "study-description duplicate is not a classification/evidence comment");
+    assert!(innsbruck.pubmed_ids.is_empty());
+
+    let lmm = scv(&v, "SCV000271320");
+    assert!(lmm.narrative.starts_with("The p.Gln1756ProfsX74 variant in BRCA1"));
+    assert!(lmm.narrative.ends_with("ACMG/AMP Criteria applied: PS4, PVS1."));
+    assert_eq!(lmm.pubmed_ids, ["22185575", "9042909"]);
+
+    let igm = scv(&v, "SCV007449512");
+    assert!(igm.narrative.starts_with("This variant is predicted to result in loss of function"));
+    assert_eq!(igm.stated_criteria.as_deref(), Some("PVS1_Strong, PS3, PS4"));
+    assert_eq!(igm.pubmed_ids, ["18431737", "20104584", "14729053", "23867111", "9042909", "22185575", "22430266"]);
+
+    let gene_reviews = scv(&v, "SCV000086949");
+    assert_eq!(
+        gene_reviews.narrative,
+        "Founder variant in Ashkenazi Jews; accounts for 26% of pathogenic variants in this population"
+    );
+    assert_eq!(gene_reviews.pubmed_ids, ["11466700", "11896095", "12402332", "17591843", "30152102"]);
+}
+
+#[test]
+fn relevant_evidence_comments_and_comment_pmids_keep_out_boilerplate_and_malformed_ids() {
+    let xml = r#"<?xml version='1.0' encoding='utf-8'?>
+<ClinVarResult-Set>
+  <VariationArchive Accession="VCV000000001" VariationName="NM_007294.4:c.1A>G">
+    <ClassifiedRecord><ClinicalAssertionList>
+      <ClinicalAssertion ID="1">
+        <ClinVarAccession Accession="SCV000000001" SubmitterName="Example Lab"/>
+        <Classification DateLastEvaluated="2025-01-02">
+          <ReviewStatus>criteria provided, single submitter</ReviewStatus>
+          <GermlineClassification>Pathogenic</GermlineClassification>
+          <Citation><ID Source="PubMed">  12345678 </ID></Citation>
+          <Citation><ID Source="PubMed">00123</ID></Citation>
+          <Citation><ID Source="PubMed">not-a-pmid</ID></Citation>
+          <Citation><ID Source="PubMed">0</ID></Citation>
+          <Citation><ID Source="PubMed">123456789012345</ID></Citation>
+          <Citation><ID Source="BookShelf">NBK999</ID></Citation>
+          <Comment Type="public">Functional assay reduced activity (PMID: 23456789, 34567890; ClinVar ID 17677).</Comment>
+          <Comment Type="private">Internal lab note should not be exposed.</Comment>
+        </Classification>
+        <ObservedIn>
+          <Method><Comment>Sequencing covered all coding exons.</Comment><Citation><ID Source="PubMed">99999999</ID></Citation></Method>
+          <ObservedData><Comment>Segregated in 4 affected relatives.</Comment></ObservedData>
+        </ObservedIn>
+        <TraitSet Type="Disease"><Trait Type="Disease"><Comment>Trait note</Comment></Trait></TraitSet>
+      </ClinicalAssertion>
+    </ClinicalAssertionList></ClassifiedRecord>
+  </VariationArchive>
+</ClinVarResult-Set>"#;
+    let v = parse_variation(xml).unwrap().unwrap();
+    let s = &v.submissions[0];
+    assert_eq!(
+        s.narrative,
+        "Functional assay reduced activity (PMID: 23456789, 34567890; ClinVar ID 17677). Segregated in 4 affected relatives."
+    );
+    assert_eq!(s.pubmed_ids, ["12345678", "23456789", "34567890"]);
+}
+
+#[test]
+fn overlong_clinvar_narrative_and_excess_pubmed_ids_are_bounded_with_visible_truncation() {
+    let long_body = "evidence ".repeat(400);
+    let citations: String =
+        (1..=30).map(|i| format!(r#"<Citation><ID Source="PubMed">{}</ID></Citation>"#, 10_000_000 + i)).collect();
+    let xml = format!(
+        r#"<?xml version='1.0' encoding='utf-8'?>
+<ClinVarResult-Set>
+  <VariationArchive Accession="VCV000000002" VariationName="test">
+    <ClassifiedRecord><ClinicalAssertionList>
+      <ClinicalAssertion ID="2">
+        <ClinVarAccession Accession="SCV000000002" SubmitterName="Example Lab"/>
+        <Classification DateLastEvaluated="2025-01-02">
+          <ReviewStatus>criteria provided, single submitter</ReviewStatus>
+          <GermlineClassification>Likely pathogenic</GermlineClassification>
+          {citations}
+          <Comment>{long_body}ACMG/AMP Criteria applied: PS3, PM2.</Comment>
+        </Classification>
+      </ClinicalAssertion>
+    </ClinicalAssertionList></ClassifiedRecord>
+  </VariationArchive>
+</ClinVarResult-Set>"#
+    );
+    let v = parse_variation(&xml).unwrap().unwrap();
+    let s = &v.submissions[0];
+    assert!(s.narrative.chars().count() <= classivar_core::case::MAX_NARRATIVE_CHARS);
+    assert!(s.narrative.ends_with('…'), "truncated narrative must end with ellipsis: {}", s.narrative);
+    assert_eq!(s.stated_criteria.as_deref(), Some("PS3, PM2"), "codes at the end are still parsed before truncation");
+    assert_eq!(s.pubmed_ids.len(), classivar_core::case::MAX_PUBMED_IDS);
+}
+
+#[test]
 #[ignore = "calls the live ClinVar service"]
 fn live_a_known_variation_has_submissions_and_an_unknown_one_is_none() {
     let v = lookup_variation(17677).unwrap().value.expect("VCV000017677 exists");

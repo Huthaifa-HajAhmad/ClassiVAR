@@ -230,21 +230,21 @@ fn reading_and_comparison_controls_preserve_the_editing_scope(cx: &mut TestAppCo
         });
         cx.simulate_resize(gpui::size(gpui::px(960.), gpui::px(600.)));
         for (control, reading, comparison) in [
-            ("reading-view", true, false),
+            ("compact-explanation", true, false),
             ("view-compare", true, true),
-            ("report-0", true, true),
             ("view-evidence", true, false),
             ("reading-view", false, false),
         ] {
             draw(cx);
             let bounds = cx.debug_bounds(control).expect("the control is visible");
             cx.simulate_click(bounds.center(), Default::default());
+            draw(cx);
+            if comparison {
+                assert!(cx.debug_bounds("report-0").is_none(), "different condition");
+            }
             workbench.read_with(cx, |this, _| {
-                assert_eq!((this.reading, this.comparison), (reading, comparison), "{control}");
+                assert_eq!((this.reading(), this.comparison), (reading, comparison), "{control}");
                 assert!(this.editing == Editing::Record(0));
-                if control == "report-0" {
-                    assert_eq!(this.baseline, Some(0));
-                }
             });
         }
     }
@@ -290,7 +290,7 @@ fn every_picture_draws_with_a_previewed_block_in_both_themes_and_at_both_window_
                 draw(cx);
                 workbench.read_with(cx, |this, _| {
                     assert_eq!(this.today.len(), 5, "a preview never removes evidence");
-                    // Today's review keeps the timeline behind "Labs timeline" below 1500 px.
+                    // The reports rail shows only on the Result step; a criteria step gives the room to the questions.
                     assert!(!this.stage.rail_shown.get(), "the questions get the room in a {}px window", size.0);
                 });
             }
@@ -328,7 +328,7 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
     // A narrow window shows the picture once the curator opens the explanation.
     workbench.update_in(cx, |this, _, _| {
         this.picture = Picture::Dial;
-        this.reading = true;
+        this.go_to(crate::view::Step::Result);
     });
     draw(cx);
     let target = workbench.update_in(cx, |this, _, cx| {
@@ -372,8 +372,8 @@ fn hovering_a_dial_slice_or_a_column_or_track_block_shows_its_card_and_leaving_h
 fn the_rail_opens_an_earlier_report_and_returns_to_today(cx: &mut TestAppContext) {
     let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (1240., 900.));
     for (selector, expected) in [("rail-record-0", Editing::Record(0)), ("rail-record-today", Editing::Today)] {
-        // At this width the timeline opens from the case bar's "Labs timeline".
-        workbench.update_in(cx, |this, _, _| this.review_layout.history_open = true);
+        // At this width the Result step shows the reports rail beside the explanation.
+        workbench.update_in(cx, |this, _, _| this.go_to(crate::view::Step::Result));
         draw(cx);
         let bounds = cx.debug_bounds(selector).expect("the stop is on the rail");
         cx.simulate_click(bounds.center(), Default::default());
@@ -595,4 +595,20 @@ fn ba1_on_a_variant_from_the_exception_list_withholds_the_class_everywhere(cx: &
         });
         draw(cx);
     }
+}
+
+/// On a narrow window the strip above the page says whose evidence it is and, when the
+/// class is withheld, why: it never reads as an empty result.
+#[gpui::test]
+fn the_narrow_strip_names_whose_evidence_and_why_a_class_is_withheld(cx: &mut TestAppContext) {
+    use classivar_core::Strength;
+    let (workbench, cx) = real_case_at(cx, ThemeMode::Dark, (960., 600.));
+    workbench.update_in(cx, |this, _, _| {
+        this.go_to(crate::view::Step::Criteria);
+        this.today.insert("PS2".into(), crate::view::Choice::new(Strength::Strong));
+        this.today.insert("PM6".into(), crate::view::Choice::new(Strength::Moderate));
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("compact-assessment").is_some(), "the narrow window shows the strip");
+    assert!(cx.debug_bounds("compact-withheld-reason").is_some(), "a withheld class says why");
 }

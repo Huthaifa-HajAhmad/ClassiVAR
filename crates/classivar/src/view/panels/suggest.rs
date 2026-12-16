@@ -8,7 +8,6 @@
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 
 use super::*;
-use crate::look::lift;
 
 /// A text box with a floating list of `items` under it. Picking one puts it in the box.
 pub(super) fn with_suggestions(
@@ -41,12 +40,11 @@ pub(super) fn with_suggestions(
         let input = input.clone();
         let text = item.clone();
         list = list.child(
-            Button::new(SharedString::from(format!("{id}-{item}")))
-                .accessibility_label(item.clone())
-                .child(div().w_full().text_left().child(item.clone()))
-                .ghost()
+            crate::look::quiet_button(format!("{id}-{item}"), item.clone())
+                .accessibility_label(item)
                 .small()
                 .w_full()
+                .justify_start()
                 .on_mouse_down(MouseButton::Left, {
                     let (input, text) = (input.clone(), text.clone());
                     move |_, window, cx| fill(&input, &text, window, cx)
@@ -54,7 +52,7 @@ pub(super) fn with_suggestions(
                 .on_click(move |_, window, cx| fill(&input, &text, window, cx)),
         );
     }
-    list = list.child(div().px_2().pt_1().pb_0p5().child(caption(theme.muted_foreground).child(note)));
+    list = list.child(div().px_2().py_1().child(crate::look::caption(cx).child(note)));
     wrapper.child(div().absolute().top(relative(1.)).left_0().right_0().mt_1().child(deferred(list).with_priority(1)))
 }
 
@@ -72,15 +70,9 @@ pub(super) fn choice_menu(
     cx: &App,
 ) -> impl IntoElement {
     let input = input.clone();
-    Button::new(id)
-        .label("▾")
-        .accessibility_label(label)
-        .small()
-        .ghost()
-        .border_1()
-        .border_color(cx.theme().border)
-        .shadow(lift(false))
-        .dropdown_menu_with_anchor(Anchor::TopRight, move |mut menu, _, _| {
+    crate::look::secondary_button(id, "▾", cx).accessibility_label(label).small().dropdown_menu_with_anchor(
+        Anchor::TopRight,
+        move |mut menu, _, _| {
             for (title, names) in &groups {
                 if names.is_empty() {
                     continue;
@@ -94,5 +86,6 @@ pub(super) fn choice_menu(
                 }
             }
             menu.max_h(px(320.)).scrollable(true)
-        })
+        },
+    )
 }

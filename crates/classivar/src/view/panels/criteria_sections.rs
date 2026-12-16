@@ -5,35 +5,25 @@
 use super::*;
 
 impl Workbench {
-    /// Above the tabs: how many criteria are applied, and Clear criteria
-    /// once there is something to clear. The points are in the readout, so they are not repeated here.
+    /// Above the tabs, once something is applied: how many, and Clear criteria. The page
+    /// head already names the step and the points are in the readout, so nothing else shows.
     pub(super) fn criteria_bar(&self, cx: &mut Context<Self>) -> Div {
         let applied = self.current().len();
-        div()
-            .flex()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .min_h(px(28.))
-            .child(crate::look::eyebrow(
-                if applied == 0 { "Criteria".to_string() } else { format!("Criteria · {applied} applied") },
-                cx,
-            ))
-            .child(div().flex_1())
-            .when(applied > 0, |bar| {
-                bar.child(
-                    Button::new("clear")
+        div().flex().items_center().gap_2().px_2().when(applied > 0, |bar| {
+            bar.min_h(px(28.))
+                .child(crate::look::eyebrow(format!("{applied} applied"), cx))
+                .child(div().flex_1())
+                .child(
+                    crate::look::quiet_button("clear", "Clear criteria")
                         .icon(Icon::new(IconName::Delete))
-                        .label("Clear criteria")
                         .accessibility_label("Clear every criterion of this report")
                         .small()
-                        .ghost()
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.ask(Confirm::Clear(this.editing));
                             cx.notify();
                         })),
                 )
-            })
+        })
     }
 
     /// The kinds of evidence that have criteria in the loaded rules.
@@ -62,7 +52,7 @@ impl Workbench {
 
     /// The criteria of one kind: the codes for disease, then those against it.
     fn criteria_of(&self, kind: Category, cx: &mut Context<Self>) -> Div {
-        let mut list = div().flex().flex_col().gap_0p5();
+        let mut list = div().flex().flex_col().gap_1();
         for direction in [Direction::Pathogenic, Direction::Benign] {
             let codes: Vec<&'static Criterion> =
                 self.rules.criteria.iter().filter(|c| c.direction == direction && c.category == kind).collect();
@@ -86,7 +76,7 @@ impl Workbench {
         let (ink, muted) = (theme.foreground, theme.muted_foreground);
         let count = (applied > 0).then(|| {
             crate::look::figure(crate::look::SMALL_TEXT, cx)
-                .px(px(6.))
+                .px(px(crate::look::space::XS))
                 .rounded_full()
                 .bg(theme.foreground)
                 .text_color(theme.background)
@@ -132,7 +122,7 @@ fn direction_label(direction: Direction, cx: &App) -> Div {
         .gap_2()
         .px_2()
         .pt_2()
-        .pb_0p5()
+        .pb_1()
         .child(div().size(px(6.)).rounded_full().bg(direction_colour(direction)))
         .child(crate::look::eyebrow(words, cx))
 }

@@ -70,47 +70,33 @@ impl Workbench {
             .child(crate::icons::glyph(IconName::CircleCheck, cx))
             .child(div().flex_1().min_w_0().child(crate::look::eyebrow(format!("Checked · {}", view.heading), cx)))
             .children(view.gene.clone().map(|gene| gene_badge(gene, cx)));
+        let mono_line =
+            |text: String| crate::look::figure(12., cx).font_weight(FontWeight::NORMAL).text_color(muted).child(text);
         let names = div()
             .flex()
             .flex_col()
-            .gap_0p5()
-            .children(view.name.map(|name| crate::look::figure(14., cx).line_height(rems((20.) / 16.)).child(name)))
-            .children(
-                view.more_names
-                    .into_iter()
-                    .map(|name| div().font_family(cx.theme().mono_font_family.clone()).text_color(muted).child(name)),
-            )
-            .children(
-                view.protein.map(|p| div().font_family(cx.theme().mono_font_family.clone()).text_color(muted).child(p)),
-            );
+            .gap_1()
+            .children(view.name.map(|name| crate::look::figure(14., cx).line_height(rems(20. / 16.)).child(name)))
+            .children(view.more_names.into_iter().map(&mono_line))
+            .children(view.protein.map(mono_line));
         let builds = div().flex().flex_col().gap_1().children(view.builds.iter().map(|(label, value)| {
             div()
                 .flex()
                 .gap_2()
-                .child(div().w(px(52.)).flex_none().text_color(muted).child(*label))
-                .child(div().min_w_0().font_family(cx.theme().mono_font_family.clone()).child(value.clone()))
+                .child(crate::look::caption(cx).w(px(52.)).flex_none().child(*label))
+                .child(crate::look::figure(12., cx).font_weight(FontWeight::NORMAL).min_w_0().child(value.clone()))
         }));
-        let ids = div().flex().flex_wrap().gap_1().children(view.ids.iter().map(|id| {
-            div()
-                .px(px(6.))
-                .py(px(1.))
-                .rounded(px(5.))
-                .border_1()
-                .border_color(border)
-                .font_family(cx.theme().mono_font_family.clone())
-                .child(id.clone())
-        }));
+        let ids = div().flex().flex_wrap().gap_1().children(view.ids.iter().map(|id| id_chip(id, cx)));
         let band = |content: Div| div().pt_2().border_t_1().border_color(border).child(content);
         crate::look::card(cx)
             .flex()
             .flex_col()
             .gap_2()
-            .text_xs()
             .child(head)
             .child(names)
             .when(!view.builds.is_empty(), |card| card.child(band(builds)))
             .child(band(ids))
-            .child(caption(muted).child(view.checked))
+            .child(crate::look::caption(cx).child(view.checked))
             .when(changed, |d| {
                 d.child(notice(
                     "The variant box changed since this check. Check again to update it.",
@@ -121,16 +107,22 @@ impl Workbench {
     }
 }
 
+/// An identifier chip, or plain quiet text when the variant has no CA id yet.
+fn id_chip(id: &str, cx: &App) -> Div {
+    if id.starts_with("not yet") {
+        return crate::look::caption(cx).px_2().child(id.to_string());
+    }
+    crate::look::code(id.to_string(), cx)
+}
+
 /// The gene as a small solid label beside the heading.
 fn gene_badge(gene: String, cx: &App) -> Div {
     let theme = cx.theme();
-    div()
-        .px(px(7.))
+    crate::look::figure(12., cx)
+        .px_2()
         .py(px(1.))
-        .rounded(px(5.))
+        .rounded(px(6.))
         .bg(theme.foreground)
         .text_color(theme.background)
-        .font_family(cx.theme().mono_font_family.clone())
-        .font_weight(FontWeight::SEMIBOLD)
         .child(gene)
 }

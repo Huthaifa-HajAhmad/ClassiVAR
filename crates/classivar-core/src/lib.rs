@@ -27,7 +27,9 @@ pub use combining_table::{Need, ROWS as TABLE_ROWS, TableRow};
 pub use condition::{Condition, ConditionMatch, Inheritance, MAX_CONDITION_CHARS, is_mondo_id};
 pub use date::{ReportDate, is_calendar_date};
 pub use model::{Category, Class, Direction, Strength};
-pub use reevaluate::{Consistency, Reason, Reevaluation, Rescored, Row, Submission, Verdict, latest_candidates};
+pub use reevaluate::{
+    Consistency, Reason, Reevaluation, Rescored, Row, Submission, Verdict, comparison_index, latest_candidates,
+};
 pub use rules::{
     AssayValidation, BA1_SOURCE, Ba1Exception, Criterion, Cutoff, DeNovoPhenotype, DeNovoReading, DeNovoRules,
     DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CRITERIA, LocusBand, LocusChoice, LocusReading,

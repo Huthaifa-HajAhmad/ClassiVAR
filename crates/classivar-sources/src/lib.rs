@@ -14,10 +14,20 @@ pub mod clinvar;
 pub mod cspec;
 mod date;
 pub mod g2p;
+pub mod myvariant;
 pub mod panelapp;
+pub mod vep;
 
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
+
+/// One public annotation for the checked allele. A curator chooses which to keep.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Finding {
+    pub source: String,
+    pub text: String,
+    pub pmids: Vec<u64>,
+}
 
 /// A value together with where it came from and when.
 #[derive(Debug, Clone, PartialEq, Eq)]

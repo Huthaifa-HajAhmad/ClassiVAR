@@ -21,7 +21,7 @@ impl Workbench {
             .flex_col()
             .gap_1()
             .px_2()
-            .py(px(6. * crate::settings::current(cx).density.scale()))
+            .py(px(crate::look::space::XS * crate::settings::current(cx).density.scale()))
             .rounded(px(crate::look::CARD_RADIUS))
             .when(strength.is_some(), |d| d.bg(applied_fill))
             .child(
@@ -53,10 +53,8 @@ impl Workbench {
             )
             .when_some(reason, |col, reason| {
                 col.child(
-                    div()
+                    crate::look::caption(cx)
                         .pl(px(if self.review_first() { 112. } else { 66. }))
-                        .text_xs()
-                        .text_color(cx.theme().muted_foreground)
                         .child(format!("Reason: {reason}")),
                 )
             })
@@ -90,11 +88,14 @@ impl Workbench {
                 .w_full()
                 .rounded(px(7.))
                 .when(!applied, |b| b.border_1().border_color(theme.border))
-                .child(crate::look::figure(12., cx).child(if self.review_first() {
-                    format!("{action} {}", c.code)
-                } else {
-                    c.code.clone()
-                }))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .when(self.review_first(), |row| row.child(action))
+                        .child(crate::look::figure(12., cx).child(c.code.clone())),
+                )
                 .accessibility_label(format!("{action} {}: {} ({state})", c.code, c.title))
                 .small()
                 .selected(applied)
@@ -111,7 +112,6 @@ impl Workbench {
     /// earlier lab's record it applies or removes, like the code button. The buttons
     /// beside it keep their own clicks: a click on them never reaches this container.
     fn criterion_title(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Stateful<Div> {
-        let muted = cx.theme().muted_foreground;
         div()
             .flex_1()
             .min_w_0()
@@ -128,9 +128,9 @@ impl Workbench {
                 }
                 cx.notify();
             }))
-            .child(div().text_size(rems(1.)).line_height(rems((23.) / 16.)).min_w_0().child(c.title.clone()))
+            .child(crate::look::body().min_w_0().child(c.title.clone()))
             .when_some(discouraged_row_note(c.discouraged, self.editing), |row, note| {
-                row.child(caption(muted).child(note))
+                row.child(crate::look::caption(cx).child(note))
             })
     }
 
@@ -143,11 +143,10 @@ impl Workbench {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let guided = self.editing == Editing::Today && !c.guide.is_empty();
-        let button = Button::new(SharedString::from(format!("strength-{}", c.code)))
-            .label(if guided { strength.label().to_string() } else { format!("{} ▾", strength.label()) })
+        let label = if guided { strength.label().to_string() } else { format!("{} ▾", strength.label()) };
+        let button = crate::look::secondary_button(format!("strength-{}", c.code), label, cx)
             .accessibility_label(format!("{} strength: {}. Click to change.", c.code, strength.label()))
             .small()
-            .outline()
             .rounded(px(999.));
         if guided {
             return button
@@ -185,13 +184,11 @@ impl Workbench {
     /// "More": the criterion's page, with what it means, its strengths and its sources.
     fn criterion_detail_button(&self, c: &'static Criterion, cx: &mut Context<Self>) -> Div {
         let code = c.code.clone();
-        let button = Button::new(SharedString::from(format!("detail-{}", c.code)))
+        let button = crate::look::quiet_button(format!("detail-{}", c.code), "More")
             .icon(Icon::new(IconName::ChevronRight))
-            .label("More")
             .tooltip("What it means, its strengths and what to check")
             .accessibility_label(format!("More about {}: {}", c.code, c.title))
             .small()
-            .ghost()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.about = Some(code.clone());
                 cx.notify();

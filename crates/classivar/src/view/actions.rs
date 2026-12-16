@@ -12,6 +12,11 @@ impl Workbench {
     }
 
     pub(super) fn has_case_data(&self, cx: &App) -> bool {
+        self.mode == Mode::ReportedVariant || self.guided.is_some() || self.has_case_entries(cx)
+    }
+
+    /// A route can be selected before the user has entered anything.
+    pub(super) fn has_case_entries(&self, cx: &App) -> bool {
         let mut now = self.case_file(cx);
         now.saved_on = String::new();
         let empty = CaseFile {
@@ -40,8 +45,6 @@ impl Workbench {
             || !self.boxes.gene.read(cx).value().trim().is_empty()
             || self.gene_link != GeneDecision::NotDecided
             || self.latest_choice.is_some()
-            || self.mode == Mode::ReportedVariant
-            || self.guided.is_some()
     }
 
     /// Ask a question, unless one is already waiting for an answer. A second
@@ -50,69 +53,6 @@ impl Workbench {
     pub(super) fn ask(&mut self, confirm: Confirm) {
         if self.confirm.is_none() {
             self.confirm = Some(confirm);
-        }
-    }
-
-    /// Scroll the pane under the mouse pointer (the criteria list when the
-    /// pointer is over neither pane) with Page Up, Page Down, Home and End.
-    /// Home and End belong to a text box while one has focus.
-    pub(super) fn scroll_with_key(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) {
-        // The confirmation window covers the screen: keys must not scroll what is behind it.
-        if self.confirm.is_some() {
-            return;
-        }
-        if matches!(key, "home" | "end") {
-            let own = [&self.boxes.variant, &self.boxes.gene, &self.boxes.record_name, &self.boxes.reason];
-            if own
-                .into_iter()
-                .chain(self.helpers.text_boxes())
-                .any(|input| input.read(cx).focus_handle(cx).is_focused(window))
-            {
-                return;
-            }
-        }
-        let handle = if self.handles.result_scroll.bounds().contains(&window.mouse_position()) {
-            &self.handles.result_scroll
-        } else if self.stage.page.borrow().is_empty() {
-            &self.handles.criteria_scroll
-        } else {
-            &self.handles.page_scroll
-        };
-        let furthest = handle.max_offset().y.abs();
-        let page = handle.bounds().size.height * 0.9;
-        let now = handle.offset().y;
-        let target = match key {
-            "pagedown" => now - page,
-            "pageup" => now + page,
-            "home" => px(0.),
-            _ => -furthest,
-        };
-        let target = target.max(-furthest).min(px(0.));
-        handle.set_offset(point(handle.offset().x, target));
-        cx.notify();
-    }
-
-    /// What Escape does: answer "Cancel" to a question, otherwise close the gene-sources
-    /// drawer, the open strength guide or reason prompt, a criterion's page, the labs timeline
-    /// page on a narrow window, or an open helper.
-    pub(super) fn escape(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.confirm.is_some() {
-            self.cancel_confirm(window, cx);
-        } else if self.review_layout.case_open || self.review_layout.summary {
-            self.review_layout.case_open = false;
-            self.review_layout.summary = false;
-            cx.notify();
-        } else if self.stage.compact.get() && self.review_layout.history_open {
-            self.review_layout.history_open = false;
-            cx.notify();
-        } else if self.gene_cards_open {
-            self.gene_cards_open = false;
-            cx.notify();
-        } else if self.guide_open.is_some() {
-            self.close_guide();
-            cx.notify();
-        } else if self.raising.take().is_some() || self.about.take().is_some() || self.close_helpers() {
-            cx.notify();
         }
     }
 
@@ -209,22 +149,27 @@ impl Workbench {
     /// Close every page that takes the right panel (a criterion's page, a guide, an open helper).
     /// Pages belong to the evidence on screen, so they close when that evidence changes.
     pub(super) fn close_pages(&mut self) {
+        self.leave_investigation();
         self.about = None;
-        self.review_layout.case_open = false;
+        self.review_layout.primer = false;
+        self.review_layout.explain_step = false;
         self.review_layout.summary = false;
         self.close_guide();
         self.close_helpers();
     }
 
-    /// Open or close the case details. On a narrow window the labs timeline is a page
-    /// too and is drawn first, so it closes; on a wide one it is the rail and stays.
-    pub(super) fn toggle_case_details(&mut self) {
-        let open = !self.review_layout.case_open;
+    /// Show `step`'s page. Pages opened over a step (a criterion's page, a guide, a
+    /// helper) close. The variant and condition pages always show today's case, so
+    /// an earlier lab's record that was open closes there.
+    pub(super) fn go_to(&mut self, step: Step) {
         self.close_pages();
-        if self.stage.compact.get() {
-            self.review_layout.history_open = false;
+        self.welcome = false;
+        // A lab's record stays open on the steps that show it (Evidence, Criteria, Result);
+        // the variant and condition pages are always today's case.
+        if matches!(step, Step::Variant | Step::Condition) {
+            self.editing = Editing::Today;
         }
-        self.review_layout.case_open = open;
+        self.step = step;
     }
 
     #[cfg(test)]
@@ -331,18 +276,5 @@ impl Workbench {
         let (to, earlier) = (choice.strength, choice.reason.clone().unwrap_or_default());
         self.boxes.reason.update(cx, |input, cx| input.set_value(earlier, window, cx));
         self.raising = Some(Raise { code: code.to_string(), to, note: true });
-    }
-
-    /// Switch between the light and dark theme, and remember the choice for the
-    /// next time the program starts.
-    /// Use the light or dark theme, and remember the choice on this machine.
-    pub(super) fn set_theme(&mut self, mode: ThemeMode, window: &mut Window, cx: &mut Context<Self>) {
-        if (mode == ThemeMode::Dark) == cx.theme().is_dark() {
-            return;
-        }
-        let mut settings = crate::settings::current(cx);
-        settings.theme = mode;
-        crate::settings::update(settings, window, cx);
-        cx.notify();
     }
 }

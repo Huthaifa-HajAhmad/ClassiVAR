@@ -29,7 +29,7 @@ pub fn default_theme_path() -> Option<PathBuf> {
 /// A file watched by comparing its text with the text seen last. The files are
 /// small, so reading one on every poll costs little, and an edit that keeps the
 /// size and lands in the same clock tick as the last save (a colour change such
-/// as `#eeede9` to `#f4f1ea`) is not missed.
+/// as `#e8e6e0` to `#f4f1ea`) is not missed.
 #[derive(Default)]
 pub struct WatchedFile {
     seen: String,
@@ -239,7 +239,7 @@ mod tests {
         let (state, theme, rules) = PollState::from_watch(watch).poll();
         assert!(theme.is_none() && rules.is_none(), "nothing changed yet");
 
-        file.write(edited(THEME_JSON, "#eeede9", "#f4f1ea").as_bytes());
+        file.write(edited(THEME_JSON, "#e8e6e0", "#f4f1ea").as_bytes());
         let (state, theme, _) = state.poll();
         let Some((path, Ok((_set, warnings)))) = theme else { panic!("a valid edit is returned") };
         assert_eq!(path, file.0);

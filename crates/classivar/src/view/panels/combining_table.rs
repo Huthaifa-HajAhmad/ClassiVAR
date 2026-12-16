@@ -9,7 +9,6 @@ use classivar_core::combining_table::Counts;
 use classivar_core::{Assessment, Class, Direction, TABLE_ROWS, TableRow, combining_table};
 
 use super::*;
-use crate::look::figure;
 
 /// The classes the table has rows for, in the order they are drawn.
 const GROUPS: [Class; 4] = [Class::Pathogenic, Class::LikelyPathogenic, Class::Benign, Class::LikelyBenign];
@@ -110,7 +109,8 @@ fn table_line(row: &TableRow, met: bool, hint: Option<String>, counts: &Counts, 
     let colour = direction_colour(row.side);
     let mark =
         div().size(px(18.)).flex_none().flex().items_center().justify_center().rounded_full().when(met, |mark| {
-            mark.bg(colour).text_color(direction_ink()).text_xs().font_weight(FontWeight::BOLD).child("✓")
+            mark.bg(colour)
+                .child(crate::look::caption(cx).text_color(direction_ink()).font_weight(FontWeight::BOLD).child("✓"))
         });
     let notes: Vec<String> = row.added_by.map(|by| format!("added by {by}")).into_iter().chain(hint).collect();
     let words = div()
@@ -119,26 +119,26 @@ fn table_line(row: &TableRow, met: bool, hint: Option<String>, counts: &Counts, 
         .flex()
         .flex_col()
         .child(
-            figure(12., cx)
+            crate::look::body()
                 .text_color(if met { ink } else { muted })
-                .when(!met, |text| text.font_weight(FontWeight::NORMAL))
+                .when(met, |text| text.font_weight(FontWeight::SEMIBOLD))
                 .child(if met { format!("{} · met", row.text()) } else { row.text() }),
         )
-        .when(!notes.is_empty(), |words| words.child(caption(muted).child(notes.join(" · "))));
-    let mut dots = div().flex_none().flex().items_center().gap(px(8.));
+        .when(!notes.is_empty(), |words| words.child(crate::look::caption(cx).child(notes.join(" · "))));
+    let mut dots = div().flex_none().flex().items_center().gap_2();
     for (held, asked) in pips(row, counts) {
         let group = (0..asked).map(|i| {
             let dot = div().size(px(7.)).rounded_full();
             if i < held { dot.bg(colour) } else { dot.border_1().border_color(muted.opacity(0.6)) }
         });
-        dots = dots.child(div().flex().gap(px(3.)).children(group));
+        dots = dots.child(div().flex().gap_1().children(group));
     }
     div()
         .flex()
         .items_center()
         .gap_3()
         .px_2()
-        .py(px(6.))
+        .py_2()
         .rounded(px(7.))
         .when(met, |line| line.bg(theme.popover))
         .child(mark)
@@ -150,7 +150,6 @@ impl Workbench {
     /// The 2015 combining table with the rows the evidence meets marked. Shown
     /// only where the class is shown, like the points scale.
     pub(super) fn combining_table(&self, result: &Assessment, cx: &mut Context<Self>) -> AnyElement {
-        let muted = cx.theme().muted_foreground;
         let counts = Counts::from_items(&result.items);
         // The classes the evidence already has. A row that would give one of them
         // again is worth no hint: adding to it would change nothing.
@@ -173,9 +172,9 @@ impl Workbench {
             .flex()
             .flex_col()
             .gap_3()
-            .child(div().text_sm().child(summary(result)))
+            .child(crate::look::body().child(summary(result)))
             .child(div().flex().flex_wrap().gap_3().children(groups))
-            .child(caption(muted).child(
+            .child(crate::look::caption(cx).child(
                 "≥ means \"at least\". Each row lists what the evidence on one side must hold; each dot is one criterion it asks for, filled where your evidence holds one. A row that is part of the way met says what it still needs.",
             ))
             .into_any_element()
@@ -192,11 +191,10 @@ fn group_head(class: Class, (met, rows): (usize, usize), cx: &App) -> Div {
         .justify_between()
         .pb_1()
         .child(
-            div()
+            crate::look::caption(cx)
                 .px_2()
-                .py(px(2.))
+                .py_1()
                 .rounded_full()
-                .text_xs()
                 .font_weight(FontWeight::SEMIBOLD)
                 .bg(class_fill(class, dark))
                 .text_color(class_ink(class, dark))

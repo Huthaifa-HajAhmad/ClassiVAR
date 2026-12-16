@@ -126,18 +126,23 @@ fn sentence(c: &Criterion, rungs: &[Rung], scope: Editing) -> String {
 impl Workbench {
     /// The ladder with its sentence, for the "More" panel of a criterion.
     pub(super) fn strength_ladder(&self, c: &Criterion, applied: Option<Strength>, cx: &mut Context<Self>) -> Div {
-        let (border, muted) = (cx.theme().border, cx.theme().muted_foreground);
+        let border = cx.theme().border;
         let rungs = ladder(c, self.rules, self.editing, applied);
         let sentence = sentence(c, &rungs, self.editing);
         let mut steps = div().flex().flex_wrap().gap_1();
         for rung in &rungs {
             let colour = direction_colour(c.direction);
+            // Points are numbers, so they keep the monospaced face; the words "not counted" do not.
+            let points = if rung.counted {
+                crate::look::figure(12., cx).child(rung.points_text())
+            } else {
+                crate::look::caption(cx).child(rung.points_text())
+            };
             let mut cell = div()
                 .flex_grow(1.)
                 .flex_basis(px(110.))
                 .min_w(px(95.))
-                .text_sm()
-                .px_1p5()
+                .px_2()
                 .py_1()
                 .rounded_sm()
                 .border_t_2()
@@ -145,14 +150,14 @@ impl Workbench {
                 .flex()
                 .flex_col()
                 .when(rung.applied, |cell| cell.border_color(colour).bg(cx.theme().muted))
-                .child(div().font_weight(FontWeight::BOLD).child(rung.strength.label()))
-                .child(div().child(rung.points_text()));
+                .child(crate::look::body().font_weight(FontWeight::BOLD).child(rung.strength.label()))
+                .child(points);
             for tag in rung.tags() {
-                cell = cell.child(caption(muted).child(tag));
+                cell = cell.child(crate::look::caption(cx).child(tag));
             }
             steps = steps.child(cell);
         }
-        div().flex().flex_col().gap_1().child(steps).child(sentence)
+        div().flex().flex_col().gap_1().child(steps).child(crate::look::body().child(sentence))
     }
 }
 

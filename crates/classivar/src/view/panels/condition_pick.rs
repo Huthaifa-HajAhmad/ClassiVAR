@@ -27,12 +27,9 @@ impl Workbench {
     /// The case's condition as a card (name, inheritance, MONDO id) with Change and Type a
     /// name; before one is picked, the button that opens the sources.
     pub(super) fn picked_condition(&self, cx: &mut Context<Self>) -> Div {
-        let muted = cx.theme().muted_foreground;
-        let type_instead = Button::new("condition-type")
-            .label("Type a name")
+        let type_instead = crate::look::quiet_button("condition-type", "Type a name")
             .accessibility_label("Type the condition by hand")
             .small()
-            .ghost()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.typing_condition = true;
                 cx.notify();
@@ -51,12 +48,10 @@ impl Workbench {
             .flatten()
             .collect::<Vec<_>>()
             .join(" · ");
-        let change = Button::new("condition-change")
+        let change = crate::look::quiet_button("condition-change", "Change")
             .icon(Icon::new(IconName::Globe))
-            .label("Change")
             .accessibility_label("Choose another condition from the gene sources")
             .small()
-            .ghost()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.open_sources(Editing::Today, cx);
             }));
@@ -72,9 +67,9 @@ impl Workbench {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .gap_0p5()
-                    .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).whitespace_normal().child(c.name.clone()))
-                    .child(caption(muted).child(about))
+                    .gap_1()
+                    .child(crate::look::body().font_weight(FontWeight::SEMIBOLD).child(c.name.clone()))
+                    .child(crate::look::caption(cx).child(about))
                     .child(div().flex().gap_1().pt_1().child(change).child(type_instead)),
             )
     }
@@ -88,12 +83,10 @@ impl Workbench {
         let label = format!("Pick from gene sources · {count} record{}", plural(count as i32));
         Some(
             div().child(
-                Button::new("condition-from-sources")
+                crate::look::secondary_button("condition-from-sources", label.clone(), cx)
                     .icon(Icon::new(IconName::Globe))
-                    .label(label.clone())
                     .accessibility_label(label)
                     .small()
-                    .outline()
                     .on_click(cx.listener(move |this, _, _, cx| this.open_sources(scope, cx))),
             ),
         )

@@ -16,9 +16,16 @@
 use serde::{Deserialize, Serialize};
 
 mod progress;
+mod source;
+mod validation;
+pub use source::{MAX_NARRATIVE_CHARS, MAX_PUBMED_ID_CHARS, MAX_PUBMED_IDS, is_valid_pubmed_id};
+use validation::{check_applied, check_mondo, check_record};
 mod review;
 pub use progress::{Progress, ReviewState};
-pub use review::{CaseReview, MAX_REVIEW_ANSWER_CHARS, MAX_REVIEW_ENTRIES, MAX_REVIEW_NAME_CHARS, ReviewDecision};
+pub use review::{
+    CaseReview, MAX_OBSERVATION_CHARS, MAX_OBSERVATIONS, MAX_REVIEW_ANSWER_CHARS, MAX_REVIEW_ENTRIES,
+    MAX_REVIEW_NAME_CHARS, Observation, Origin, ReviewDecision,
+};
 
 use crate::assess::{Applied, AssessError, Counting};
 use crate::condition::{Condition, MAX_CONDITION_CHARS};
@@ -87,6 +94,12 @@ pub struct RecordSource {
     /// Criteria codes the lab named in its comment, as written (for example
     /// "PP5, PS4_moderate, PVS1"). Shown as text; they are applied only by the curator.
     pub stated_criteria: Option<String>,
+    /// Submitter's relevant classification/evidence comments, as written (bounded).
+    #[serde(default)]
+    pub narrative: String,
+    /// Valid PubMed IDs cited by the submission.
+    #[serde(default)]
+    pub pubmed_ids: Vec<String>,
     /// UTC date of the import, `YYYY-MM-DD`.
     pub imported_on: String,
 }
@@ -212,7 +225,7 @@ impl CaseFile {
         if !matches!(self.format, 1 | CASE_FORMAT) {
             return Err(CaseError::UnknownFormat(self.format));
         }
-        self.review.check(&self.today)?;
+        self.review.check(&self.today, self.records.len())?;
         if self.comparison_record.is_some_and(|i| i >= self.records.len()) {
             return Err(CaseError::BadReview("the selected comparison report is missing".into()));
         }
@@ -276,70 +289,6 @@ impl CaseFile {
     pub fn saved_with_other_rules(&self, rules: &RuleSet) -> bool {
         self.rule_set != rules.reference()
     }
-}
-
-/// Criterion codes and guide ids cannot be unbounded; `reason` keeps its engine limit.
-fn check_applied(
-    applied: &crate::assess::Applied,
-    capped: &impl Fn(String, &str, usize) -> Result<(), CaseError>,
-) -> Result<(), CaseError> {
-    capped("criterion code".to_string(), &applied.code, MAX_APPLIED_CODE_CHARS)?;
-    if applied.code.trim().is_empty() {
-        return Err(CaseError::BadReview("criterion code cannot be empty".into()));
-    }
-    if let Some(situation) = &applied.situation {
-        capped("guide answer".to_string(), situation, MAX_GUIDE_ID_CHARS)?;
-    }
-    if let Some(gene_level) = &applied.gene_level {
-        capped("gene-level answer".to_string(), gene_level, MAX_GUIDE_ID_CHARS)?;
-    }
-    Ok(())
-}
-
-fn check_mondo(mondo: Option<&str>, place: &str) -> Result<(), CaseError> {
-    if mondo.is_some_and(|id| !crate::condition::is_mondo_id(id)) {
-        return Err(CaseError::BadReview(format!("{place} is not a valid MONDO id")));
-    }
-    Ok(())
-}
-
-/// The text fields of one record are the sizes the app writes.
-fn check_record(
-    record: &SavedRecord,
-    capped: &impl Fn(String, &str, usize) -> Result<(), CaseError>,
-) -> Result<(), CaseError> {
-    let place = |what: &str| format!("The record '{}' {what}", record.label);
-    capped(place("lab name"), &record.label, MAX_LAB_CHARS)?;
-    if let Some(tier) = &record.reported_tier {
-        capped(place("VUS tier name"), tier, MAX_TIER_CHARS)?;
-    }
-    if let Some(condition) = &record.condition {
-        capped(place("condition"), &condition.name, MAX_CONDITION_CHARS)?;
-        capped(place("condition id"), condition.mondo.as_deref().unwrap_or(""), MAX_STAMP_CHARS)?;
-        check_mondo(condition.mondo.as_deref(), &place("condition id"))?;
-    }
-    if let Some(source) = &record.source {
-        let texts = [
-            Some(source.accession.as_str()),
-            Some(source.review_status.as_str()),
-            source.last_evaluated.as_deref(),
-            source.stated_criteria.as_deref(),
-            Some(source.imported_on.as_str()),
-        ];
-        for text in texts.into_iter().flatten() {
-            capped(place("ClinVar source"), text, MAX_SOURCE_CHARS)?;
-        }
-        if source.accession.trim().is_empty() {
-            return Err(CaseError::BadReview(place("ClinVar accession cannot be empty")));
-        }
-        if !crate::date::is_calendar_date(&source.imported_on) {
-            return Err(CaseError::BadReview(place("ClinVar import date must be YYYY-MM-DD")));
-        }
-        if source.last_evaluated.as_deref().is_some_and(|date| !crate::date::is_calendar_date(date)) {
-            return Err(CaseError::BadReview(place("ClinVar evaluation date must be YYYY-MM-DD or absent")));
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

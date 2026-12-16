@@ -28,24 +28,13 @@ impl Workbench {
 
     /// One helper as a compact card: its name, the codes it sets, and Open.
     fn helper_card(&self, entry: &Entry, cx: &mut Context<Self>) -> AnyElement {
-        let border = cx.theme().border;
-        let codes = entry.codes.iter().map(|code| {
-            crate::look::figure(crate::look::SMALL_TEXT, cx)
-                .px(px(6.))
-                .py(px(1.))
-                .rounded(px(5.))
-                .border_1()
-                .border_color(border)
-                .child(*code)
-        });
+        let codes = entry.codes.iter().map(|code| crate::look::code(*code, cx));
         let key = entry.key;
-        let open = Button::new(SharedString::from(format!("{key}-toggle")))
-            .label("Open")
+        let open = crate::look::secondary_button(format!("{key}-toggle"), "Open", cx)
             .icon(Icon::new(IconName::ChevronRight))
             .accessibility_label(format!("Open the {}", entry.what))
             .tooltip(entry.about)
             .small()
-            .outline()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_helper(key);
                 cx.notify();
@@ -57,8 +46,7 @@ impl Workbench {
             .flex_wrap()
             .items_center()
             .gap_2()
-            .child(crate::look::eyebrow("Helper", cx))
-            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(entry.label))
+            .child(crate::look::body().font_weight(FontWeight::SEMIBOLD).child(entry.label))
             .children(codes)
             .child(div().flex_1())
             .child(tagged(format!("helper-open-{key}"), open));
@@ -85,12 +73,7 @@ impl Workbench {
             id: format!("helper-page-{key}"),
             back,
             kicker: "Evidence helper".to_string(),
-            title: div()
-                .text_size(rems((18.) / 16.))
-                .line_height(rems((24.) / 16.))
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(first.title)
-                .into_any_element(),
+            title: crate::look::title().child(first.title).into_any_element(),
             intro: Some(format!(
                 "{} It reads published tables and suggests a strength; you still choose what to apply.",
                 first.about

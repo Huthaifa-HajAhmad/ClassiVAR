@@ -1,5 +1,17 @@
 # Variant curation workbench: design
 
+## Current workflow (2026-12-14)
+
+Show both routes with their steps before entry. Keep the current action visible when moving from a checked variant to a source, then back to the evidence question. Show reviewed and counted totals separately. Use the empty results area for guidance until the user applies evidence. The result and any reasons for withholding then take priority.
+
+The main task is to explain an interpretation for a specific variant and disease. Both starting points share the investigation, evidence editor and review summary. A curator can open a lab submission, follow citations, reconstruct the criteria and compare that record with another interpretation. A curator starting from a coordinate can collect observations first, then use the guided questions to decide what counts. Preserve a clear distinction between original text, reconstruction and independently verified findings.
+
+The guided path opens the case first. Give the question the strongest type, keep the criterion name beside its code and direction, and open the rule before Apply. How classification works is available on demand. It uses the current rule ranges and distinguishes missing evidence, a blocked result and uncertain significance. Keep the curator on the same step when they close it.
+
+Settings previews the reading and number fonts separately. The Layout preview follows the chosen panel width, spacing and chart. Reset affects only the page being edited.
+
+The investigation matrix uses aligned columns and labelled strength bars. The class always carries the rule version and review status. Keep controls short and reserve explanations for evidence, unresolved uncertainty and consequences of a choice.
+
 A shared application title bar surrounds the opening screen and case workspace. The opening screen shows the empty dial: no class until the curator chooses criteria.
 
 **Changed 2026-11-22 [User]:** ClassiVAR is an explanation tool, not a teaching tool. The learning layer (the switch), the lessons, the practice shelf and the fictional example are dropped; the rule text of a criterion opens on demand ("More"). The sections below that describe them are kept as history.
@@ -54,7 +66,7 @@ The rules engine is kept separate from the screen code **[My call]** so it can b
 
 **Flow A, new variant [My call].** Gene checks, then evidence in a fixed order (variant type, population, computational, functional, family and case data, benign evidence), then points and class.
 
-**Flow A, guided (added 2026-11-27) [User].** "Guided assessment" on the welcome screen opens the rule file's ten steps in the editor sheet: numbered step chips with progress cells, the step's question, its helpers and criterion rows, Does not apply / Defer / Clear, and Previous / Next. A Guided / Free switch changes only the view; both edit the same evidence. The summary shows review progress (never "settled").
+**Flow A, guided (added 2026-11-27) [User].** "Guided assessment" on the welcome screen opens the rule file's ten steps in the editor sheet (since 2026-12-14 the Criteria step of the step bar, where they are numbered "Question N of 10"): numbered step chips with progress cells, the step's question, its helpers and criterion rows, Does not apply / Defer / Clear, and Previous / Next. A Guided / Free switch changes only the view; both edit the same evidence. The summary shows review progress (never "settled").
 
 **Flow B, reported variant [My call].** The user enters or imports the ClinVar record (class, submitters, cited criteria). The app shows a side-by-side history of what each lab used against today's rules and evidence. Verdict: "holds", "upgrade candidate" or "downgrade candidate", each with reasons. Typical causes of drift to detect: strength of a criterion changed in later guidance (for example PM2 became *Supporting* in the ClinGen SVI recommendation of 2020), new evidence appeared, or the original lab double-counted.
 

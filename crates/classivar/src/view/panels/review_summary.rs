@@ -1,6 +1,9 @@
 //! Review progress, deferred questions and the final decision summary.
 
-use super::focus::{Page, reading, tagged};
+pub(super) mod impact;
+mod section;
+
+use super::focus::{Page, tagged};
 use super::*;
 use classivar_core::case::ReviewState;
 
@@ -11,10 +14,8 @@ impl Workbench {
             path.iter()
                 .position(|step| step.criteria.iter().any(|code| self.review_state(code) == ReviewState::Deferred))
         });
-        let deferred = Button::new("review-deferred")
-            .label(format!("Review deferred · {}", progress.deferred))
+        let deferred = crate::look::quiet_button("review-deferred", format!("Review deferred · {}", progress.deferred))
             .small()
-            .outline()
             .disabled(next.is_none())
             .on_click(cx.listener(move |this, _, _, cx| {
                 if let Some(index) = next {
@@ -22,13 +23,13 @@ impl Workbench {
                 }
                 cx.notify();
             }));
-        let summary = Button::new("review-summary-open").label("Review summary").small().outline().on_click(
-            cx.listener(|this, _, _, cx| {
+        let summary = crate::look::quiet_button("review-summary-open", "Review summary").small().on_click(cx.listener(
+            |this, _, _, cx| {
                 this.close_pages();
                 this.review_layout.summary = true;
                 cx.notify();
-            }),
-        );
+            },
+        ));
         div()
             .flex()
             .flex_wrap()
@@ -39,6 +40,7 @@ impl Workbench {
 
     pub(super) fn review_progress(&self, summary_button: bool, cx: &mut Context<Self>) -> Div {
         let progress = self.review.total_progress(self.rules, &to_applied(&self.today));
+        let counted = self.score_on_screen().map(|score| score.items.iter().filter(|item| item.counted).count());
         let fraction = if progress.total == 0 { 0. } else { progress.reviewed as f32 / progress.total as f32 };
         div()
             .debug_selector(|| "review-strip".into())
@@ -51,7 +53,8 @@ impl Workbench {
                     .flex_wrap()
                     .items_center()
                     .gap_3()
-                    .child(caption(cx.theme().muted_foreground).child(super::guided::page::progress_words(progress)))
+                    .child(crate::look::caption(cx).child(super::guided::page::progress_words(progress)))
+                    .when_some(counted.ok(), |row, n| row.child(crate::look::caption(cx).child(format!("{n} counted"))))
                     .child(div().flex_1())
                     .child(self.review_actions(summary_button, cx)),
             )
@@ -69,31 +72,26 @@ impl Workbench {
         let result = self.score_on_screen();
         let condition =
             self.variant.condition.as_ref().map(|c| c.name.clone()).unwrap_or_else(|| "Condition not chosen".into());
-        let mut body = div().flex().flex_col().gap_5().child(reading(condition)).child(self.review_progress(false, cx));
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_6()
+            .child(crate::look::body().child(condition))
+            .child(self.review_progress(false, cx));
         if let Ok(result) = result {
-            let label = result.class().map_or_else(
-                || if result.has_evidence { "Class withheld".into() } else { "No class yet".into() },
-                |class| format!("{} · {} points", class.label(), result.total_points),
-            );
-            body = body
-                .child(crate::look::question().child(label))
-                .child(super::picture::status_pill(self.rules, cx))
-                .child(self.notes(&result, self.variant_name(cx).as_deref(), cx));
-            for conflict in &result.conflicts {
-                body = body.child(notice(
-                    format!("{} and {} cannot both apply. {}", conflict.a, conflict.b, conflict.reason),
-                    warning_fill(),
-                    warning_ink(),
-                ));
-            }
+            body = self.result_notes(&result, body, cx);
         }
+        body = body.child(self.interpretation_summary(cx));
+        body = body.child(self.decision_impact(cx));
         let states = self.rules.criteria.iter().map(|c| (c.code.as_str(), self.review_state(&c.code)));
         for (state, codes) in summary_groups(states) {
             body = body.child(self.summary_group(state, &codes, cx));
         }
         let set_aside = self.review.set_aside(self.rules);
         if !set_aside.is_empty() {
-            body = body.child(reading(format!("Saved entries outside these rules · {}", set_aside.join(", "))));
+            body = body.child(
+                crate::look::body().child(format!("Saved entries outside these rules · {}", set_aside.join(", "))),
+            );
         }
         let back = self.back_button(
             ("review-summary-back".into(), "review-summary-back".into()),
@@ -107,13 +105,31 @@ impl Workbench {
                 id: "review-summary".into(),
                 back,
                 kicker: "Today's evidence".into(),
-                title: crate::look::question().child("Review your decisions").into_any_element(),
+                title: crate::look::title().child("Review your decisions").into_any_element(),
                 intro: None,
                 body,
                 footer: None,
             },
             cx,
         )
+    }
+
+    /// The class with its status and notes, then a notice for each conflict between criteria.
+    fn result_notes(&self, result: &Assessment, body: Div, cx: &mut Context<Self>) -> Div {
+        let label = result.class().map_or_else(
+            || if result.has_evidence { "Class withheld".into() } else { "No class yet".into() },
+            |class| format!("{} · {} points", class.label(), result.total_points),
+        );
+        body.child(crate::look::title().child(label))
+            .child(super::picture::status_pill(self.rules, cx))
+            .children(self.notes(result, self.variant_name(cx).as_deref(), cx))
+            .children(result.conflicts.iter().map(|conflict| {
+                notice(
+                    format!("{} and {} cannot both apply. {}", conflict.a, conflict.b, conflict.reason),
+                    warning_fill(),
+                    warning_ink(),
+                )
+            }))
     }
 
     /// One group of the summary. Counted and deferred criteria get a row each, with the
@@ -125,7 +141,7 @@ impl Workbench {
             .items_center()
             .gap_2()
             .child(super::guided::row::state_cell(state, None, 10., cx))
-            .child(div().text_size(rems((17.) / 16.)).font_weight(FontWeight::SEMIBOLD).child(title));
+            .child(crate::look::heading().child(title));
         let criteria: Vec<&'static Criterion> = codes.iter().filter_map(|code| self.rules.criterion(code)).collect();
         let group = div().debug_selector(move || format!("summary-{state:?}")).flex().flex_col().gap_2().child(head);
         if matches!(state, ReviewState::Applied | ReviewState::Deferred) {
@@ -139,12 +155,10 @@ impl Workbench {
     /// A criterion left for later, as one small button that opens its page.
     fn summary_code(&self, criterion: &'static Criterion, cx: &mut Context<Self>) -> Button {
         let code = criterion.code.clone();
-        Button::new(SharedString::from(format!("summary-code-{code}")))
-            .child(crate::look::figure(12., cx).child(code.clone()))
+        crate::look::secondary_button(format!("summary-code-{code}"), code.clone(), cx)
             .accessibility_label(format!("Review {code}: {}", criterion.title))
             .tooltip(criterion.title.clone())
             .small()
-            .outline()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.review_layout.summary = false;
                 this.about = Some(code.clone());
@@ -161,11 +175,9 @@ impl Workbench {
             let unit = if points.abs() == 1 { "point" } else { "points" };
             format!("{state} · {} · {} {unit}", choice.strength.label(), super::point_axis::signed(points))
         });
-        let button = Button::new(SharedString::from(format!("summary-review-{code}")))
-            .label("Review")
+        let button = crate::look::quiet_button(format!("summary-review-{code}"), "Review")
             .accessibility_label(format!("Review {code}"))
             .small()
-            .ghost()
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.review_layout.summary = false;
                 this.about = Some(code.clone());
@@ -189,11 +201,11 @@ impl Workbench {
                             .flex_1()
                             .min_w_0()
                             .child(criterion.title.clone())
-                            .child(caption(cx.theme().muted_foreground).child(details)),
+                            .child(crate::look::caption(cx).child(details)),
                     )
                     .child(button),
             )
-            .children(choice.and_then(|choice| choice.reason.clone()).map(reading))
+            .children(choice.and_then(|choice| choice.reason.clone()).map(|reason| crate::look::body().child(reason)))
     }
 }
 

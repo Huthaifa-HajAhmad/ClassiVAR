@@ -5,14 +5,15 @@ Use this folder to prototype new ClassiVAR screens or layout ideas in plain HTML
 ## Files
 
 - `tokens.css` — ClassiVAR's exact light/dark theme tokens (`crates/classivar/assets/classivar-theme.json`), semantic WCAG colour pairs (`crates/classivar/src/design.rs`), typography (`JetBrains Mono`), and calm-instrument primitives (`crates/classivar/src/look.rs`).
+- `consolidated.html` — The current window: top bar, five-step bar (Variant, Condition & gene, Evidence, Criteria, Result), one page frame and the explanation beside it, with the real RYR1 case. The address can set any state, for example `consolidated.html#theme=dark&size=small&screen=evidence&state=withheld`, so headless screenshots need no clicks. The rules it follows are in `docs/design/DESIGN.md`.
 - `starter.html` — Interactive workbench shell built with real published RYR1 data (`CA024770` / `ClinVar 65979`). Includes toggles for Light/Dark, `1240×900` vs `960×600` (rail folded), and Pathogenic / Withheld / Empty states.
 
 ## Workflow
 
-1. Copy the starter to a new file in this folder:
+1. Copy `consolidated.html` (a new page or step) or the starter (a new picture) to a new file in this folder:
 
    ```powershell
-   Copy-Item docs/design/prototype/starter.html docs/design/prototype/my-idea.html
+   Copy-Item docs/design/prototype/consolidated.html docs/design/prototype/my-idea.html
    ```
 
 2. Start the zero-dependency local live-reload server (auto-reloads on edits to `docs/design/prototype/*` and pulls live colours from `crates/classivar/assets/classivar-theme.json`):

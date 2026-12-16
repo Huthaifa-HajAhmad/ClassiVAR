@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClassiVAR · consolidated workspace</title>
+<!--
+  The consolidated workspace (2026-12-14). One path for every case:
+  1 Variant → 2 Condition & gene → 3 Evidence → 4 Criteria → 5 Result.
+  The step list stays on the left, the result stays on the right, and every page
+  uses the same frame: a header (step, title, page tools), a body that scrolls,
+  and a footer with Back and the one primary action.
+  Real data: RYR1 NM_000540.3:c.7354C>T (CA024770, ClinVar 65979), ClinGen
+  Congenital Myopathies VCEP criteria (PP3, PS3 Moderate, PM2, PS4 Strong, PP1 Strong).
+-->
+<style>
+:root {
+  /* Surfaces: canvas < sunken < panel. Cards inside a panel are outlined, not grey. */
+  --canvas: #e9e7e1; --panel: #fdfdfc; --sunken: #f3f2ee; --muted: #e8e6e0;
+  --line: #e0ded7; --line-strong: #c9c6bd; --input-line: #85827a;
+  --ink: #141414; --ink-2: #55544f; --ink-3: #6e6c66;
+  --primary: #141414; --primary-ink: #fff; --selected: #141414; --selected-ink: #fff;
+  --pathogenic: #c62828; --benign: #1f5fb5;
+  --p: #c62828; --p-ink: #fff; --lp: #f6c9c8; --lp-ink: #0b0b0b; --vus: #e6e5e0; --vus-ink: #0b0b0b;
+  --lb: #cde2fb; --lb-ink: #0b0b0b; --b: #1f5fb5; --b-ink: #fff;
+  --warn: #ffe9a8; --warn-ink: #2b2100; --ok: #d6efdc; --ok-ink: #0b2a14;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 10px 28px -14px rgba(0,0,0,.16);
+  --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+  /* Space: 4 8 12 16 24 32 48 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px;
+}
+[data-theme="dark"] {
+  --canvas: #0e0f11; --panel: #17191c; --sunken: #121416; --muted: #22252a;
+  --line: #2a2d33; --line-strong: #3a3e45; --input-line: #6d6e6a;
+  --ink: #eceae4; --ink-2: #b3b2ab; --ink-3: #9a9992;
+  --primary: #eceae4; --primary-ink: #0e0f11; --selected: #eceae4; --selected-ink: #0e0f11;
+  --lp: #5f1b1b; --lp-ink: #ffd9d5; --vus: #33332f; --vus-ink: #e8e7e1; --lb: #173a5e; --lb-ink: #d6e8ff;
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 28px -14px rgba(0,0,0,.6);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--sans); color: var(--ink); background: #3d3d3b; }
+button { font: inherit; color: inherit; }
+
+/* Type roles: display 34 · title 24 · heading 17 · body 15 · label 13 · caption 12 · code mono 12 */
+.t-display { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -.01em; }
+.t-title { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.005em; }
+.t-heading { font-size: 17px; line-height: 24px; font-weight: 600; }
+.t-body { font-size: 15px; line-height: 22px; }
+.t-label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.t-caption { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.t-code { font-family: var(--mono); font-size: 12px; line-height: 16px; font-weight: 600; }
+.t-figure { font-family: var(--mono); font-weight: 600; }
+
+/* Controls */
+.btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: none;
+  display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
+.btn.primary { background: var(--primary); color: var(--primary-ink); }
+.btn.secondary { background: var(--panel); border-color: var(--line-strong); }
+.btn.secondary:hover { background: var(--sunken); }
+.btn.quiet { color: var(--ink-2); font-weight: 600; }
+.btn.quiet:hover { background: var(--muted); color: var(--ink); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--muted); }
+.seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+[data-theme="dark"] .seg button[aria-pressed="true"] { background: #33373e; }
+.input { height: 36px; border-radius: 8px; border: 1px solid var(--input-line); background: var(--sunken); padding: 0 12px;
+  display: flex; align-items: center; font-size: 15px; flex: 1; min-width: 0; }
+.input.ph { color: var(--ink-3); }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--panel); font-family: var(--mono); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: #e0a800; display: inline-block; }
+.code { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.code.p { background: var(--pathogenic); color: #fff; } .code.b { background: var(--benign); color: #fff; }
+.code.n { background: var(--muted); color: var(--ink); }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--muted); font-size: 13px; }
+.tag b { font-weight: 600; }
+
+/* Frame */
+.stage-wrap { padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; font: 13px var(--sans); color: #fff; align-items: center; }
+.toolbar .seg { background: rgba(255,255,255,.12); } .toolbar .seg button { color: #fff; }
+.toolbar .seg button[aria-pressed="true"] { background: #fff; color: #141414; }
+.win { width: 1240px; height: 900px; background: var(--canvas); color: var(--ink); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.win.small { width: 960px; height: 600px; }
+.titlebar { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 13px; font-weight: 600; flex: none; }
+.titlebar .case { color: var(--ink-2); font-weight: 400; }
+.topbar { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; flex: none; }
+.topbar .grow { flex: 1; }
+.body { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 0 16px 16px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+
+/* Step bar: one row under the top bar, the same on every step */
+.nav { flex: none; display: flex; padding: 6px; gap: 4px; margin: 0 16px 12px; }
+.step { flex: 1; min-width: 0; display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; align-items: center; }
+.step:hover { background: var(--sunken); }
+.step .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); border: 1.5px solid var(--line-strong); color: var(--ink-2); }
+.step.done .n { background: var(--muted); border-color: transparent; color: var(--ink); }
+.step.on { background: var(--selected); color: var(--selected-ink); }
+.step.on .n { border-color: currentColor; color: inherit; background: none; }
+.step .name { font-size: 15px; font-weight: 600; }
+.step .sub { grid-column: 2; font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.on .sub { color: inherit; opacity: .75; }
+
+/* Page frame */
+.page { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.page-head { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: flex-end; }
+.page-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.page-body { flex: 1; min-height: 0; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.page-foot { padding: 12px 24px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+.page-foot .grow { flex: 1; }
+.section { display: flex; flex-direction: column; gap: 12px; }
+.section + .section { border-top: 1px solid var(--line); padding-top: 24px; }
+.field { display: grid; grid-template-columns: 148px 1fr; gap: 12px; align-items: center; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: var(--panel); }
+.card.sunken { background: var(--sunken); }
+.kv { display: grid; grid-template-columns: 72px 1fr; gap: 4px 12px; }
+
+/* Criterion rows */
+.crit { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.crit:last-child { border-bottom: 0; }
+.crit .acts { display: flex; gap: 4px; align-items: center; }
+.crit.applied { background: linear-gradient(90deg, color-mix(in srgb, var(--pathogenic) 8%, transparent), transparent 60%); margin: 0 -12px; padding: 12px; border-radius: 10px; border-bottom-color: transparent; }
+.substeps { display: flex; gap: 4px; flex-wrap: wrap; }
+.substeps button { height: 28px; min-width: 28px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); font: 600 12px var(--mono); color: var(--ink-2); cursor: pointer; }
+.substeps button.done { background: var(--muted); border-color: transparent; color: var(--ink); }
+.substeps button.on { background: var(--selected); color: var(--selected-ink); border-color: transparent; font-family: var(--sans); font-size: 13px; }
+
+/* Result column */
+.result { width: 300px; flex: none; display: flex; flex-direction: column; padding: 20px; gap: 12px; overflow: hidden; }
+.result .cls { font-size: 26px; line-height: 30px; font-weight: 600; }
+.result .pts { display: flex; align-items: baseline; gap: 8px; }
+.counted { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 4px; border-radius: 7px; border: 1px solid var(--line); font-size: 12px; }
+.withheld { background: var(--warn); color: var(--warn-ink); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 20px; }
+
+/* Start screen */
+.start { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: center; gap: 16px; padding: 8px 16px 48px; width: 100%; max-width: 1080px; margin: 0 auto; }
+.choice { padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+.choice .row .input { max-width: 100%; }
+.journey { grid-column: 1 / -1; padding: 20px 24px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.journey div { display: flex; flex-direction: column; gap: 4px; }
+
+/* Small window: the step bar drops its second lines; the result becomes a strip */
+.win.small .step .sub { display: none; }
+.win.small .result { display: none; }
+.strip { display: none; }
+.win.small .strip { display: flex; align-items: center; gap: 12px; padding: 8px 24px; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.win.small .start { grid-template-columns: 1fr 1fr; }
+.win.small .journey { display: none; }
+.win.small .choice { padding: 24px; }
+</style>
+</head>
+<body>
+<div class="stage-wrap">
+  <div class="toolbar">
+    <div class="seg" data-ctl="theme"><button aria-pressed="true" data-v="light">Light</button><button data-v="dark">Dark</button></div>
+    <div class="seg" data-ctl="size"><button aria-pressed="true" data-v="big">1240×900</button><button data-v="small">960×600</button></div>
+    <div class="seg" data-ctl="screen"><button data-v="start">Start</button><button data-v="variant">1 Variant</button><button data-v="condition">2 Condition</button><button data-v="evidence">3 Evidence</button><button aria-pressed="true" data-v="criteria">4 Criteria</button><button data-v="result">5 Result</button></div>
+    <div class="seg" data-ctl="state"><button data-v="empty">Empty</button><button aria-pressed="true" data-v="class">Pathogenic</button><button data-v="withheld">Withheld</button></div>
+  </div>
+  <div class="win" id="win" data-theme="light"></div>
+</div>
+
+<script>
+const S = { theme: 'light', size: 'big', screen: 'criteria', state: 'class' };
+// Any of these can be set in the address, e.g. #theme=dark&size=small&screen=evidence&state=withheld
+Object.assign(S, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+const RULES = '<span class="pill"><i></i>UNVERIFIED rules v0.15.1-draft</span>';
+const VARIANT = 'NM_000540.3(RYR1):c.7354C>T';
+const COUNTED = [['PS4', 'Strong', 4], ['PP1', 'Strong', 4], ['PS3', 'Moderate', 2], ['PM2', 'Supporting', 1], ['PP3', 'Supporting', 1]];
+
+function dial(cls, size) {
+  // A half dial: five class bands; the class shown in full colour, the others quiet.
+  const bands = [['B', 'var(--b)'], ['LB', 'var(--lb)'], ['VUS', 'var(--vus)'], ['LP', 'var(--lp)'], ['P', 'var(--p)']];
+  const r = 80, cx = 100, cy = 96; let out = '';
+  bands.forEach(([name, colour], i) => {
+    const a0 = Math.PI * (1 - i / 5) - 0.02, a1 = Math.PI * (1 - (i + 1) / 5) + 0.02;
+    const p = (a, rr) => [cx + rr * Math.cos(a), cy - rr * Math.sin(a)];
+    const [x0, y0] = p(a0, r), [x1, y1] = p(a1, r);
+    const on = cls === name; const op = cls === null ? 0.35 : on ? 1 : 0.4;
+    out += `<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${cls === null ? 'var(--muted)' : colour}" stroke-width="${on ? 22 : 16}" fill="none" opacity="${op}"/>`;
+    const [lx, ly] = p((a0 + a1) / 2, r + 22);
+    out += `<text x="${lx}" y="${ly}" font-size="9" font-family="IBM Plex Mono, monospace" font-weight="600" text-anchor="middle" fill="var(--ink-2)">${name}</text>`;
+  });
+  if (cls) { const a = Math.PI * 0.08; out += `<line x1="${cx}" y1="${cy}" x2="${cx + 66 * Math.cos(a)}" y2="${cy - 66 * Math.sin(a)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/>`; }
+  return `<svg viewBox="0 0 200 110" width="${size}" height="${size * 0.55}">${out}</svg>`;
+}
+
+function resultColumn() {
+  if (S.state === 'empty') return `<div class="panel result"><span class="t-label">Result</span>${dial(null, 260)}
+    <div class="cls" style="color:var(--ink-2)">No class yet</div><div class="t-caption">A class appears when you apply a criterion.</div>${RULES}</div>`;
+  if (S.state === 'withheld') return `<div class="panel result"><span class="t-label">Result</span>${dial(null, 260)}
+    <div class="cls">Class withheld</div><div class="withheld">PM2 and BA1 are both applied. They cannot both be true, so no class is shown.</div>${RULES}
+    <button class="btn quiet sm">Open full result</button></div>`;
+  return `<div class="panel result"><span class="t-label">Result</span>${dial('P', 260)}
+    <div class="cls">Pathogenic</div>
+    <div class="pts"><span class="t-figure" style="font-size:26px">+12</span><span class="t-caption">points · 10 or more is Pathogenic</span></div>
+    ${RULES}
+    <div class="t-label" style="margin-top:8px">Counted · 5</div>
+    <div class="counted">${COUNTED.map(([c, s, p]) => `<span class="chip"><span class="code p">${c}</span>+${p} ${s}</span>`).join('')}</div>
+    <div style="margin-top:auto"><button class="btn secondary sm" style="width:100%;justify-content:center">Open full result</button></div></div>`;
+}
+
+const STEPS = [
+  ['variant', 'Variant', 'NM_000540.3:c.7354C>T'],
+  ['condition', 'Condition & gene', 'RYR1-related myopathy · RYR1'],
+  ['evidence', 'Evidence', '3 observations · 2 lab reports'],
+  ['criteria', 'Criteria', '26 of 26 reviewed · 5 counted'],
+  ['result', 'Result', 'Pathogenic · +12'],
+];
+function nav() {
+  const at = STEPS.findIndex(s => s[0] === S.screen);
+  return `<div class="panel nav">
+    ${STEPS.map(([id, name, sub], i) => `<div class="step ${i === at ? 'on' : i < at || S.state !== 'empty' ? 'done' : ''}" data-go="${id}">
+      <span class="n">${i < at && i !== at ? '✓' : i + 1}</span><span class="name">${name}</span><span class="sub">${S.state === 'empty' && i > 1 ? 'Not started' : sub}</span></div>`).join('')}</div>`;
+}
+
+function frame(step, title, tools, body, next) {
+  const i = STEPS.findIndex(s => s[0] === step);
+  return `<div class="panel page"><div class="page-head"><div class="grow"><span class="t-label">Step ${i + 1} of 5 · ${STEPS[i][1]}</span><span class="t-title">${title}</span></div>${tools || ''}</div>
+    <div class="strip">${S.state === 'empty' ? '<b>No class yet</b>' : S.state === 'withheld' ? '<b>Class withheld</b>' : '<span class="code" style="background:var(--p);color:#fff">P</span><b>Pathogenic</b><span class="t-figure">+12</span>'}<span style="flex:1"></span>${RULES}</div>
+    <div class="page-body">${body}</div>
+    <div class="page-foot">${i > 0 ? `<button class="btn quiet" data-go="${STEPS[i - 1][0]}">‹ ${STEPS[i - 1][1]}</button>` : ''}<span class="grow"></span>${next}</div></div>`;
+}
+
+const PAGES = {
+  variant: () => frame('variant', 'Which variant are you reviewing?', '', `
+    <div class="section"><div class="field"><span class="t-label">Coordinate or ID</span><div class="row"><div class="input">19-38500636-C-T</div><button class="btn secondary">Check</button></div></div>
+      <div class="field"><span class="t-label">Genome build</span><div class="seg"><button aria-pressed="true">GRCh38</button><button>GRCh37</button></div></div></div>
+    <div class="card"><div class="row"><span class="t-label">Checked · MANE Select</span><span style="flex:1"></span><span class="tag"><b>RYR1</b></span></div>
+      <div class="t-heading t-figure" style="font-size:17px">NM_000540.3:c.7354C>T</div><div class="t-caption t-figure">NP_000531.2:p.Arg2452Trp</div>
+      <div class="kv t-body" style="margin-top:8px"><span class="t-label">GRCh38</span><span class="t-code">NC_000019.10:g.38500636C>T</span><span class="t-label">GRCh37</span><span class="t-code">NC_000019.9:g.38991276C>T</span></div>
+      <div class="row" style="margin-top:8px"><span class="code n">CA024770</span><span class="code n">VCV000065979</span><span class="code n">rs118192124</span><span style="flex:1"></span><span class="t-caption">ClinGen Allele Registry · 2026-12-14</span></div></div>`,
+    '<button class="btn primary" data-go="condition">Continue to Condition & gene ›</button>'),
+  condition: () => frame('condition', 'Which condition, and does the gene cause it?', '', `
+    <div class="section"><span class="t-heading">Condition</span>
+      <div class="card"><div class="row"><b class="t-body" style="font-weight:600">RYR1-related myopathy</b><span class="code n">MONDO:0100150</span><span style="flex:1"></span><button class="btn quiet sm">Change</button></div><span class="t-caption">From ClinGen gene validity · Definitive · Congenital Myopathies GCEP · 2020-10-26</span></div>
+      <div class="field"><span class="t-label">Inheritance</span><div class="seg"><button aria-pressed="true">AD</button><button>AR</button><button>XL</button><button>SD</button><button>MT</button><button>Unknown</button></div></div></div>
+    <div class="section"><span class="t-heading">Gene–condition link</span>
+      <div class="field"><span class="t-label">RYR1 causes it?</span><div class="seg"><button aria-pressed="true">Yes</button><button>Doubtful</button><button>Not decided</button></div></div>
+      <div class="card sunken">${[['ClinGen validity', '3 gene-disease ratings'], ['Gene2Phenotype', '1 record'], ['PanelApp England', '19 panels · 11 green'], ['PanelApp Australia', '17 panels · 15 green']].map(([a, b]) => `<div class="row"><span style="width:160px;font-weight:600;font-size:14px">${a}</span><span class="t-body" style="color:var(--ink-2)">${b}</span></div>`).join('')}
+      <span class="t-caption">These sources rate the gene, not your variant.</span></div></div>`,
+    '<button class="btn primary" data-go="evidence">Continue to Evidence ›</button>'),
+  evidence: () => frame('evidence', 'What is known about this variant?', '<button class="btn secondary sm">Add observation</button>', `
+    <div class="section"><div class="row"><span class="t-heading">Public sources</span><span style="flex:1"></span><button class="btn secondary sm">Check MyVariant.info</button><button class="btn secondary sm">Check Ensembl VEP</button></div>
+      ${[['Population', 'ALFA · 0 of 476 copies carry the alternate allele.'], ['Prediction', 'CADD PHRED 22.6'], ['Publications', 'PMID 12059893 · 12434264 · 16958617 · 20301565']].map(([k, v], i) => `<div class="card"><div class="row"><span class="t-label">${k}</span><span style="flex:1"></span><span class="t-caption">MyVariant.info · 2026-12-14</span></div><span class="t-body">${v}</span><div class="row">${i === 0 ? '<span class="tag">Kept</span>' : '<button class="btn quiet sm">Keep</button>'}</div></div>`).join('')}</div>
+    <div class="section"><div class="row"><span class="t-heading">Lab reports</span><span style="flex:1"></span><button class="btn secondary sm">Import from ClinVar</button></div>
+      ${[['ClinGen Congenital Myopathies VCEP', '2026', 'P', 'Pathogenic', 'Same condition'], ['ClinGen Malignant Hyperthermia VCEP', '2023', 'LP', 'Likely pathogenic', 'Other condition · not compared']].map(([n, y, c, cn, note]) => `<div class="card"><div class="row"><span class="code" style="background:var(--${c.toLowerCase()});color:var(--${c.toLowerCase()}-ink)">${c}</span><b style="font-weight:600">${n}</b><span class="t-caption">${y}</span><span style="flex:1"></span><span class="t-caption">${note}</span><button class="btn quiet sm">Open</button></div></div>`).join('')}</div>`,
+    '<button class="btn primary" data-go="criteria">Continue to Criteria ›</button>'),
+  criteria: () => frame('criteria', 'How common is the variant in population data?', '<div class="seg"><button aria-pressed="true">Guided</button><button>All criteria</button></div>', `
+    <div class="substeps">${['Population', 'Variant type', 'Computational', 'Functional', 'Segregation', 'De novo', 'Allelic', 'Phenotype', 'Case data', 'Other'].map((n, i) => `<button class="${i === 0 ? 'on' : i < 4 ? 'done' : ''}">${i === 0 ? '1 · ' + n : i + 1}</button>`).join('')}</div>
+    <div class="card sunken"><div class="row"><span class="t-label">From your evidence</span></div><span class="t-body">ALFA · 0 of 476 copies (MyVariant.info). Absent from population data supports PM2.</span></div>
+    <div>${[['BA1', 'b', 'Allele frequency above 5%', false], ['BS1', 'b', 'More frequent than expected for the disease', false], ['PM2', 'p', 'Absent or extremely rare in population data', S.state !== 'empty']].map(([c, d, t, on]) => `
+      <div class="crit ${on ? 'applied' : ''}"><span class="code ${d}" style="justify-content:center">${c}</span><span class="t-body">${t}${on ? '<div class="t-caption">Applied · Supporting · +1</div>' : ''}</span>
+      <span class="acts">${on ? '<button class="btn quiet sm">Change</button><button class="btn quiet sm">Remove</button>' : '<button class="btn quiet sm">Does not apply</button><button class="btn quiet sm">Defer</button><button class="btn secondary sm">Review</button>'}</span></div>`).join('')}</div>`,
+    '<span class="t-caption">1 of 10</span><button class="btn primary">Next · Variant type ›</button>'),
+  result: () => frame('result', S.state === 'empty' ? 'No class yet' : S.state === 'withheld' ? 'Class withheld' : 'Pathogenic', `<div class="seg"><button aria-pressed="true">Dial</button><button>Column</button><button>Track</button></div>`, `
+    <div class="row" style="gap:32px;align-items:center">${dial(S.state === 'class' ? 'P' : null, 340)}<div style="display:flex;flex-direction:column;gap:8px">
+      ${S.state === 'class' ? '<span class="t-display">Pathogenic</span><span class="t-figure" style="font-size:28px">+12 <span class="t-caption" style="font-family:var(--sans)">points</span></span>' : `<span class="t-display" style="color:var(--ink-2)">${S.state === 'empty' ? 'No class yet' : 'Class withheld'}</span>`}${RULES}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card"><span class="t-label">2015 table</span><span class="t-heading">Agrees: Pathogenic</span><span class="t-caption">1 Strong (PS4) + 1 Strong (PP1 raised) meets "2 Strong".</span></div>
+      <div class="card"><span class="t-label">What would change it</span><span class="t-heading">−3 → Likely pathogenic</span><span class="t-caption">Removing PS4 or PP1 would leave +8.</span></div>
+      <div class="card" style="grid-column:1/-1"><span class="t-label">Compared with lab reports</span><span class="t-body">ClinGen Congenital Myopathies VCEP (2026) reported <b>Pathogenic</b>, the same class. The 2023 report is for another condition and is not compared.</span></div></div>`,
+    '<button class="btn secondary">Save case</button>'),
+};
+
+function start() {
+  return `<div class="start"><div class="panel choice"><span class="t-label">New case</span><span class="t-title">Classify a variant</span>
+      <span class="t-body" style="color:var(--ink-2)">You choose each criterion. ClassiVAR adds the points and shows the class.</span>
+      <div class="row"><div class="input ph">Coordinate, HGVS or rsID</div><button class="btn primary">Start</button></div></div>
+    <div class="panel choice"><span class="t-label">Existing classification</span><span class="t-title">Question a lab's classification</span>
+      <span class="t-body" style="color:var(--ink-2)">Import the ClinVar reports, read what each lab submitted, and compare it with your review.</span>
+      <div class="row"><div class="input ph">ClinVar variation ID or HGVS</div><button class="btn secondary">Find reports</button></div></div>
+    <div class="panel journey">${STEPS.map(([, n], i) => `<div><span class="t-code" style="color:var(--ink-3)">0${i + 1}</span><span class="t-heading" style="font-size:15px">${n}</span><span class="t-caption">${['Check it against the Allele Registry', 'Pick it from ClinGen, G2P or PanelApp', 'Public sources and lab reports', 'Guided, one evidence type at a time', 'The class, why, and what would change it'][i]}</span></div>`).join('')}</div></div>`;
+}
+
+function render() {
+  const win = document.getElementById('win');
+  win.dataset.theme = S.theme; win.className = 'win' + (S.size === 'small' ? ' small' : '');
+  const home = S.screen === 'start';
+  win.innerHTML = `<div class="titlebar"><svg width="16" height="10" viewBox="0 0 16 10"><path d="M2 9 A6 6 0 0 1 14 9" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>ClassiVAR${home ? '' : `<span class="case">· ${VARIANT}</span>`}</div>
+    <div class="topbar">${home ? '' : '<button class="btn quiet sm">New case</button>'}<span class="grow"></span>${RULES}${home ? '' : '<button class="btn secondary sm">Rules</button>'}<button class="btn ${home ? 'quiet' : 'secondary'} sm">Open</button>${home ? '' : '<button class="btn secondary sm">Save</button>'}<button class="btn quiet sm">Settings</button></div>
+    ${home ? start() : `${nav()}<div class="body">${PAGES[S.screen]()}${S.screen === 'result' ? '' : resultColumn()}</div>`}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); const go = e.target.closest('[data-go]');
+  if (b && b.parentElement.dataset.ctl) { const ctl = b.parentElement.dataset.ctl; S[ctl] = b.dataset.v;
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }
+  else if (go) { S.screen = go.dataset.go; document.querySelectorAll('[data-ctl=screen] button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === S.screen)); render(); }
+});
+render();
+</script>
+</body>
+</html>

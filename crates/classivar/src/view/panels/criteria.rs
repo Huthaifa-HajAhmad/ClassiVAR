@@ -5,17 +5,21 @@ use super::*;
 
 impl Workbench {
     pub(super) fn criteria_panel(&self, width: f32, cx: &mut Context<Self>) -> AnyElement {
+        if self.review_layout.primer {
+            return self.primer_page(width, cx);
+        }
         if let Some(page) = self.focus_for(width, cx) {
             return page;
         }
-        if self.stage.compact.get() && self.review_layout.history_open {
-            return self.history_page(width, cx);
-        }
-        if self.review_layout.case_open {
-            return self.case_details_page(width, cx);
-        }
         if self.review_layout.summary {
             return self.review_summary_page(width, cx);
+        }
+        // Each step shows its own page. An earlier lab's record is chosen on Evidence
+        // and its criteria are set on Criteria, like today's.
+        match self.step {
+            Step::Variant | Step::Condition => return self.case_details_page(width, cx),
+            Step::Evidence => return self.investigation_page(width, cx),
+            Step::Criteria | Step::Result => {}
         }
         self.stage.page.borrow_mut().clear();
         let list = div()
@@ -33,7 +37,13 @@ impl Workbench {
         let list = match self.guided_path() {
             Some((path, index)) => list.child(self.guided_body(path, index, cx)),
             // Child 1: the category chips under the picture scroll the sheet here.
-            None => list.child(self.case_panel(cx)).child(self.criteria_bar(cx)).child(self.criteria_tabs(cx)),
+            None => list
+                // A lab's record, or today's with the case's reports to copy from.
+                .when(self.editing != Editing::Today || !self.records.is_empty(), |list| {
+                    list.child(self.records_bar(cx))
+                })
+                .child(self.criteria_bar(cx))
+                .child(self.criteria_tabs(cx)),
         };
 
         crate::look::panel(cx)
@@ -103,46 +113,69 @@ impl Workbench {
         Some(crate::look::segmented(segments, cx))
     }
 
-    /// The title of the list: whose evidence is being edited. The lab's name is in the
-    /// rail and the record form, so the label names only the year.
+    /// The title of the list: whose evidence is being edited, with the lab's name.
     fn criteria_header(&self, cx: &mut Context<Self>) -> Div {
-        let (border, muted) = (cx.theme().border, cx.theme().muted_foreground);
+        let border = cx.theme().border;
         let whose = match self.editing {
             Editing::Today => "Today (you)".to_string(),
-            Editing::Record(i) => format!("Earlier report · {}", self.records[i].year),
+            Editing::Record(i) => format!("Reconstructing {} · {}", self.records[i].label, self.records[i].year),
         };
         div()
             .flex()
             .flex_col()
-            .gap_0p5()
-            .px_5()
+            .gap_1()
+            .px_6()
             .pt_4()
             .pb_3()
             .border_b_1()
             .border_color(border)
-            .child(crate::look::eyebrow(whose, cx))
+            .child(crate::look::eyebrow(format!("{} · {whose}", self.step.kicker()), cx))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .child(div().flex_1().text_lg().font_weight(FontWeight::SEMIBOLD).child("Evidence"))
-                    .when(self.editing == Editing::Today, |row| row.children(self.guided_switch(cx))),
+                    .gap_2()
+                    .flex_wrap()
+                    .child(self.investigate_button(cx))
+                    .when(self.editing == Editing::Today, |row| row.children(self.guided_switch(cx)))
+                    .when(self.editing != Editing::Today, |row| row.child(back_to_today(cx))),
             )
-            .child(caption(muted).child("Review the guidance, then choose which criteria apply."))
     }
 
     /// Today's review header, one row: how far the review is and the Guided/Free switch.
     /// The questions need the height more than a title does.
     fn review_header(&self, cx: &mut Context<Self>) -> Div {
-        div()
+        let row = div()
             .flex()
             .items_center()
-            .gap_4()
+            .gap_2()
+            .flex_wrap()
+            .child(div().flex_1().min_w_0().child(self.review_progress(true, cx)))
+            .children(self.guided_switch(cx));
+        div()
+            .flex()
+            .flex_col()
+            .gap_1()
             .px(px(24. * crate::settings::current(cx).density.scale()))
             .py_3()
             .border_b_1()
             .border_color(cx.theme().border)
-            .child(div().flex_1().min_w_0().child(self.review_progress(true, cx)))
-            .children(self.guided_switch(cx))
+            .child(crate::look::eyebrow(self.step.kicker(), cx))
+            .child(row)
     }
+}
+
+/// Leaves a lab's reconstruction for the curator's own evidence.
+fn back_to_today(cx: &mut Context<Workbench>) -> Div {
+    super::focus::tagged(
+        "back-to-today".into(),
+        crate::look::secondary_button("back-to-today", "Back to my assessment", cx).small().on_click(cx.listener(
+            |this, _, _, cx| {
+                this.inspected = None;
+                this.preview = false;
+                this.editing = Editing::Today;
+                cx.notify();
+            },
+        )),
+    )
 }

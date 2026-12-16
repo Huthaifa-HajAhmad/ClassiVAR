@@ -2,14 +2,18 @@
 //! carry the design. Colours that *mean* something stay in `design.rs`; the
 //! chrome colours come from the theme (`assets/classivar-theme.json`).
 //!
-//! The idea is "a calm instrument". Panels float on a soft canvas with real
-//! shadows. Numbers, criterion codes and small labels use a monospaced face
-//! (IBM Plex Mono by default, JetBrains Mono on the dial), so values line up and
-//! read as measurements; everything else uses the interface font (Source Sans 3
-//! by default). One accent per state, never two.
+//! Type roles (pixels at 100% text): display 34 (the class), title 24 (a page's
+//! question), heading 17, body 15, label 13, caption 12. Numbers, codes and ids use
+//! the monospaced face (`figure`, `code`) so they line up; words never do.
+//! The rules for all of this are in `docs/design/DESIGN.md`.
 //!
-//! Spacing follows a 4 px grid: 4, 8, 12, 16, 24, 32. Corners: 16 for panels,
-//! 10 for controls and cards inside a panel, 6 for chips.
+//! Space follows a 4 px grid (`space`). Surfaces, from back to front: the canvas,
+//! a panel (`panel`), and inside a panel an outlined card (`card`) or a sunken
+//! area (`sunken`). Corners: 14 for panels, 10 for cards, 8 for controls, 6 for chips.
+//!
+//! Buttons have three levels: `primary_button` for the one next step on a page,
+//! `secondary_button` for other actions on the page, `quiet_button` for Back,
+//! Defer, Clear and other small moves.
 
 use std::borrow::Cow;
 
@@ -30,7 +34,7 @@ pub const MONO: &str = "IBM Plex Mono";
 pub const SMALL_TEXT: f32 = 11.;
 
 /// Corner radii, in pixels.
-pub const PANEL_RADIUS: f32 = 16.;
+pub const PANEL_RADIUS: f32 = 14.;
 pub const CARD_RADIUS: f32 = 10.;
 
 /// Make the built-in fonts available. A failure only means the system font is used instead.
@@ -112,9 +116,35 @@ pub fn edge(cx: &App) -> Hsla {
     cx.theme().foreground.opacity(EDGE_STRENGTH)
 }
 
-/// A card inside a panel: a quieter fill, no shadow.
+/// A card inside a panel: the panel's own colour with a hairline edge, so it stands
+/// apart from grey chips, tracks and text boxes.
 pub fn card(cx: &App) -> Div {
-    div().bg(cx.theme().muted).rounded(px(CARD_RADIUS)).p(px(12. * crate::settings::current(cx).density.scale()))
+    div()
+        .bg(cx.theme().popover)
+        .border_1()
+        .border_color(cx.theme().border)
+        .rounded(px(CARD_RADIUS))
+        .p(px(space::L * crate::settings::current(cx).density.scale()))
+}
+
+/// A sunken area inside a panel, for read-only facts (what a source returned, what the
+/// gene sources say). It sits below the panel, so it never looks like a button.
+pub fn sunken(cx: &App) -> Div {
+    div()
+        .bg(cx.theme().secondary)
+        .rounded(px(CARD_RADIUS))
+        .p(px(space::L * crate::settings::current(cx).density.scale()))
+}
+
+/// The spacing steps, in pixels (`gap_2` is S, `gap_3` is M). Use these, not a new number.
+#[allow(dead_code, reason = "the whole scale is named, even steps no code uses yet")]
+pub mod space {
+    pub const XS: f32 = 4.;
+    pub const S: f32 = 8.;
+    pub const M: f32 = 12.;
+    pub const L: f32 = 16.;
+    pub const XL: f32 = 24.;
+    pub const XXL: f32 = 32.;
 }
 
 /// A small label above a value: semibold interface text in the quiet text colour.
@@ -142,13 +172,56 @@ pub fn form_section(label: &str, first: bool, cx: &App) -> Div {
 /// The head of a section: its title alone, for example "What it is made of". The
 /// title says enough, so there is no small label above it.
 pub fn section_head(title: &str) -> Div {
-    div().flex().flex_col().gap(px(2.)).child(
-        div()
-            .text_size(rems((20.) / 16.))
-            .line_height(rems((24.) / 16.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(title.to_string()),
-    )
+    heading().child(title.to_string())
+}
+
+/// A page's title: the question it asks ("Which variant are you reviewing?").
+pub fn title() -> Div {
+    div().text_size(rems(24. / 16.)).line_height(rems(30. / 16.)).font_weight(FontWeight::SEMIBOLD).whitespace_normal()
+}
+
+/// The title of a section inside a page.
+pub fn heading() -> Div {
+    div().text_size(rems(17. / 16.)).line_height(rems(24. / 16.)).font_weight(FontWeight::SEMIBOLD)
+}
+
+/// Body text, meant to be read.
+pub fn body() -> Div {
+    div().text_size(rems(15. / 16.)).line_height(rems(22. / 16.)).whitespace_normal()
+}
+
+/// Small quiet text: where a value came from, a date, a count.
+pub fn caption(cx: &App) -> Div {
+    div().text_size(rems(12. / 16.)).line_height(rems(1.)).text_color(cx.theme().muted_foreground).whitespace_normal()
+}
+
+/// A code or an identifier in running text: monospaced, 12 px, on the chip fill.
+pub fn code(text: impl Into<SharedString>, cx: &App) -> Div {
+    figure(12., cx).px(px(6.)).py(px(1.)).rounded(px(6.)).bg(cx.theme().muted).child(text.into())
+}
+
+/// The one next step on a page ("Continue to Evidence"). A page has at most one.
+pub fn primary_button(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
+    let id: SharedString = id.into();
+    Button::new(id).label(label).primary().rounded(px(8.))
+}
+
+/// Any other action on a page: a hairline edge on the panel colour.
+pub fn secondary_button(id: impl Into<SharedString>, label: impl Into<SharedString>, cx: &App) -> Button {
+    let theme = cx.theme();
+    let style = ButtonCustomVariant::new(cx)
+        .color(theme.popover)
+        .foreground(theme.foreground)
+        .hover(theme.secondary)
+        .active(theme.muted);
+    let id: SharedString = id.into();
+    Button::new(id).label(label).custom(style).border_1().border_color(theme.input).rounded(px(8.))
+}
+
+/// A small move that should not draw the eye: Back, Defer, Does not apply, Clear.
+pub fn quiet_button(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Button {
+    let id: SharedString = id.into();
+    Button::new(id).label(label).ghost().rounded(px(8.))
 }
 
 /// Monospaced text for numbers and codes. `size` is the pixel size at 100% text;
@@ -160,17 +233,9 @@ pub fn figure(size: f32, cx: &App) -> Div {
         .font_weight(FontWeight::SEMIBOLD)
 }
 
-/// The largest words on screen: the class.
-pub fn question() -> Div {
-    div()
-        .text_size(rems((28.) / 16.))
-        .line_height(rems((34.) / 16.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .whitespace_normal()
-}
-
 pub fn dial_figure(size: f32, cx: &App) -> Div {
-    figure(size, cx).font_family(crate::settings::current(cx).number_font.dial_family())
+    let font = crate::settings::current(cx).number_font;
+    figure(size, cx).when(font == crate::settings::NumberFont::Original, |text| text.font_family(font.dial_family()))
 }
 
 pub fn display() -> Div {
@@ -196,17 +261,6 @@ pub fn segment(id: impl Into<SharedString>, label: impl Into<SharedString>, chos
         .selected(chosen)
         .toggled(chosen)
         .when(chosen, |button| button.shadow(lift(theme.is_dark())))
-}
-
-/// A segment with a small icon before its label.
-pub fn segment_icon(
-    id: impl Into<SharedString>,
-    icon: gpui_kit::component::IconName,
-    label: impl Into<SharedString>,
-    chosen: bool,
-    cx: &App,
-) -> Button {
-    segment(id, label, chosen, cx).icon(gpui_kit::component::Icon::new(icon))
 }
 
 /// One tab of a set of tabs, for example a kind of evidence in the criteria list. The open

@@ -40,9 +40,10 @@ impl Workbench {
         cx.notify();
     }
 
-    /// The class in the chosen picture, the readout, and the buttons that select a block.
-    pub(super) fn signature(&self, result: &Assessment, class: Class, cx: &mut Context<Self>) -> Div {
-        let (width, height) = (self.stage.width.get(), self.stage.height.get());
+    /// The class in the chosen picture, the readout, and the buttons that select a block,
+    /// drawn to fit `width`.
+    pub(super) fn signature(&self, result: &Assessment, class: Class, width: f32, cx: &mut Context<Self>) -> Div {
+        let height = self.stage.height.get();
         let centred = self.picture == Picture::Dial;
         let readout = self.readout(result, class, centred, cx);
         let picture = match self.picture {
@@ -66,8 +67,6 @@ impl Workbench {
 
     /// The class in words, the total, how far the next class is, and the review status.
     fn readout(&self, result: &Assessment, class: Class, centred: bool, cx: &mut Context<Self>) -> Div {
-        let theme = cx.theme();
-        let muted = theme.muted_foreground;
         let sign = if result.total_points > 0 { "+" } else { "" };
         let distance = result.to_upgrade.map(|next| {
             let n = next.points_needed;
@@ -80,19 +79,19 @@ impl Workbench {
             .when(centred, |d| d.items_center())
             .child(eyebrow(self.scope_words(), cx))
             .child(display().child(class.label()))
-            .when_some(result.vus_tier.clone(), |d, tier| d.child(div().text_base().child(tier)))
+            .when_some(result.vus_tier.clone(), |d, tier| d.child(crate::look::body().child(tier)))
             .child(
+                // The small words sit on the line of the large number; a raised pad stands in
+                // for baseline alignment, which the layout does not do for text of two sizes.
                 div()
                     .flex()
-                    .items_baseline()
+                    .items_end()
                     .gap_2()
                     .child(figure(28., cx).child(format!("{sign}{}", points_text(result.total_points))))
-                    .child(
-                        div().text_sm().text_color(muted).child(format!("point{}", plural(result.total_points.abs()))),
-                    )
-                    .when_some(distance, |row, words| {
-                        row.child(div().text_sm().text_color(muted).child(format!("· {words}")))
-                    }),
+                    .child(crate::look::caption(cx).pb(px(5.)).child(match distance {
+                        Some(words) => format!("point{} · {words}", plural(result.total_points.abs())),
+                        None => format!("point{}", plural(result.total_points.abs())),
+                    })),
             )
             .child(div().pt_1().child(status_pill(self.rules, cx)))
             .with_animation(
@@ -114,7 +113,7 @@ impl Workbench {
     /// One chip per counted criterion: the keyboard way to the same choice as a click on the picture.
     pub(super) fn block_chips(&self, steps: &[Step], cx: &mut Context<Self>) -> Div {
         let theme = cx.theme();
-        let (ink, muted, border) = (theme.foreground, theme.muted_foreground, theme.border);
+        let (ink, border) = (theme.foreground, theme.border);
         let mut row = div().flex().flex_wrap().justify_center().gap_2();
         for step in steps {
             let code = step.code.clone();
@@ -132,7 +131,7 @@ impl Workbench {
                     .toggled(selected)
                     .child(div().size(px(8.)).rounded_full().bg(colour))
                     .child(figure(11., cx).text_color(ink).child(format!("{} {}", code, step.change())))
-                    .child(div().text_xs().text_color(muted).child(step.strength.label()))
+                    .child(crate::look::caption(cx).child(step.strength.label()))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.inspected = Some(code.clone());
                         this.preview = false;
@@ -145,6 +144,7 @@ impl Workbench {
 }
 
 /// The review status and rule version, with a small attention dot while the rules are unverified.
+/// The dot keeps the warning colour on purpose: the review status must never look weaker.
 pub(super) fn status_pill(rules: &RuleSet, cx: &App) -> Div {
     let unverified = rules.meta.status == ReviewStatus::Unverified;
     crate::look::pill(cx)

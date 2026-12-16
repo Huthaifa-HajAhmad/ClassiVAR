@@ -85,7 +85,7 @@ impl SettingsWindow {
 
     fn navigation(&self, cx: &mut Context<Self>) -> Div {
         div().w(px(156.)).flex_none().flex().flex_col().gap_2().p_3().children(Section::ALL.map(|section| {
-            crate::look::tab(format!("settings-tab-{}", section.label()), section == self.section, cx)
+            let tab = crate::look::tab(format!("settings-tab-{}", section.label()), section == self.section, cx)
                 .label(section.label())
                 .w_full()
                 .h_auto()
@@ -93,33 +93,50 @@ impl SettingsWindow {
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.section = section;
                     cx.notify();
-                }))
+                }));
+            div().debug_selector(move || format!("settings-section-{}", section.label())).child(tab)
         }))
     }
 
-    fn footer(&self, cx: &mut Context<Self>) -> Div {
-        div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap_3()
-            .px_6()
-            .py_3()
-            .border_t_1()
-            .border_color(cx.theme().border)
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child("Changes apply immediately to all windows."),
-            )
-            .child(
-                Button::new("settings-reset")
-                    .label("Reset appearance")
-                    .small()
-                    .outline()
-                    .on_click(cx.listener(|_, _, window, cx| settings::update(Preferences::default(), window, cx))),
-            )
+    fn footer(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let section = self.section;
+        let label = match section {
+            Section::Appearance => "Reset appearance",
+            Section::Layout => "Reset layout",
+            Section::Help | Section::About => return None,
+        };
+        let reset = Button::new("settings-reset").label(label).small().outline().on_click(cx.listener(
+            move |_, _, window, cx| {
+                let p = settings::current(cx);
+                let next = match section {
+                    Section::Appearance => Preferences {
+                        density: p.density,
+                        panel_width: p.panel_width,
+                        picture: p.picture,
+                        ..Default::default()
+                    },
+                    Section::Layout => Preferences {
+                        theme: p.theme,
+                        interface_font: p.interface_font,
+                        number_font: p.number_font,
+                        text_size: p.text_size,
+                        ..Default::default()
+                    },
+                    _ => return,
+                };
+                settings::update(next, window, cx);
+            },
+        ));
+        Some(
+            div()
+                .flex()
+                .justify_end()
+                .px_6()
+                .py_3()
+                .border_t_1()
+                .border_color(cx.theme().border)
+                .child(div().debug_selector(|| "settings-reset".into()).child(reset)),
+        )
     }
 }
 
@@ -144,9 +161,6 @@ impl Render for SettingsWindow {
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(TitleBar::new().child(div().text_sm().child("ClassiVAR Settings")))
-            .child(div().px_6().pt_4().pb_5().child(crate::look::question().child("Settings")).child(
-                div().text_sm().text_color(cx.theme().muted_foreground).child("Make ClassiVAR comfortable to read."),
-            ))
             .children(error.map(|message| {
                 div()
                     .p_3()
@@ -158,7 +172,7 @@ impl Render for SettingsWindow {
             .child(
                 div().flex().flex_1().min_h_0().child(self.navigation(cx)).child(
                     div()
-                        .id("settings-content")
+                        .id(SharedString::from(format!("settings-content-{}", self.section.label())))
                         .flex_1()
                         .min_w_0()
                         .overflow_y_scroll()
@@ -169,16 +183,6 @@ impl Render for SettingsWindow {
                         .child(content),
                 ),
             )
-            .child(self.footer(cx))
+            .children(self.footer(cx))
     }
-}
-
-fn heading(title: &str, description: &str, cx: &App) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .gap_2()
-        .pb_3()
-        .child(crate::look::section_head(title))
-        .child(div().text_sm().text_color(cx.theme().muted_foreground).child(description.to_string()))
 }

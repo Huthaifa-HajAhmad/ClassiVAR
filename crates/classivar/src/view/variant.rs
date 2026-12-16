@@ -184,7 +184,7 @@ impl Workbench {
         self.variant.condition_input.update(cx, |input, cx| input.set_value(name.clone(), window, cx));
         let decision = decision_for_validity(&curation.classification);
         self.gene_link = decision;
-        self.file_status = Some(Status::attention(format!(
+        self.file_status = Some(Status::done(format!(
             "Condition set to {name} ({}). ClinGen rates the link {}, so the gene answer is now \"{}\". Change it if you disagree.",
             Inheritance::from_clingen(&curation.inheritance).label(),
             curation.classification,

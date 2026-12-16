@@ -45,8 +45,22 @@ impl Workbench {
                     let existing = self.records.iter().filter_map(|r| r.source.as_ref().map(|s| s.accession.clone()));
                     let room = MAX_RECORDS.saturating_sub(self.records.len());
                     let plan = import_plan(variation, &existing.collect(), room, &fetched.fetched_on);
-                    self.file_status = Some(Status::attention(import_summary(&plan, &variation.accession)));
+                    // A successful import is news, not a warning; only an import that added nothing needs attention.
+                    let summary = import_summary(&plan, &variation.accession);
+                    self.file_status =
+                        Some(if plan.records.is_empty() { Status::attention(summary) } else { Status::done(summary) });
+                    let open_reports = matches!(self.step, Step::Variant | Step::Condition) && !plan.records.is_empty();
+                    if !plan.records.is_empty() {
+                        // The case now has reports, so the result can compare with them.
+                        self.mode = Mode::ReportedVariant;
+                    }
                     self.records.extend(plan.records);
+                    if open_reports {
+                        self.investigate();
+                    } else if self.investigation.report.is_none() && !self.records.is_empty() {
+                        // Imported while the Evidence page is open: show the reports at once.
+                        self.investigation.report = self.selected_latest().or(Some(0));
+                    }
                     self.next_record = Self::next_record_number(&self.records);
                 } else {
                     self.file_status = Some(Status::attention("ClinVar says it has no such variation."));

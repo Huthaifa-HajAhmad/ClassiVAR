@@ -138,7 +138,7 @@ impl Workbench {
                     .gap_3()
                     .child(reading_note(inheritance_line, muted))
                     .child(div().flex().child(self.population_absent_button(cx)))
-                    .child(self.population_boxes(muted)),
+                    .child(self.population_boxes(cx)),
             )
             .child(result_card(result, cx))
             .children(notes_part(table.notes.iter().cloned(), cx))
@@ -155,17 +155,18 @@ impl Workbench {
             }))
     }
 
-    fn population_boxes(&self, muted: Hsla) -> Div {
+    fn population_boxes(&self, cx: &App) -> Div {
         fields(
             POPULATION_BOXES
                 .iter()
                 .zip(&self.helpers.population.inputs)
-                .map(|((label, _), input)| field(*label, Input::new(input).aria_label(*label), muted)),
+                .map(|((label, _), input)| field(*label, Input::new(input).aria_label(*label), cx)),
         )
     }
 
     /// One line per criterion: why it does or does not apply, and an Apply button when it does.
     fn population_findings(&self, findings: Vec<PopulationFinding>, cx: &mut Context<Self>) -> Div {
+        let primary = findings.iter().filter(|f| f.reading.is_some()).count() == 1;
         let mut list = div().flex().flex_col().gap_2();
         for finding in findings {
             let line = super::super::focus::reading(format!("{}: {}", finding.code, finding.why));
@@ -175,7 +176,7 @@ impl Workbench {
             };
             let source = self.population_source(finding.code);
             let reason = population_reason(&finding, &source);
-            list = list.child(line).child(div().child(self.population_apply(reading, reason, cx)));
+            list = list.child(line).child(div().child(self.population_apply(reading, reason, primary, cx)));
         }
         list
     }
@@ -190,8 +191,14 @@ impl Workbench {
         self.rules.source(id).map_or(id.clone(), |s| s.citation.chars().take(60).collect())
     }
 
-    fn population_apply(&self, reading: EvidenceReading, reason: String, cx: &mut Context<Self>) -> AnyElement {
-        self.reading_apply(format!("population-apply-{}", reading.code), reading, reason, cx)
+    fn population_apply(
+        &self,
+        reading: EvidenceReading,
+        reason: String,
+        primary: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.reading_apply(format!("population-apply-{}", reading.code), reading, reason, primary, cx)
     }
 }
 

@@ -1,5 +1,53 @@
 # Roadmap
 
+## Frontend consolidation (2026-12-14, branch feat/ui-consolidation)
+
+The audit and what each finding became are in [FRONTEND-AUDIT.md](review/FRONTEND-AUDIT.md); the rules every screen follows are in [DESIGN.md](design/DESIGN.md).
+
+- **One path.** A step bar under the top bar: Variant, Condition & gene, Evidence, Criteria, Result. Each step shows a tick when done and one line of what it holds. `Workbench::step` decides the page and `go_to` is the only way to move; the case bar, the mode buttons, the Review progress panel and the duplicate Clear case and theme buttons are gone. "New case" returns to the start at once when nothing has been entered.
+- **One frame.** Every step page has "Step N of 5", the page's question, Back to the step before and one primary "Continue to …". The gene-sources page uses the same frame. Guided questions are numbered "Question N of 10" so they do not clash with the steps.
+- **The result stays in view** beside every step; "Expand" opens the Result step. On a narrow window a strip shows the class, its review status and "Open result".
+- **One look.** Seven type roles, a 4 px spacing scale, outlined cards and sunken source output, three button levels (one primary per page), and yellow only for blocking states. Theme surfaces were separated (light canvas `#e8e6e0`, dark `#0c0d0f`); `tokens.css` and the starter fallback match.
+- **Fixes found on the way:** leaving Evidence no longer drops the MyVariant/VEP answers; an import made on the Evidence page now opens a report (it showed none); a successful ClinVar import is a green notice, not a warning; one lab-report picker on Evidence (a menu from five reports on) instead of two lists of the same labs; an empty "Notes on this result" section is hidden; the reported-class badge no longer repeats the status pill.
+- **Checks:** `scripts/check.ps1` passed on Windows: app 397 tests (window tests updated to reach pages through the step bar, three new: the step bar path, many reports as a menu, an import on Evidence, plus searches kept when leaving Evidence), the engine and sources suites, and 36 Python tests. Screens were checked by hand in a private copy of the app (light and dark, 1240 and 960 wide) with the published RYR1 variant NM_000540.3:c.7354C>T.
+- **Not run:** `scripts/gui-smoke.ps1` takes over the mouse and keyboard. Its labels were updated for the step bar (Light/Dark now through Settings), but it has not been run against these screens.
+- **Second review (2026-12-15):** an independent read-only review found eight problems; each was checked against the code and fixed (see the table in FRONTEND-AUDIT.md). Owner's decisions: opening a lab report leads to reconstructing its criteria (today's assessment may not be ready yet), and the Result step shows the class and its evidence breakdown together with more room for the evidence. App tests: 403.
+- **Open items closed (2026-12-15):** observations kept on Evidence show under the guided question they bear on ("Kept on Evidence", with the criteria named; showing them counts nothing); the guided questions are named, with a ✓ when every criterion is reviewed and a bar that fills with progress; the dial is small while nothing counts and full size once a criterion does, and a small dial leaves out its inner scale; the empty Variant page lists the six accepted forms, each written as the published RYR1 variant (a test reads every example with the variant parser).
+- **Windows smoke test (2026-12-15): passed** on the seventh run. The earlier runs stopped on script checks written for the old layout: a search that matched the step bar's "Step 4: Criteria" button, a Page Down check on a list that no longer overflows (the window is now made 600 px tall for it), an evidence check made on the Condition page instead of the criteria list, a background probe that landed on a badge (it now reads the window margin), and a click on a report chip that had scrolled away (it now uses "Back to my assessment"). One run found a real bug, fixed with a test: a lab record entered by hand turned on no comparison with today (`add_record` now does, as an import does).
+- **Code review (2026-12-15, Gemini 4 Neon, read-only):** five problems confirmed and fixed, each with a test: removing a lab record left the Evidence page pointing at a removed report (a crash when one was being compared); "Edit unfinished report" opened Evidence on another report; "Copy evidence from {lab}" had no button after the case panel was removed (it is back above today's criteria when the case has reports); a deferred criterion let the Criteria step show its tick (its line now says "N deferred"); the labs-timeline page no control opened any more was removed (the rail on the Result step shows the same timeline). App tests: 413.
+- **Next:** move the step bar's own text sizes into `look.rs`.
+
+## First review and source comparisons (2026-12-14)
+
+- The starting screen maps the two routes. Check a variant, choose a condition and assess the gene link. A supported coordinate can open public evidence directly. Importing reports opens the lab's account. A blank intake can return to the route chooser.
+- The wide layout uses the empty assessment area to show the current task, observations, deferrals and counted criteria. Guided review names the next step, offers a short explanation at each of the ten steps and keeps the count separate from review progress.
+- MyVariant.info and Ensembl VEP run on request for a checked GRCh38 single-base change. A kept finding carries its provider, dataset, allele and retrieval date. It starts unverified. No lookup applies a criterion.
+- The report comparison separates shared citations, criterion mentions and exact text matches. It cannot establish whether two studies included the same people.
+- The review summary can test one unanswered question at a time. It shows changes under allowed strengths without editing the case. It skips criteria that need a guide, including PVS1, and requires an existing class.
+- Automated verification on Windows passed the full project checks, including 726 offline Rust tests and 36 Python tests. All 11 live service tests passed separately. Clinical rules and sign-offs are unchanged.
+- The [first-use walkthrough](review/FIRST-USE.md) paused during onboarding. Resume at variant identity, then check whether the participant can keep a population finding, defer a question and explain what counts. The lab report task remains open.
+- The Windows smoke test now visits both entry routes. A run against the revised screens is pending. It requires exclusive use of the mouse and keyboard.
+
+## Settings audit (2026-12-14)
+
+- Appearance names the actual Windows fonts. The original combination, IBM Plex Mono and JetBrains Mono remain available. Saved choices still use the existing keys. The preview uses a review question and separate samples of code and dial type.
+- Layout shows the width of the evidence panel alongside the selected chart shape. Reset layout and Reset appearance affect only their own controls. Help explains how to start from a coordinate or a report. Help and About no longer offer resets.
+- The dedicated Windows check is `scripts/gui-smoke.ps1 -SettingsOnly`. Like the main smoke test, it takes control of the keyboard and mouse. Checking the macOS window and fonts on a Mac remains open.
+
+## First review (2026-12-14)
+
+- Start with a variant and condition, investigate a lab report, or choose criteria directly. The guided path opens each uncounted rule for review before Apply. The PVS1 guide shows the current question and the final decision.
+- How classification works connects observations, criteria, strengths and classes. The five ranges come from the loaded rules. The guide distinguishes an empty review, a withheld result and uncertain significance. Observation links show the rule names alongside their codes.
+- Windows uses Segoe UI and Consolas by default. On macOS the defaults are the system interface font and Menlo. Saved preferences still take priority. The first review prototype covers both themes and two window sizes.
+- Next, observe first-time users reviewing a coordinate and a lab report. Check whether they can explain a deferred decision and distinguish a lab mention from their own evidence. Human rule review remains open.
+
+## Investigating interpretations (2026-12-14)
+
+- Investigate opens the individual reports for a variant and the curator's observations. A ClinVar import from the case form opens the investigation when it adds reports. The original explanation, named codes and PubMed links stay separate from the criteria entered for a reconstruction.
+- Compare a report with another submission or today's review. The matrix separates mentions, entered strengths, linked observations and reasoning. A missing entry cannot establish that evidence is new. The saved comparison can use any eligible report, with the latest unambiguous report as the default.
+- The review can start with a finding before any criterion is applied. A matching rule hint, a deferred question or another open step can guide navigation. Review summary connects observations and their sources to decisions and shows criteria without linked observations.
+- The review summary offers a separate decision impact check. The suggested order of questions follows review progress and does not predict which answer will change the result. Clinical rule review remains open.
+
 ## Follow-up release checks (2026-12-13)
 
 - Today's general rules withhold the class for PS2 with PM6. This supersedes the 2026-12-02 warning-only choice for new evidence. [ClinGen SVI v1.1, Table 2](https://www.clinicalgenome.org/site/assets/files/3461/svi_proposal_for_de_novo_criteria_v1_1.pdf) assigns one strength from the combined observations. PS1 and PM5 can concern different comparison variants. For the 26 records with both de novo codes, the historical view still counts both. A copy of panel record CA261739 tests that the new decision leaves the earlier record intact.
