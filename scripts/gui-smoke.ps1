@@ -292,6 +292,10 @@ try {
         for ($i = 0; $i -lt 12; $i++) {
             $r = (Find-Button-Like $name).Current.BoundingRectangle
             $area = Get-ListArea
+            # The guided review has a bar at the foot (Previous, Next) that hides what is behind it.
+            # With the 60 taken off below, a button must end 20 above that bar.
+            $foot = (Root).FindFirst([System.Windows.Automation.TreeScope]::Descendants, (Button-Condition "How classification works"))
+            if ($foot) { $area.Bottom = [int]$foot.Current.BoundingRectangle.Y + 40 }
             # Leave a margin at the foot: a button on the very bottom edge can sit
             # under the taskbar, where a click lands outside the app.
             if ($r.Y -ge $area.Top -and ($r.Y + $r.Height) -le ($area.Bottom - 60)) { return }
@@ -1005,7 +1009,6 @@ try {
     Click-Button "Mark BA1 as does not apply"
     Find-Button-Like "Clear the review of BA1*" | Out-Null
     Capture "10-guided-population" | Out-Null
-    Scroll-To-Button "Next*Variant type"
     Click-Button-Like "Next*Variant type"
     Scroll-To-Button "Mark PVS1 as deferred"
     Find-Button-Like "Mark PVS1 as deferred" | Out-Null

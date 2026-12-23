@@ -167,6 +167,11 @@ impl Workbench {
         self.step == Step::Result && !self.page_open()
     }
 
+    /// The explanation is on the screen: always in a wide window, only while reading in a narrow one.
+    pub(super) fn explanation_shown(&self) -> bool {
+        self.reading() || !self.stage.compact.get()
+    }
+
     /// A page opened over the current step: a criterion's page, a strength guide, an open
     /// helper, the gene sources, the primer or the review summary.
     pub(super) fn page_open(&self) -> bool {
@@ -232,7 +237,7 @@ impl Workbench {
             .pb_4()
             .when(rail, |body| body.child(self.rail(variant, cx)))
             .when(!reading, |body| body.child(self.criteria_panel(sheet, cx)))
-            .when(reading || !self.stage.compact.get(), |body| body.child(middle))
+            .when(self.explanation_shown(), |body| body.child(middle))
     }
 }
 

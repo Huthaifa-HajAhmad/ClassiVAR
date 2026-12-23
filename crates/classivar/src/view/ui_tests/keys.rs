@@ -5,14 +5,17 @@
 //! The window is opened the way `main` opens it, so the toolkit's root (which
 //! turns Tab into a focus move) is part of what is tested.
 
-use gpui::{Entity, FocusHandle, KeyDownEvent, KeyUpEvent, Keystroke, TestAppContext, VisualTestContext};
+use gpui::{
+    Entity, FocusHandle, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext, point, px,
+    size,
+};
 use gpui_kit::Focusable;
 use gpui_kit::component::ThemeMode;
 
 use super::window::{draw, open};
 use classivar_core::Strength;
 
-use crate::view::{Choice, Confirm, Editing, Workbench};
+use crate::view::{Choice, Confirm, Editing, Step, Workbench};
 
 /// A window past the opening screen, where the editor and its text boxes are.
 fn open_editor(cx: &mut TestAppContext) -> (Entity<Workbench>, &mut VisualTestContext) {
@@ -166,4 +169,22 @@ fn escape_cancels_a_question_even_while_an_answer_has_the_focus(cx: &mut TestApp
     press(cx, "tab"); // on "Yes, continue"
     press(cx, "escape");
     assert!(workbench.read_with(cx, |this, _| this.confirm.is_none() && !this.today.is_empty()), "Escape means Cancel");
+}
+
+/// A narrow window shows the list or the result, never both. Page Down must move the one on
+/// the screen, also after the result was drawn in the same place before.
+#[gpui::test]
+fn page_down_scrolls_the_criteria_after_the_result_was_shown_in_a_narrow_window(cx: &mut TestAppContext) {
+    let (workbench, cx) = open_editor(cx);
+    cx.simulate_resize(size(px(960.), px(600.)));
+    for step in [Step::Result, Step::Criteria] {
+        workbench.update_in(cx, |this, _, _| this.go_to(step));
+        draw(cx);
+    }
+    cx.simulate_mouse_move(point(px(480.), px(420.)), None, Modifiers::default());
+    press(cx, "pagedown");
+    workbench.read_with(cx, |this, _| {
+        assert!(this.handles.criteria_scroll.offset().y < px(0.), "the visible list moves");
+        assert_eq!(this.handles.result_scroll.offset().y, px(0.), "the hidden result stays");
+    });
 }
