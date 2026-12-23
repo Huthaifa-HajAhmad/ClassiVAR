@@ -8,7 +8,7 @@ pub(super) fn check_applied(
 ) -> Result<(), CaseError> {
     capped("criterion code".to_string(), &applied.code, MAX_APPLIED_CODE_CHARS)?;
     if applied.code.trim().is_empty() {
-        return Err(CaseError::BadReview("criterion code cannot be empty".into()));
+        return Err(CaseError::BadField("criterion code cannot be empty".into()));
     }
     if let Some(situation) = &applied.situation {
         capped("guide answer".to_string(), situation, MAX_GUIDE_ID_CHARS)?;
@@ -21,7 +21,22 @@ pub(super) fn check_applied(
 
 pub(super) fn check_mondo(mondo: Option<&str>, place: &str) -> Result<(), CaseError> {
     if mondo.is_some_and(|id| !crate::condition::is_mondo_id(id)) {
-        return Err(CaseError::BadReview(format!("{place} is not a valid MONDO id")));
+        return Err(CaseError::BadField(format!("{place} is not a valid MONDO id")));
+    }
+    Ok(())
+}
+
+/// The saved registry answer: short texts, few coding names and a real date.
+pub(super) fn check_identity(identity: &VariantIdentity) -> Result<(), CaseError> {
+    if let Some(field) = identity.too_long() {
+        let place = format!("The variant identity's {field}");
+        return Err(CaseError::TooLong { place, max: crate::variant::MAX_IDENTITY_CHARS });
+    }
+    if !crate::date::is_calendar_date(&identity.checked_on) {
+        return Err(CaseError::BadField("the date the variant was checked must be a real YYYY-MM-DD date".into()));
+    }
+    if identity.too_many_coding() {
+        return Err(CaseError::TooManyCodingNames(identity.coding.len()));
     }
     Ok(())
 }
@@ -54,21 +69,21 @@ pub(super) fn check_record(
         }
         capped(place("ClinVar narrative"), &source.narrative, MAX_NARRATIVE_CHARS)?;
         if source.pubmed_ids.len() > MAX_PUBMED_IDS {
-            return Err(CaseError::BadReview(place(&format!("lists more than {MAX_PUBMED_IDS} PubMed IDs"))));
+            return Err(CaseError::BadField(place(&format!("lists more than {MAX_PUBMED_IDS} PubMed IDs"))));
         }
         for pmid in &source.pubmed_ids {
             if !is_valid_pubmed_id(pmid) {
-                return Err(CaseError::BadReview(place("has an invalid ClinVar PubMed ID")));
+                return Err(CaseError::BadField(place("has an invalid ClinVar PubMed ID")));
             }
         }
         if source.accession.trim().is_empty() {
-            return Err(CaseError::BadReview(place("ClinVar accession cannot be empty")));
+            return Err(CaseError::BadField(place("ClinVar accession cannot be empty")));
         }
         if !crate::date::is_calendar_date(&source.imported_on) {
-            return Err(CaseError::BadReview(place("ClinVar import date must be YYYY-MM-DD")));
+            return Err(CaseError::BadField(place("ClinVar import date must be YYYY-MM-DD")));
         }
         if source.last_evaluated.as_deref().is_some_and(|date| !crate::date::is_calendar_date(date)) {
-            return Err(CaseError::BadReview(place("ClinVar evaluation date must be YYYY-MM-DD or absent")));
+            return Err(CaseError::BadField(place("ClinVar evaluation date must be YYYY-MM-DD or absent")));
         }
     }
     Ok(())

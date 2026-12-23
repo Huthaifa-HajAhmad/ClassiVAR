@@ -1,5 +1,25 @@
 # Roadmap
 
+See the [intelligent workbench plan and progress log](WEB-WORKBENCH.md) for the seven browser phases, desktop feature gaps and release checks.
+
+## Account-free browser workbench
+
+The five-step browser preview supports local case files, observations, direct criterion entry, guided PVS1 choices and three result views. The built site can reopen offline after its first visit. An edited variant clears its previous registry identity. A changed condition clears the gene assessment and renaming the condition clears its disease identifier.
+
+The browser and native builds matched across the complete ERepo snapshot and 33 safety scenarios. Suggested, Guided and All criteria now share a case. Browser testing covers custom rules, evidence worksheets, selected ClinVar import, earlier reports, simulations and opt-in recovery. Remaining checks include assistive technology, Safari, curator review and hosting permissions. Keep the desktop application available until these workflows have been verified in the browser.
+
+The first web release keeps case files and scoring on the user's device. A separate Rust service connects the nine public lookup routes. All nine returned data in a local check using the published RYR1 case. The desktop app remains available while browser compatibility is checked.
+
+Before publishing, verify scoring and saved cases against the desktop build, review the workflow with curators and choose a host. The host must forward lookup requests to the service without recording case identifiers in request logs. Shared laboratory workspaces come later. The rules still require independent human review.
+
+### Audit follow-up (2026-12-23)
+
+- **One copy of each rule.** Carry-forward, the next open question, rival criteria and the variant reader live in Rust and serve both apps. The desktop now also suggests a step with a kept observation before steps without one, as the browser did. TypeScript types and size limits are generated from Rust.
+- **Score badges follow the loaded rules.** With a custom rule file, a badge could show a criterion the rules did not give, because the browser kept its own copy of the published limits. CADD, popEVE, EVE, ESM-1v, Pangolin and gnomAD frequency are now shown without a colour, because the rules hold no sourced limit for a colour. No clinical rule changed.
+- **Case files.** Problems name the real field. A file with an unknown field in its saved identity, or an impossible check date, is refused instead of losing that data silently.
+- **Checks.** CI also runs web lint, unused-code, dependency and browser tests. Weekly runs fuzz for real (the build had failed before) and fail when a change in the scoring code goes unnoticed. A failed weekly run opens an issue. Release installers get a signed build record; this first runs at the next release.
+- **Decided against:** a formal proof of the whole engine, feature flags and tracing. The decision table is already checked exhaustively, and the app runs on the user's own computer.
+
 ## Frontend consolidation (2026-12-14, branch feat/ui-consolidation)
 
 The audit and what each finding became are in [FRONTEND-AUDIT.md](review/FRONTEND-AUDIT.md); the rules every screen follows are in [DESIGN.md](design/DESIGN.md).

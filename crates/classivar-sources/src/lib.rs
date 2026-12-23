@@ -8,14 +8,20 @@
 //! Lookups block while they wait for the network. Call them from a background
 //! thread, not from the screen.
 
+#![forbid(unsafe_code)]
+// A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
 pub mod allele_registry;
 pub mod clingen;
 pub mod clinvar;
 pub mod cspec;
 mod date;
 pub mod g2p;
+pub mod gnomad;
 pub mod myvariant;
 pub mod panelapp;
+pub mod protvar;
 pub mod vep;
 
 use std::sync::OnceLock;
@@ -185,6 +191,34 @@ pub(crate) fn get(url: &str, query: &[(&str, &str)], accept: &str, max_bytes: u6
 pub(crate) fn get_ok(url: &str, query: &[(&str, &str)], accept: &str, max_bytes: u64) -> Result<String, SourceError> {
     let reply = get(url, query, accept, max_bytes)?;
     if (200..300).contains(&reply.status) { Ok(reply.body) } else { Err(SourceError::Status(reply.status)) }
+}
+
+/// POST a JSON request body with the shared timeout, user-agent, retry backoff and byte cap.
+pub(crate) fn post_json(url: &str, body: &str, accept: &str, max_bytes: u64) -> Result<Reply, SourceError> {
+    let agent = http_agent();
+    let mut last_failure = SourceError::Network("no attempt was made".to_string());
+    for attempt in 0..TRIES {
+        if attempt > 0 {
+            std::thread::sleep(backoff(attempt - 1));
+        }
+        let request = agent.post(url).header("Accept", accept).header("Content-Type", "application/json");
+        let mut response = match request.send(body) {
+            Ok(response) => response,
+            Err(ureq::Error::Timeout(_)) => {
+                last_failure = SourceError::Timeout;
+                continue;
+            }
+            Err(error) => return Err(describe(error)),
+        };
+        let status = response.status().as_u16();
+        if let Some(failure) = temporary_failure(status) {
+            last_failure = failure;
+            continue;
+        }
+        let text = response.body_mut().with_config().limit(max_bytes).read_to_string().map_err(describe)?;
+        return Ok(Reply { status, body: text });
+    }
+    Err(last_failure)
 }
 
 #[cfg(test)]

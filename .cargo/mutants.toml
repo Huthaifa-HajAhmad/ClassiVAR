@@ -1,0 +1,19 @@
+# Which code `cargo mutants -p classivar-core` changes, line by line, to check that a test
+# notices. These files decide points, classes and how saved evidence is carried forward.
+examine_globs = [
+  "crates/classivar-core/src/assess/*.rs",
+  "crates/classivar-core/src/combining_table.rs",
+  "crates/classivar-core/src/carry.rs",
+  "crates/classivar-core/src/case/next_step.rs",
+]
+timeout_multiplier = 5.0
+# Changes that cannot alter a result, and test code.
+exclude_re = [
+  "replace verify", "in verify",
+  # A VUS candidate in a doubtful gene is VUS on both paths.
+  "replace > with >= in Decision::class",
+  # The step on the screen is filtered out before, so the two numbers are never equal.
+  "replace < with <= in CaseReview::next_step",
+  # Only BA1 has the stand-alone strength, so "and" and "or" pick the same item here.
+  "ba1_exception.rs:\\d+:71: replace && with \\|\\| in Assessment::ba1_excluded",
+]

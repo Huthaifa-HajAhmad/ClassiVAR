@@ -20,8 +20,8 @@ accepted = [
     "Zlib",
     "0BSD",
 ]
-# The platforms the app ships on.
-targets = ["x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin"]
+# The platforms ClassiVAR builds for (desktop installers and WebAssembly engine).
+targets = ["x86_64-pc-windows-msvc", "x86_64-apple-darwin", "aarch64-apple-darwin", "wasm32-unknown-unknown"]
 # Test-only packages are not shipped.
 ignore-dev-dependencies = true
 ignore-build-dependencies = true

@@ -90,3 +90,22 @@ fn check_helper(step: &ReviewStep) -> Result<(), RuleError> {
         step.id
     )))
 }
+
+impl RuleSet {
+    /// Every criterion of `applied` that cannot be used with `code`, in rule order. A helper
+    /// reading for `code` then offers to replace all of them instead of a plain Apply.
+    pub fn rivals(&self, applied: impl Fn(&str) -> bool, code: &str) -> Vec<&str> {
+        let mut found = Vec::new();
+        for pair in &self.exclusive_pairs {
+            let other = match code {
+                _ if pair.a == code => pair.b.as_str(),
+                _ if pair.b == code => pair.a.as_str(),
+                _ => continue,
+            };
+            if applied(other) && !found.contains(&other) {
+                found.push(other);
+            }
+        }
+        found
+    }
+}

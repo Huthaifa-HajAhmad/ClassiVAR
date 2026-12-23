@@ -1,0 +1,175 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearLookupCache } from '../../lib/api';
+import type { CaseFile } from '../../lib/types';
+import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
+import { EMPTY_ASSESSMENT } from '../../test-fixtures/variantIntake';
+import { EvidenceStep } from './EvidenceStep';
+
+describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states', () => {
+  beforeEach(() => {
+    clearLookupCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('retrieves public sources in one click without a consent checkbox, handles per-source retry, and shows ProtVar + gnomAD v4.1', async () => {
+    const user = userEvent.setup();
+    let vepCalls = 0;
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/vep')) {
+        vepCalls += 1;
+        if (vepCalls === 1) throw new TypeError('VEP unreachable');
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            source: 'Ensembl VEP',
+            fetched_on: '2026-12-22',
+            data: [{ title: 'REVEL (Ensembl VEP)', detail: 'RYR1 NM_000540.3: score 0.828' }],
+          }),
+        };
+      }
+      if (url.endsWith('/gnomad')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            source: 'gnomAD v4.1',
+            fetched_on: '2026-12-22',
+            data: [{ title: 'gnomAD v4.1 exomes', detail: '1 of 1461264 alleles' }],
+          }),
+        };
+      }
+      if (url.endsWith('/protvar')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            source: 'EMBL-EBI ProtVar',
+            fetched_on: '2026-12-22',
+            data: [{ title: 'AlphaMissense (ProtVar)', detail: '0.9916 (PATHOGENIC)' }],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, source: 'Public Source', fetched_on: '2026-12-22', data: [] }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <EvidenceStep
+        caseFile={{ ...REAL_RYR1_CASE, records: [] }}
+        assessment={EMPTY_ASSESSMENT}
+        onChange={vi.fn()}
+        onGoTo={vi.fn()}
+      />,
+    );
+
+    // Zero automatic requests on mount, and no unnecessary consent checkbox wall.
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(document.getElementById('chk-background-consent')).toBeNull();
+    expect(document.getElementById('btn-background-retrieve')).not.toBeDisabled();
+
+    await user.click(document.getElementById('btn-background-retrieve')!);
+    expect(await screen.findByText('gnomAD v4.1 exomes')).toBeInTheDocument();
+    expect(await screen.findByText('AlphaMissense (ProtVar)')).toBeInTheDocument();
+    expect(await screen.findByText(/Ensembl VEP.*lookup failed/i)).toBeInTheDocument();
+
+    await user.click(document.getElementById('btn-bg-retry-vep')!);
+    await waitFor(() => {
+      expect(screen.getByText('REVEL (Ensembl VEP)')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('link', { name: /dbNSFP/i })).toHaveAttribute(
+      'href',
+      'https://query.dbnsfp.org/variant/19-38500636-C-T',
+    );
+
+    await user.click(document.getElementById('btn-toggle-source-coverage')!);
+    expect(screen.getByText(/All of Us Research Program Data Browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/dbNSFP \(query\.dbnsfp\.org\)/i)).toBeInTheDocument();
+  });
+
+  it('shows distinct empty states for Observations and Lab reports instead of open blank forms', () => {
+    const caseFile: CaseFile = {
+      ...REAL_RYR1_CASE,
+      records: [],
+      review: { decisions: {}, facts: {}, observations: [] },
+      identity: { ...REAL_RYR1_CASE.identity!, clinvar_variation: null },
+    };
+    render(
+      <EvidenceStep
+        caseFile={caseFile}
+        assessment={EMPTY_ASSESSMENT}
+        onChange={vi.fn()}
+        onGoTo={vi.fn()}
+      />,
+    );
+
+    expect(document.querySelectorAll('.empty-state').length).toBeGreaterThanOrEqual(2);
+    expect(document.getElementById('obs-finding')).toBeNull();
+    expect(document.getElementById('lab-name-input')).toBeNull();
+    expect(screen.getByText(/No ClinVar variation ID was reported/i)).toBeInTheDocument();
+    expect(document.getElementById('btn-show-clinvar-lookup')).toBeInTheDocument();
+  });
+
+  it('marks indel HGVS ineligible for gnomAD/ProtVar and tags observations on HGVS mismatch', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn().mockReturnValue(null);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          source: 'gnomAD v4.1',
+          fetched_on: '2026-12-22',
+          data: [{ title: 'gnomAD v4.1 exomes', detail: '2 of 1000 alleles' }],
+        }),
+      }),
+    );
+
+    render(
+      <EvidenceStep
+        caseFile={{ ...REAL_RYR1_CASE, records: [] }}
+        assessment={EMPTY_ASSESSMENT}
+        onChange={onChange}
+        onGoTo={vi.fn()}
+      />,
+    );
+
+    const hgvsInput = document.getElementById('evidence-hgvs-input')!;
+    await user.clear(hgvsInput);
+    await user.type(hgvsInput, 'NC_000017.11:g.43057065dup');
+    expect(document.querySelector('#background-retrieval-section .status-chip strong')).toHaveTextContent('—');
+
+    await user.clear(hgvsInput);
+    await user.type(hgvsInput, 'NC_000012.12:g.111263815T>C');
+    expect(screen.getByText(/Queried HGVS differs from this case/i)).toBeInTheDocument();
+
+    await user.click(document.getElementById('btn-lookup-gnomad')!);
+    await user.click(await screen.findByRole('button', { name: /keep as observation/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        review: expect.objectContaining({
+          observations: expect.arrayContaining([
+            expect.objectContaining({
+              finding: expect.stringContaining('[Query NC_000012.12:g.111263815T>C] gnomAD v4.1 exomes'),
+            }),
+          ]),
+        }),
+      }),
+    );
+  });
+});

@@ -51,6 +51,16 @@ fn a_description_that_names_two_builds_is_refused() {
 }
 
 #[test]
+fn a_build_after_the_protein_change_is_still_read() {
+    assert_eq!(parse("NC_000019.10:g.38500636C>T (p.Arg2452Trp) (GRCh37)"), Err(NotationProblem::TwoBuilds));
+    assert_eq!(parse("19-38500636-C-T (p.Arg2452Trp) (hg38)"), parse("19-38500636-C-T (hg38)"));
+    assert_eq!(parse("19-38500636-C-T (P.Arg2452Trp)"), parse("19-38500636-C-T"));
+    assert_eq!(parse("19-38500636-C-T (p.(Arg2452Trp))"), parse("19-38500636-C-T"));
+    // A bracket lost while copying does not stop the lookup.
+    assert_eq!(parse("19-38500636-C-T (p.Arg2452Trp"), parse("19-38500636-C-T"));
+}
+
+#[test]
 fn positions_are_written_as_genomic_hgvs_on_the_chosen_build() {
     // The BRCA1 example as a VCF row: the T is the anchor base, G is inserted.
     let expected = "NC_000017.11:g.43057062_43057063insG";

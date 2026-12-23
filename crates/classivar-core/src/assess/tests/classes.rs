@@ -158,6 +158,14 @@ fn both_sides_met_gives_vus_in_the_classic_table() {
 }
 
 #[test]
+fn evidence_on_one_side_only_is_never_called_conflicting() {
+    for one_sided in [vec![], vec![("PS3", Strong), ("PM1", Moderate)], vec![("BS1", Strong), ("BP4", Supporting)]] {
+        let a = apply(&one_sided);
+        assert!(!a.warnings.contains(&Warning::ConflictingEvidence), "{one_sided:?}");
+    }
+}
+
+#[test]
 fn both_sides_met_withholds_the_class_instead_of_adding_up() {
     // PS1 + PS3 meets Pathogenic (2 strong); BS1 + BS2 + BS4 meets Benign. The points
     // alone would say -4: a confident Likely benign for evidence the table calls uncertain.

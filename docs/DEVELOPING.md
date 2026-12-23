@@ -55,10 +55,10 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
 ```sh
-./scripts/check.sh
+sh scripts/check.sh
 ```
 
-Both scripts require Python 3.11+ and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests and `scripts/check_quality.py`. The last check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
+Both scripts require Python 3.11+, Node.js 22.24+, the `wasm32-unknown-unknown` target, matching `wasm-bindgen-cli`, and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests, `scripts/check_quality.py`, the locked WebAssembly build and native-parity check, and the web test suite and production build. The quality check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
 
 Use `python scripts/check_quality.py reports` to check just the reports. Use `python scripts/check_quality.py sources release` for size and release checks. Run commands from the workspace root. See [Robustness checks](ROBUSTNESS.md) for parser tests and mutation testing.
 
@@ -124,7 +124,7 @@ It is Windows-only because it drives UI Automation. The paths it does **not** co
 | ClinGen/G2P/PanelApp access | `crates/classivar-sources/src/` |
 | screen state, its types and the constructor | `crates/classivar/src/view.rs` |
 | what a click or key does, earlier records, gene lookups, save and open, the question window | `crates/classivar/src/view/` (`actions.rs`, `records.rs`, `gene.rs`, `case_io.rs`, `confirm.rs`) |
-| bringing saved or copied evidence onto today's rules | `crates/classivar/src/view/evidence.rs` (`carry_forward`) |
+| bringing saved or copied evidence onto today's rules | `crates/classivar-core/src/carry.rs` (`carry_forward`), for both apps |
 | drawing (top bar, panels, criteria, result, history) | `crates/classivar/src/view/panels/` (one file per panel) |
 | the Evidence helpers bar (which helpers show, and their buttons) | `crates/classivar/src/view/panels/helper_bar.rs` |
 | an evidence helper: what its typed values mean, and its panel | `crates/classivar/src/view/panels/helpers/` (one file each); its open/typed state is in `crates/classivar/src/view/helper_state.rs` |
@@ -198,4 +198,6 @@ Before asking for review:
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs fmt (once), clippy, tests and build (each on Windows **and** macOS — both block a merge since the first green macOS build, run 42086149175) and `cargo audit` as separate jobs that run side by side, so a run takes as long as its slowest job. Only runs on `main` save the build cache; pull requests read it. `.github/workflows/live-sources.yml` runs the live source tests weekly. Run [42086149175](https://github.com/Huthaifa-HajAhmad/ClassiVAR/actions/runs/42086149175) on 2026-11-05 was the first fully green run; put the newest green run URL in `docs/ROADMAP.md` under D3.
+`.github/workflows/ci.yml` runs fmt (once), clippy, tests and build (each on Windows **and** macOS — both block a merge since the first green macOS build, run 42086149175), the browser app (lint, unused code, tests, build, `npm audit` of what ships, and the offline browser tests) and `cargo audit` as separate jobs that run side by side, so a run takes as long as its slowest job. Only runs on `main` save the build cache; pull requests read it. `.github/workflows/live-sources.yml` runs the live source tests weekly. Run [42086149175](https://github.com/Huthaifa-HajAhmad/ClassiVAR/actions/runs/42086149175) on 2026-11-05 was the first fully green run; put the newest green run URL in `docs/ROADMAP.md` under D3.
+
+GitHub protects `main`: a change arrives through a pull request, and these `ci.yml` jobs must pass. When you rename a job, rename it in the "Default" ruleset too (Settings, Rules), or pull requests wait forever for the old name. An administrator can merge past a failed check. GitHub also reports vulnerable dependencies and refuses a push that holds a known kind of secret.

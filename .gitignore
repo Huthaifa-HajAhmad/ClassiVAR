@@ -1,4 +1,9 @@
 /target
+/web/node_modules/
+/web/dist/
+/web/src/pkg/
+/web/test-results/
+/web/playwright-report/
 *.log
 # OS clutter
 .DS_Store
@@ -11,3 +16,9 @@ Thumbs.db
 # Cache of the design hook; the shared settings in .impeccable/config.json are kept.
 .impeccable/hook.cache.json
 .impeccable/config.local.json
+
+# Claude Code mirror of the Kanvas skill; canonical copy lives in .agents/skills/kanvas/
+/.claude/skills/kanvas/
+
+__pycache__/
+*.pyc

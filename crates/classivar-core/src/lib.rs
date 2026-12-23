@@ -4,8 +4,13 @@
 //! curator applied, and explains the result. Keeping it separate makes it easy
 //! to test and lets other programs reuse it.
 
+#![forbid(unsafe_code)]
+// A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
 pub mod assess;
 pub mod benchmark;
+pub mod carry;
 pub mod case;
 pub mod combining_table;
 pub mod condition;
@@ -18,6 +23,7 @@ pub mod variant;
 pub use assess::{
     Applied, AssessError, Assessment, Conflict, Counting, Item, MAX_REASON_CHARS, NextClass, TodayLimits, Warning,
 };
+pub use carry::carry_forward;
 pub use case::{
     CASE_FORMAT, CaseError, CaseFile, GeneDecision, MAX_LAB_CHARS, MAX_RECORDS, MAX_REVIEW_ANSWER_CHARS,
     MAX_REVIEW_ENTRIES, MAX_REVIEW_NAME_CHARS, MAX_SOURCE_CHARS, MAX_VARIANT_CHARS, MAX_YEAR, MIN_YEAR, Progress,
@@ -38,9 +44,14 @@ pub use rules::{
     max_credible_frequency,
 };
 
-/// Is this text shaped like a gene symbol? Letters, digits and hyphens, up to 20
-/// characters, ignoring spaces around it. The same rule is used by source lookups.
+/// The longest gene symbol, in characters.
+pub const MAX_GENE_SYMBOL_CHARS: usize = 20;
+
+/// Is this text shaped like a gene symbol? Letters, digits and hyphens, up to
+/// `MAX_GENE_SYMBOL_CHARS`, ignoring spaces around it. The same rule is used by source lookups.
 pub fn is_gene_symbol(text: &str) -> bool {
     let text = text.trim();
-    !text.is_empty() && text.len() <= 20 && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    !text.is_empty()
+        && text.len() <= MAX_GENE_SYMBOL_CHARS
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }

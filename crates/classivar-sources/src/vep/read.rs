@@ -59,6 +59,18 @@ struct RawFrequency {
     gnomadg: Option<f64>,
 }
 
+#[derive(Deserialize)]
+struct RawSpliceAi {
+    #[serde(rename = "DS_AG")]
+    ds_ag: Option<f64>,
+    #[serde(rename = "DS_AL")]
+    ds_al: Option<f64>,
+    #[serde(rename = "DS_DG")]
+    ds_dg: Option<f64>,
+    #[serde(rename = "DS_DL")]
+    ds_dl: Option<f64>,
+}
+
 /// One transcript's effect on the variant, for one alternate allele.
 #[derive(Deserialize)]
 struct RawTranscript {
@@ -73,6 +85,8 @@ struct RawTranscript {
     sift_score: Option<f64>,
     polyphen_prediction: Option<String>,
     polyphen_score: Option<f64>,
+    revel: Option<f64>,
+    spliceai: Option<RawSpliceAi>,
 }
 
 pub(crate) fn read_reply(status: u16, body: &str, snv: &Substitution) -> Result<Vec<Finding>, SourceError> {
@@ -158,7 +172,7 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
             });
         }
     }
-    found.extend(prediction_findings(site, alternate));
+    found.extend(prediction_findings(site, alternate)?);
     if found.iter().any(|item| item.text.chars().count() > classivar_core::case::MAX_OBSERVATION_CHARS) {
         return Err(SourceError::Unexpected("A finding exceeds the observation length limit".into()));
     }
@@ -180,14 +194,38 @@ fn is_dbsnp_record_of(record: &RawColocated, snv: &Substitution) -> bool {
         && alleles.contains(&alternate)
 }
 
-/// SIFT and PolyPhen-2 for a named transcript of this allele: the
+fn check_unit_score(value: f64, label: &str) -> Result<f64, SourceError> {
+    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+        return Err(SourceError::Unexpected(format!("Ensembl reported an invalid {label} score")));
+    }
+    Ok(value)
+}
+
+fn spliceai_finding(place: &str, sp: &RawSpliceAi) -> Result<Option<Finding>, SourceError> {
+    let mut parts = Vec::new();
+    let mut max_delta: Option<f64> = None;
+    for (name, raw) in [("AG", sp.ds_ag), ("AL", sp.ds_al), ("DG", sp.ds_dg), ("DL", sp.ds_dl)] {
+        if let Some(val) = raw {
+            let v = check_unit_score(val, "SpliceAI")?;
+            max_delta = Some(max_delta.map_or(v, |prev| prev.max(v)));
+            parts.push(format!("{name} {v:.2}"));
+        }
+    }
+    Ok(max_delta.map(|max| Finding {
+        pmids: Vec::new(),
+        source: "SpliceAI (Ensembl VEP)".to_string(),
+        text: format!("{place}: max delta {max:.2} ({})", parts.join(", ")),
+    }))
+}
+
+/// Predictions for a named transcript of this allele: the
 /// MANE Select transcript, or the canonical one when there is no MANE Select.
-fn prediction_findings(site: &RawSite, alternate: &str) -> Vec<Finding> {
+fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, SourceError> {
     let for_allele = || site.transcript_consequences.iter().filter(|t| t.variant_allele.as_deref() == Some(alternate));
     let Some(transcript) =
         for_allele().find(|t| t.mane_select.is_some()).or_else(|| for_allele().find(|t| t.canonical == Some(1)))
     else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let gene = transcript.gene_symbol.as_deref().unwrap_or("unknown gene");
     let transcript_name = match &transcript.mane_select {
@@ -217,7 +255,20 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Vec<Finding> {
             text: format!("{place}: {prediction}{score}"),
         });
     }
-    found
+    if let Some(revel) = transcript.revel {
+        let score = check_unit_score(revel, "REVEL")?;
+        found.push(Finding {
+            pmids: Vec::new(),
+            source: "REVEL (Ensembl VEP)".to_string(),
+            text: format!("{place}: score {score:.3}"),
+        });
+    }
+    if let Some(sp) = &transcript.spliceai
+        && let Some(item) = spliceai_finding(&place, sp)?
+    {
+        found.push(item);
+    }
+    Ok(found)
 }
 
 fn score_text(score: Option<f64>) -> String {

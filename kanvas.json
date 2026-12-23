@@ -1,0 +1,451 @@
+{
+  "kanvas": 1,
+  "title": "ClassiVAR",
+  "groups": [
+    {
+      "id": "RL",
+      "name": "Rules, Safeguards & Evidence"
+    },
+    {
+      "id": "UI",
+      "name": "Guided Workbench & UI"
+    },
+    {
+      "id": "GA",
+      "name": "Release Gates"
+    },
+    {
+      "id": "WB",
+      "name": "Web"
+    },
+    {
+      "id": "IW",
+      "name": "Intelligent workbench"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "RL-01",
+      "title": "Rule 0.10.0: PM3 helper, BA1 reference, CI green on Windows & macOS",
+      "state": "done",
+      "group": "RL",
+      "at": "2026-11-05T18:06:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#1` · Tags: `review`, `cargo`.\n\nImplemented PM3 patients helper, BA1 exception reference, de novo coverage, review follow-ups, and green Windows + macOS CI (`bf67c55` -> `6182eff`).",
+      "notes": [
+        {
+          "at": "2026-11-05T18:56:00Z",
+          "by": "opencode",
+          "text": "CI fully green across audit, windows-latest, and macos-15-intel (run 42086149175)."
+        },
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified merged on `main` (superseded by PRs #6–#19). Open curator review tracked in `GA-01`."
+        }
+      ]
+    },
+    {
+      "id": "UI-01",
+      "title": "Code-review pass: fix review findings, shared appearance settings (PR #17)",
+      "state": "done",
+      "group": "UI",
+      "at": "2026-11-08T16:12:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#2` · Tags: `review`, `fix`.\nPR: https://github.com/Huthaifa-HajAhmad/ClassiVAR/pull/17\n\nAddressed full code-review findings (`d66794b` on `main`, plus PR #17 `f7511fe` with 598 passing tests).",
+      "notes": [
+        {
+          "at": "2026-12-04T18:34:00Z",
+          "by": "opencode",
+          "text": "Review findings fixed and shipped in PR #17 (`f7511fe`), 598 tests passing."
+        },
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified PR #17 MERGED (`2026-12-04`)."
+        }
+      ]
+    },
+    {
+      "id": "UI-02",
+      "title": "Implement guided assessment in the existing workbench (PR #13 & #14)",
+      "state": "done",
+      "group": "UI",
+      "at": "2026-11-26T19:48:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#37`.\nPR: https://github.com/Huthaifa-HajAhmad/ClassiVAR/pull/13\n\nGuided assessment across all 28 criteria in 10 approved `[[path]]` steps, saved exclusions/deferrals, Guided/Free switch, sourced facts/hints, and Windows GUI smoke verification.",
+      "notes": [
+        {
+          "at": "2026-11-27T13:09:00Z",
+          "by": "claude-code",
+          "text": "Shipped PR #13 (`01379e0`) and PR #14 (`4858cec`), 542 tests + GUI smoke passing."
+        },
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified PR #13 and PR #14 MERGED (`2026-11-27`). Human review of AI-drafted facts/hints tracked in `GA-01`."
+        }
+      ]
+    },
+    {
+      "id": "RL-02",
+      "title": "Release safeguards and rules 0.15.1-draft (PR #18)",
+      "state": "done",
+      "group": "RL",
+      "at": "2026-12-13T09:23:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#45` · Tags: `review`.\nPR: https://github.com/Huthaifa-HajAhmad/ClassiVAR/pull/18\n\nCommit `8cf8cdc`: merge gate (640 Rust, 36 Python), live-service tests, UI smoke, installer contents, and all 9 CI checks (including Linux Kani proof) passed.",
+      "notes": [
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified PR #18 MERGED (`2026-12-13`). Remaining macOS/signing/fuzzing/clinical-review items consolidated into `GA-01` and `GA-02`."
+        }
+      ]
+    },
+    {
+      "id": "RL-03",
+      "title": "Connect ClinVar reasoning and independent variant review",
+      "state": "done",
+      "group": "RL",
+      "deps": ["RL-02"],
+      "at": "2026-12-14T06:50:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#46`.\n\nClinVar explanations and publication links, independent observations, report comparison matrix, guided start, Settings audit, and full + Settings-only Windows GUI smoke verification (682 Rust + 36 Python tests).",
+      "notes": [
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified merged via PR #19 (`2026-12-15`)."
+        }
+      ]
+    },
+    {
+      "id": "RL-04",
+      "title": "Gather variant evidence, compare sources, and guide first-time reviewers",
+      "state": "done",
+      "group": "RL",
+      "deps": ["RL-03"],
+      "at": "2026-12-14T14:06:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#47`.\n\nPublic evidence lookups, overlapping published source comparisons, decision impact, reworked opening screens at 960x600, and first-use walkthrough (`f6c0745`, 726 Rust + 36 Python + 11 live tests).",
+      "notes": [
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified merged via PR #19 (`2026-12-15`). Remaining participant walkthrough tracked in `GA-02`."
+        }
+      ]
+    },
+    {
+      "id": "UI-03",
+      "title": "Frontend audit and UI consolidation (one 5-step path, design system v2, PR #19)",
+      "state": "done",
+      "group": "UI",
+      "deps": ["RL-04"],
+      "at": "2026-12-14T17:54:00Z",
+      "by": "kanzo-port",
+      "desc": "Ported from Kanzo `classivar#48` · Tags: `ui`, `ux`.\nPR: https://github.com/Huthaifa-HajAhmad/ClassiVAR/pull/19\n\nRoute enum replacing overlay booleans, persistent 5-step navigator, always-visible result, design system v2 tokens in `look.rs`, Windows smoke passed, and all 6 code-review findings fixed in `6efec1f` (413 app tests).",
+      "notes": [
+        {
+          "at": "2026-12-17T08:02:00Z",
+          "by": "gemini",
+          "text": "Verified PR #19 MERGED (`2026-12-15`)."
+        }
+      ]
+    },
+    {
+      "id": "GA-01",
+      "title": "Qualified human clinical review of rule content, fact questions & hints",
+      "state": "proposed",
+      "group": "GA",
+      "deps": ["UI-03"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "Consolidated from `classivar#1`, `#37`, `#45`: rule content (`rules/acmg-amp-points.toml` / `rules/review-signoff.toml`) and AI-drafted fact questions/hints remain marked `UNVERIFIED` pending qualified human clinical curator sign-off before public clinical release."
+    },
+    {
+      "id": "GA-02",
+      "title": "Cross-platform release checks: macOS, signing, install/uninstall, fuzzing & walkthrough",
+      "state": "proposed",
+      "group": "GA",
+      "deps": ["UI-03"],
+      "at": "2026-12-17T08:02:00Z",
+      "by": "gemini",
+      "desc": "Consolidated from `classivar#45`, `#46`, `#47` (`docs/review/RELEASE-REVIEW.md` & `docs/review/FIRST-USE.md`):\n- Manual macOS verification + native Light/Dark/large-text check\n- Code signing & install/uninstall test\n- Long Linux fuzzing run\n- Complete participant-led first-use walkthrough from variant identity checkpoint"
+    },
+    {
+      "id": "WB-01",
+      "title": "Run the Rust engine in a browser",
+      "state": "done",
+      "group": "WB",
+      "at": "2026-12-21T12:40:57Z",
+      "by": "codex",
+      "desc": "Compare WebAssembly results with native results on the published benchmark and check withheld results.",
+      "notes": [
+        {
+          "at": "2026-12-21T12:58:15Z",
+          "by": "codex",
+          "text": "The compiled browser engine matched native Rust on all 13,864 ERepo rows and 33 safety cases. Independent rule review remains open."
+        },
+        {
+          "at": "2026-12-22T18:14:31Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-22T18:14:31Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "WB-02",
+      "title": "Connect public evidence sources",
+      "state": "done",
+      "group": "WB",
+      "at": "2026-12-21T12:40:57Z",
+      "by": "codex",
+      "desc": "Look up public data on request without sending case files. Show failures separately from empty results.",
+      "notes": [
+        {
+          "at": "2026-12-21T12:58:15Z",
+          "by": "codex",
+          "text": "All nine lookup routes returned RYR1 results. Three offline service tests and all eleven live source tests passed."
+        },
+        {
+          "at": "2026-12-22T18:15:03Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-22T18:15:03Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "WB-03",
+      "title": "Build the account-free browser workbench",
+      "state": "done",
+      "group": "WB",
+      "deps": ["WB-01"],
+      "at": "2026-12-21T12:40:57Z",
+      "by": "codex",
+      "desc": "Review a case through all five steps and reopen it locally. Check light and dark layouts, review status and explicit evidence choices.",
+      "notes": [
+        {
+          "at": "2026-12-21T12:58:15Z",
+          "by": "codex",
+          "text": "Local preview built. All 29 web tests and the Edge review and offline journeys passed. See the web guide for features that still require the desktop app."
+        },
+        {
+          "at": "2026-12-22T18:14:39Z",
+          "by": "human",
+          "text": "Started in the board."
+        }
+      ],
+      "started": {
+        "at": "2026-12-22T18:14:39Z",
+        "by": "human"
+      }
+    },
+    {
+      "id": "WB-04",
+      "title": "Verify the public release",
+      "state": "proposed",
+      "group": "WB",
+      "deps": ["WB-02", "WB-03"],
+      "at": "2026-12-21T12:40:57Z",
+      "by": "codex",
+      "desc": "Check browser journeys and desktop compatibility, document remaining gaps and agree on hosting before publishing.",
+      "notes": [
+        {
+          "at": "2026-12-21T12:58:15Z",
+          "by": "codex",
+          "text": "Windows checks passed. Public hosting, provider limits, a curator walkthrough and other browsers remain open. No public site has been deployed."
+        }
+      ]
+    },
+    {
+      "id": "IW-01",
+      "title": "Audit the browser and desktop workflows",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Trace RYR1 and BRCA1 journeys and inventory every unfinished desktop feature, source and safeguard. Record gaps and measurable acceptance checks.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:38Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:05:36Z",
+          "by": "codex",
+          "text": "Traced two published variants in Edge and mapped desktop gaps to the remaining phases. Check the recorded timings and the manual ClinVar entry gap in the workbench plan."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:38Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-02",
+      "title": "Prototype the shared workspace",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Verify alignment, accessible controls, responsive layout and empty, loading, failure, withheld and scored states in both themes before implementation.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:38Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:09:13Z",
+          "by": "codex",
+          "text": "The prototype passed seven states across both themes and three sizes. The shared interpretation panel supports keyboard and pointer resizing and collapse. Check the narrow layout and sticky case summary."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:38Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-03",
+      "title": "Resolve variants and suggest fields",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Test searchable choices, identity, gene, condition, inheritance, build, provenance and invalidation when inputs change.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:38Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:22:10Z",
+          "by": "codex",
+          "text": "Tested ambiguous and delayed registry responses, allele changes with evidence, manual edits, sourced suggestions, reopening and clearing optional recent values. Check that switching variants requires an explicit decision."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:38Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-04",
+      "title": "Retrieve evidence and structure ClinVar reports",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Consent-based prefetch, reuse, retry, source dates and explicit import of structured ClinVar submissions. No automatic evidence counting.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:38Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:23:35Z",
+          "by": "codex",
+          "text": "The live BRCA1 journey passed import, duplicate checks, download, reopening and reconstruction. Verify the source details and the shortening notice on long submissions. Imported codes never count automatically."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:38Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-05",
+      "title": "Add Suggested and restore evidence helpers",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Test deterministic prioritization, reasons and shared state across all three views. Restore desktop evidence worksheets, guides and custom rules.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:39Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:22:10Z",
+          "by": "codex",
+          "text": "Suggested ranks unresolved questions. All three views share one case. The tests cover draft notes, explicit decisions, seven worksheet families, invalid inputs and custom rules. The full native comparison passed. Check a suggested question and confirm evidence changes only after applying."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:39Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-06",
+      "title": "Compare, simulate and recover",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Verify timeline, report reconstruction, comparison, what-if, conflicts, provenance, undo and opt-in recovery without changing saved scoring.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:39Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:11:59Z",
+          "by": "codex",
+          "text": "Edge verified condition separation, simulation without saved changes, print styles, recovery and deletion in both themes. Check reconstruction after ClinVar import next."
+        },
+        {
+          "at": "2026-12-21T18:17:13Z",
+          "by": "codex",
+          "text": "Edge verified condition separation, earlier report reconstruction, simulation without saved changes, undo boundaries, print styling, local recovery and deletion. Try reconstructing an imported report and confirm today stays unchanged."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:39Z",
+        "by": "codex"
+      }
+    },
+    {
+      "id": "IW-07",
+      "title": "Verify browser release readiness",
+      "state": "done",
+      "group": "IW",
+      "at": "2026-12-21T18:02:16Z",
+      "by": "codex",
+      "desc": "Test real journeys, browser support, accessibility, offline operation, performance and parity. Document unresolved release decisions.",
+      "notes": [
+        {
+          "at": "2026-12-21T18:03:39Z",
+          "by": "codex",
+          "text": "Follow the phase acceptance checks in the workbench plan."
+        },
+        {
+          "at": "2026-12-21T18:23:35Z",
+          "by": "codex",
+          "text": "The Windows gate, 99 web tests, production build, native parity, live lookups and four Edge journeys passed. Automated accessibility checks found no remaining violations in the sampled states. Review remaining Chrome, Safari, screen reader, curator and deployment checks before release."
+        }
+      ],
+      "started": {
+        "at": "2026-12-21T18:03:39Z",
+        "by": "codex"
+      }
+    }
+  ]
+}

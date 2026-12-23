@@ -1,0 +1,288 @@
+/* Resize handle between main stage and live interpretation */
+.interp-handle {
+  flex: 0 0 24px;
+  min-width: 24px;
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 84px 0 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.interp-handle::before {
+  content: "";
+  width: 4px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--input-border);
+  position: sticky;
+  top: 120px;
+  transition: background-color 120ms ease, width 120ms ease;
+}
+
+.interp-handle:hover::before,
+.interp-handle:focus-visible::before,
+.interp-handle.is-dragging::before {
+  background: var(--foreground);
+  width: 5px;
+}
+
+.interp-handle:focus-visible,
+.interp-dock-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Collapsible, resizable interpretation pane */
+.interpretation-pane {
+  flex: 0 0 var(--interp-width);
+  width: var(--interp-width);
+  min-width: 260px;
+  max-width: 520px;
+  position: sticky;
+  top: 64px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.interp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 14px 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.interp-head .t-label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Result side panel inside the shared interpretation pane */
+.result-panel {
+  width: 316px;
+  flex: none;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: sticky;
+  top: 12px;
+}
+
+.interpretation-pane .result-panel {
+  width: 100%;
+  position: static;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.result-panel-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+/* Collapsed desktop dock */
+.interp-dock {
+  flex: 0 0 auto;
+  margin-left: var(--space-3);
+  position: sticky;
+  top: 64px;
+  display: none;
+}
+
+.interp-dock-btn {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--foreground);
+  border-radius: var(--card-radius);
+  padding: 14px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-lift);
+}
+
+.interp-dock-btn:hover {
+  background: var(--secondary);
+}
+
+.workspace.is-collapsed .interp-handle,
+.workspace.is-collapsed .interpretation-pane {
+  display: none;
+}
+
+.workspace.is-collapsed .interp-dock {
+  display: flex;
+}
+
+.result-strip {
+  display: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--secondary);
+  flex-wrap: wrap;
+}
+
+.counted-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.counted-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  background: var(--popover);
+}
+
+/* Start screen */
+.start-screen {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: var(--space-4);
+  padding: 20px 0 40px;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.start-card {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.start-modes {
+  grid-column: 1 / -1;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.start-modes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.start-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.start-mode-card {
+  appearance: none;
+  text-align: left;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--popover);
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.start-mode-card:hover {
+  border-color: var(--foreground);
+}
+
+.start-mode-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.start-mode-card.active {
+  background: var(--muted);
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+
+.start-journey {
+  grid-column: 1 / -1;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* Responsive: under 1100px stack interpretation cleanly below main task */
+@media (max-width: 1099px) {
+  .workspace {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .workspace-main {
+    flex: none;
+    width: 100%;
+  }
+
+  .interp-handle,
+  .interp-dock,
+  .workspace.is-collapsed .interp-dock {
+    display: none;
+  }
+
+  .interpretation-pane {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    position: static;
+  }
+
+  .workspace:not(.is-collapsed) .interpretation-pane .result-panel {
+    display: flex;
+    width: 100%;
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .context-bar {
+    padding: 8px 10px;
+    gap: 6px 10px;
+  }
+
+  .context-identity {
+    flex-basis: 100%;
+  }
+
+  .context-toggle {
+    margin-left: auto;
+  }
+}

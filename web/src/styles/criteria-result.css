@@ -1,0 +1,226 @@
+/* Criteria list and editor */
+.substeps {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.substep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--popover);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.substep-btn.done {
+  background: var(--muted);
+  border-color: transparent;
+  color: var(--foreground);
+}
+
+.substep-btn.active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.crit-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.crit-row {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.crit-row:last-child {
+  border-bottom: 0;
+}
+
+.crit-row.applied-p {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pathogenic) 7%, transparent), transparent 65%);
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border-radius: var(--card-radius);
+  border-bottom-color: transparent;
+}
+
+.crit-row.applied-b {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--benign) 7%, transparent), transparent 65%);
+  margin: 0 -12px;
+  padding: 14px 12px;
+  border-radius: var(--card-radius);
+  border-bottom-color: transparent;
+}
+
+.crit-main {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.crit-main > .code-chip {
+  justify-self: start;
+}
+
+.crit-editor {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Result step layout */
+.result-hero {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.breakdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.breakdown-table th,
+.breakdown-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.breakdown-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+/* Responsive: under 1100px mirrors DESIGN.md narrow window */
+@media (max-width: 1099px) {
+  .step-sub {
+    display: none;
+  }
+
+  .result-panel {
+    display: none;
+  }
+
+  .result-strip {
+    display: flex;
+  }
+
+  .start-journey {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Responsive: mobile */
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 0 var(--space-2) var(--space-3);
+  }
+
+  .page-head,
+  .page-body,
+  .page-foot,
+  .result-strip {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .field {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .step-bar {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .step-btn {
+    min-width: 0;
+    flex: 0 0 auto;
+    grid-template-columns: 24px;
+    padding: 6px 8px;
+    justify-items: center;
+  }
+
+  .step-btn .step-name {
+    display: none;
+  }
+
+  .step-btn.active {
+    flex: 1 1 auto;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 0 8px;
+    padding: 6px 10px;
+    justify-items: start;
+  }
+
+  .step-btn.active .step-name {
+    display: block;
+  }
+
+  .crit-main {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .crit-row.applied-p,
+  .crit-row.applied-b {
+    margin: 0 -6px;
+    padding: 14px 6px;
+  }
+
+  .result-grid,
+  .start-screen,
+  .start-mode-grid,
+  .start-journey {
+    grid-template-columns: 1fr;
+  }
+
+  .row-nowrap {
+    flex-wrap: wrap;
+  }
+
+  .brand-case {
+    max-width: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

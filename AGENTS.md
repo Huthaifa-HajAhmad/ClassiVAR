@@ -4,7 +4,7 @@ Working notes for AI agents and new contributors. Humans: `docs/DEVELOPING.md` h
 
 ## What this is
 
-ClassiVAR is a Windows/macOS desktop app that explains ACMG/AMP variant classifications. It adds up the criteria a curator chooses and explains the class. Version 1.0.0; release steps in `docs/RELEASE.md`. It does **not** decide criteria, and it is **not** a clinical reporting system.
+ClassiVAR explains ACMG/AMP variant classifications. It is a Windows/macOS desktop app and a browser app (`web/`) on the same Rust engine. It adds up the criteria a curator chooses and explains the class. Version 1.0.0; release steps in `docs/RELEASE.md`. It does **not** decide criteria, and it is **not** a clinical reporting system.
 
 Non-negotiables:
 
@@ -29,6 +29,12 @@ powershell -ExecutionPolicy Bypass -File scripts/gui-smoke.ps1   # Windows UI sm
 cargo run -p classivar-core --example review_packet > docs/review/REVIEW-PACKET.md   # after editing rules or sign-offs
 cargo run -p classivar-core --example erepo_benchmark > docs/review/BENCHMARK-erepo.md # after a clinical rule change
 powershell -ExecutionPolicy Bypass -File scripts/third-party-notices.ps1   # after changing Cargo.lock (needs cargo-about)
+npm --prefix web ci                                    # once, and after package-lock.json changes
+powershell -ExecutionPolicy Bypass -File crates/classivar-wasm/build-wasm.ps1   # after changing Rust or rules; the web tests need it
+cargo run -p classivar-wasm --features ts --example ts_types > web/src/generated/engine.ts   # after changing a DTO or a saved-case type (use Git Bash: PowerShell writes a BOM)
+npm --prefix web run dev                               # browser app on port 5173; lookups also need: cargo run -p classivar-api
+npm --prefix web test                                  # also: run lint, run unused, run typecheck, run build
+python -B web/tests/e2e/run.py                         # offline browser tests of the built app (needs Playwright; headless)
 cargo packager -p classivar --release -f nsis   # Windows installer in target/packages (needs cargo-packager)
 ```
 
@@ -39,8 +45,11 @@ cargo packager -p classivar --release -f nsis   # Windows installer in target/pa
 ```
 rules/acmg-amp-points.toml   all clinical content: criteria, points, classes, sources, guides, caps
 rules/review-signoff.toml    sign-offs for each rule entry (kind ai or human); the test `rules::review` checks it covers every entry
-crates/classivar-core/       engine, no UI: rules/ (load + check; check*.rs, read.rs for the helper tables, population.rs for BA1/BS1/PM2, path.rs and facts.rs for the guided review order, fact questions and hints, review.rs for the review packet), assess/ (score; gene_limit.rs for a gene of uncertain significance), combining_table.rs (the 2015 table as rows, with marked additions), reevaluate.rs (reported variants, condition-aware), case.rs (file format; case/review.rs and case/progress.rs for review decisions and progress), condition.rs (condition, inheritance, how two conditions compare), variant/ (notation parser, build table, the question for the Allele Registry, the saved identity), benchmark.rs + tests/erepo_benchmark.rs (expert-panel classifications, dated snapshot in tests/data)
+crates/classivar-core/       engine, no UI: rules/ (load + check; check*.rs, read.rs for the helper tables, population.rs for BA1/BS1/PM2, path.rs and facts.rs for the guided review order, fact questions and hints, review.rs for the review packet), assess/ (score; gene_limit.rs for a gene of uncertain significance), combining_table.rs (the 2015 table as rows, with marked additions), reevaluate.rs (reported variants, condition-aware), case.rs (file format; case/review.rs and case/progress.rs for review decisions and progress, case/next_step.rs for the next open question, case/words.rs for its texts), carry.rs (saved evidence onto today's rules), condition.rs (condition, inheritance, how two conditions compare), variant/ (notation parser, build table, the question for the Allele Registry, the saved identity), benchmark.rs + tests/erepo_benchmark.rs (expert-panel classifications, dated snapshot in tests/data)
 crates/classivar-sources/    ClinGen, G2P, PanelApp, ClinGen Allele Registry (allele_registry.rs), ClinVar (clinvar.rs) clients; shared HTTP rules and caps; fixtures in tests/fixtures
+crates/classivar-wasm/       the engine for the browser: JSON in, JSON out. dto.rs, review_dto.rs, helper_dto.rs, notation_dto.rs are what the web sees; no scoring or rule here
+crates/classivar-api/        local lookup service on 127.0.0.1:8787; takes a public identifier, never a case
+web/src/                     React app: engine.ts + reviewEngine.ts (calls into WebAssembly), generated/engine.ts (types and limits, generated), pkg/ (built, not committed), hooks/, components/steps/ (one per step), lib/ (tested helpers)
 crates/classivar/            GPUI app: main.rs, view.rs (Workbench state), view/*.rs (actions, records, gene lookups, save/open, unsaved.rs, helper_state.rs), view/panels/ (drawing, one file per panel) and view/panels/helpers/ (one file per evidence helper), design.rs (the app's own colours), genes.rs, settings.rs
                              The pictures that explain a class are panels too: track.rs (the interactive evidence track; evidence_stack.rs holds its step layout), combining_table.rs, what_if.rs, timeline.rs and strength_ladder.rs. point_axis.rs holds the axis the track, the "what if" bars and the timeline share. Their layout rules are plain tested functions; the drawing on top is thin.
                              The window: a top bar, the step bar (`view/steps.rs` + `panels/step_bar.rs`; `Workbench::go_to` is the only way between steps), the page of the current step, and the explanation beside it (a rail of reports over time, `rail.rs`, on the Result step). Design rules: `docs/design/DESIGN.md`. The class is drawn as a dial, column or track (`picture.rs`, `dial.rs` + `dial_geometry.rs`, `column.rs`, `track.rs`); the choice is saved in settings. `look.rs` is the design system (type roles, panels, segmented control).
@@ -74,6 +83,9 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 - Colours: use theme tokens for chrome, and the checked WCAG pairs in `design.rs` (`class_fill`/`class_ink`, `direction_colour`/`direction_ink`, warning pair) for meaning. Do not write a raw `rgb(...)` in a view file. Extend the contrast test for both themes if you add a pair.
 - The debug build once overflowed the 1 MB Windows stack. Keep render functions small; `build.rs` requests 16 MB as a second safety net.
 - Saved case files contain variant, gene and lab history. `*.classivar.json` is git-ignored; keep it that way. `CaseFile::from_json` caps field lengths and the record count. The variant, lab-name and year limits are public constants in `case.rs` that the app types against, so there is one number to change. The gene symbol shape is `classivar_sources::is_gene_symbol`.
+- The browser shows what the engine says. No points, class limits, predictor limits or lists of criteria in `web/src`: ask `rulesBundle`, `reviewPlan`, `readPredictor` or `assess`. `web/src/lib/noClinicalNumbers.test.ts` fails on a copy. A rule both apps need goes in `classivar-core`, once.
+- Never edit `web/src/generated/engine.ts` by hand; `check_quality.py reports` fails when it is stale.
+- `classivar-core`, `-sources`, `-wasm` and `-api` refuse `unsafe`, `unwrap`, `expect` and `panic!` outside tests.
 - Layering: nothing under `view/` outside tests names `ureq`, `std::net`, `toml::` or `RuleSet::parse`; `view/layering.rs` fails the gate if it does. Fetch through `classivar-sources`; read rule files only in `rule_file.rs`/`main.rs`.
 - Keep dev helpers out of release builds: `--open`, `--theme`, `dev_reload.rs` and `view/reload.rs` stay gated behind `#[cfg(debug_assertions)]`. Release builds accept only `--rules` and run no file watchers.
 - No user-overridable runtime UI shell: keep the production UI in tested Rust/GPUI rather than a runtime script layer, so `UNVERIFIED` status, withheld classes, WCAG contrast and `accessibility_label`/`aria_label` hooks remain compile-time and test-enforced.
@@ -104,7 +116,11 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 Update, in the same change:
 
 - `docs/ROADMAP.md`: what is done, what is next, and any decision the user must make.
-- `docs/ARCHITECTURE.md`: layout, data flow, test counts, known problems.
+- `docs/ARCHITECTURE.md`: layout, data flow, known problems. Do not write test counts: they go stale, and the test run prints them.
 - `docs/MVP.md` and `docs/design/design-brief.md` only if scope or the design claim changed.
 - `docs/design/prototype/tokens.css` (and the inline fallback block in `starter.html`) when colours or layout tokens change in `assets/classivar-theme.json`, `design.rs` or `look.rs`.
 - `rules/acmg-amp-points.toml` header/notes if clinical content changed.
+
+## Task board
+
+Plan and track work on the Kanvas board; follow `.agents/skills/kanvas/SKILL.md`.

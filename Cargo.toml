@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/classivar-core", "crates/classivar-sources", "crates/classivar"]
+members = ["crates/classivar-*", "crates/classivar"]
 
 [workspace.package]
 version = "1.0.0"

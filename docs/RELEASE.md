@@ -11,6 +11,9 @@ How to build the installers and publish a release. The release notes are in
 - Both carry `LICENSE-MIT`, `LICENSE-APACHE`, `THIRD-PARTY-NOTICES.md` and
   `THIRD-PARTY-LICENSES.html`.
 - A `SHA256SUMS` file lists a SHA-256 checksum for each installer.
+- Each installer has a signed build record (a provenance attestation): proof that this repository's
+  workflow built it from the tagged commit. Check it with
+  `gh attestation verify <installer> --repo Huthaifa-HajAhmad/ClassiVAR`.
 - The rules stay `UNVERIFIED` until every entry of `rules/review-signoff.toml`
   has a human sign-off. A release never changes that, and the app says so on
   every class.

@@ -1,5 +1,11 @@
 # Variant curation workbench: design
 
+## Browser workbench
+
+Keep the five steps and the explanation together on wide screens. At smaller widths, keep the current action and the rule status visible and let the explanation follow the task. Distinguish an empty review, a withheld result and a lookup failure. Each class carries the rule version and review status.
+
+Before a public lookup, identify the service and the value it receives. Keep saving a local case separate from requesting evidence. A returned result never selects a criterion.
+
 ## Current workflow (2026-12-14)
 
 Show both routes with their steps before entry. Keep the current action visible when moving from a checked variant to a source, then back to the evidence question. Show reviewed and counted totals separately. Use the empty results area for guidance until the user applies evidence. The result and any reasons for withholding then take priority.

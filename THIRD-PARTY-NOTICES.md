@@ -1,8 +1,8 @@
 # Third-party notices
 
 ClassiVAR itself is licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
-It ships with the packages below (build scripts and test-only packages are not listed). This
-is a list of names, versions and licences taken from Cargo. The licence texts are in
+This list covers Cargo workspace dependencies (desktop app, local lookup API, and WebAssembly
+engine; build scripts and test-only packages are omitted). The Cargo licence texts are in
 THIRD-PARTY-LICENSES.html, which ships with the installers. Where a package offers a choice that includes GPL or LGPL, ClassiVAR uses
 its MIT or Apache-2.0 option.
 
@@ -53,6 +53,8 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | atspi | 0.29.0 | Apache-2.0 OR MIT |
 | atspi-common | 0.13.0 | Apache-2.0 OR MIT |
 | atspi-proxies | 0.13.0 | Apache-2.0 OR MIT |
+| axum | 0.8.9 | MIT |
+| axum-core | 0.5.6 | MIT |
 | backtrace | 0.3.77 | MIT OR Apache-2.0 |
 | base62 | 2.2.6 | MIT |
 | base64 | 0.22.1 | MIT OR Apache-2.0 |
@@ -234,6 +236,7 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
+| httpdate | 1.0.4 | MIT OR Apache-2.0 |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 |
 | hyper | 1.12.0 | MIT |
 | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT |
@@ -306,6 +309,7 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | markdown | 1.0.0 | MIT |
 | markup5ever | 0.12.1 | MIT OR Apache-2.0 |
 | markup5ever_rcdom | 0.3.0 | MIT OR Apache-2.0 |
+| matchit | 0.8.4 | MIT AND BSD-3-Clause |
 | md-5 | 0.10.6 | MIT OR Apache-2.0 |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | memmap2 | 0.9.12 | MIT OR Apache-2.0 |
@@ -474,6 +478,7 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | serde_derive | 1.0.230 | MIT OR Apache-2.0 |
 | serde_derive_internals | 0.30.0 | MIT OR Apache-2.0 |
 | serde_json | 1.0.157 | MIT OR Apache-2.0 |
+| serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 |
 | serde_spanned | 0.6.9 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 |
@@ -536,6 +541,7 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | tinystr | 0.8.5 | Unicode-3.0 |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | tokio | 1.54.1 | MIT |
+| tokio-macros | 2.7.2 | MIT |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-socks | 0.5.3 | MIT |
 | tokio-util | 0.7.20 | MIT |
@@ -718,3 +724,30 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | zvariant | 5.15.1 | MIT |
 | zvariant_derive | 5.15.1 | MIT |
 | zvariant_utils | 4.2.0 | MIT |
+
+## Web runtime packages
+
+Production npm packages (and Workbox service-worker runtime bundled by `vite-plugin-pwa`):
+
+| Package | Version | Licence |
+|---|---|---|
+| react | 19.3.1 | MIT |
+| react-dom | 19.3.1 | MIT |
+| scheduler | 0.28.0 | MIT |
+| workbox-background-sync | 7.4.1 | MIT |
+| workbox-broadcast-update | 7.4.1 | MIT |
+| workbox-build | 7.4.1 | MIT |
+| workbox-build/node_modules/pretty-bytes | 5.6.0 | MIT |
+| workbox-cacheable-response | 7.4.1 | MIT |
+| workbox-core | 7.4.1 | MIT |
+| workbox-expiration | 7.4.1 | MIT |
+| workbox-google-analytics | 7.4.1 | MIT |
+| workbox-navigation-preload | 7.4.1 | MIT |
+| workbox-precaching | 7.4.1 | MIT |
+| workbox-range-requests | 7.4.1 | MIT |
+| workbox-recipes | 7.4.1 | MIT |
+| workbox-routing | 7.4.1 | MIT |
+| workbox-strategies | 7.4.1 | MIT |
+| workbox-streams | 7.4.1 | MIT |
+| workbox-sw | 7.4.1 | MIT |
+| workbox-window | 7.4.1 | MIT |

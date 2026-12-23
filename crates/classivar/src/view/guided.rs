@@ -2,40 +2,9 @@
 //! evidence and review decisions as the free list. Nothing here counts evidence;
 //! it only moves between steps and records "does not apply" or "deferred".
 
-use classivar_core::RuleSet;
 use classivar_core::case::{ReviewDecision, ReviewState};
 
 use super::{Choice, Editing, Workbench, point, px};
-
-/// Every criterion applied today that the rules say cannot be used with `code`, in
-/// rule order. A helper reading for `code` then offers a labelled replacement for all
-/// of them instead of a plain Apply.
-pub(super) fn rivals<'a>(rules: &'a RuleSet, applied: impl Fn(&str) -> bool, code: &str) -> Vec<&'a str> {
-    let mut found = Vec::new();
-    for pair in &rules.exclusive_pairs {
-        let other = if pair.a == code {
-            pair.b.as_str()
-        } else if pair.b == code {
-            pair.a.as_str()
-        } else {
-            continue;
-        };
-        if applied(other) && !found.contains(&other) {
-            found.push(other);
-        }
-    }
-    found
-}
-
-/// Join one or more criterion codes in plain prose: "PM2", "BA1 and BS1", "A, B and C".
-pub(super) fn join_codes(codes: &[&str]) -> String {
-    match codes {
-        [] => String::new(),
-        [only] => (*only).to_string(),
-        [a, b] => format!("{a} and {b}"),
-        [most @ .., last] => format!("{} and {last}", most.join(", ")),
-    }
-}
 
 /// The words for a criterion's review state, as the row and the cells name it.
 pub(super) fn state_words(state: ReviewState) -> &'static str {
@@ -121,7 +90,7 @@ impl Workbench {
     /// proposal. Once none does, the plain Apply button returns.
     pub(super) fn drop_settled_keeps(&mut self) {
         let (rules, today) = (self.rules, &self.today);
-        self.kept.retain(|proposal| !rivals(rules, |code| today.contains_key(code), proposal).is_empty());
+        self.kept.retain(|proposal| !rules.rivals(|code| today.contains_key(code), proposal).is_empty());
     }
 
     /// Count a criterion on today's evidence. Counting answers its review, so a "does
@@ -137,34 +106,9 @@ impl Workbench {
 
 #[cfg(test)]
 mod tests {
-    use classivar_core::RuleSet;
     use classivar_core::case::ReviewState;
 
-    use super::{join_codes, rivals, state_words};
-
-    fn rules() -> &'static RuleSet {
-        RuleSet::builtin().expect("the built-in rules are valid")
-    }
-
-    #[test]
-    fn a_reading_that_contradicts_applied_evidence_names_every_rival() {
-        assert_eq!(rivals(rules(), |code| code == "PM2", "BS1"), vec!["PM2"]);
-        assert_eq!(rivals(rules(), |code| code == "PM2", "BA1"), vec!["PM2"]);
-        assert_eq!(rivals(rules(), |code| code == "BA1" || code == "BS1", "PM2"), vec!["BA1", "BS1"]);
-        assert_eq!(rivals(rules(), |code| code == "PM6", "PS2"), vec!["PM6"]);
-        assert_eq!(rivals(rules(), |code| code == "PS2", "PM6"), vec!["PS2"]);
-        assert_eq!(rivals(rules(), |code| code == "BP4", "PP3"), vec!["BP4"]);
-        assert!(rivals(rules(), |_| false, "BS1").is_empty(), "nothing applied, nothing to replace");
-        assert!(rivals(rules(), |code| code == "BA1", "BS1").is_empty(), "BA1 and BS1 may stand together");
-    }
-
-    #[test]
-    fn rival_names_read_naturally_for_one_two_or_more_codes() {
-        assert_eq!(join_codes(&[]), "");
-        assert_eq!(join_codes(&["PM2"]), "PM2");
-        assert_eq!(join_codes(&["BA1", "BS1"]), "BA1 and BS1");
-        assert_eq!(join_codes(&["BA1", "BS1", "BS2"]), "BA1, BS1 and BS2");
-    }
+    use super::state_words;
 
     #[test]
     fn every_state_has_its_own_words() {

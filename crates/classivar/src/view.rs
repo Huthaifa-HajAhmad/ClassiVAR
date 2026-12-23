@@ -80,11 +80,12 @@ use types::*;
 
 use variant_state::VariantState;
 
+use classivar_core::carry::open_notes;
 use describe::{
     describe_clingen, describe_g2p, describe_panelapp, discouraged_row_note, plural, rules_about_text, rules_tag,
     scale_for, tiers_are_ranged,
 };
-use evidence::{carry_forward, open_notes, to_applied};
+use evidence::{carry_forward, to_applied};
 use file_io::{default_save_folder, suggested_file_name, write_case};
 use watchers::{repaint_on_change, watch_close, watch_gene_box, watch_keys, watch_record_name};
 use widgets::{class_badge, notice};

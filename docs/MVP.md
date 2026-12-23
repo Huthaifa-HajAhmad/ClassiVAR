@@ -1,5 +1,11 @@
 # MVP
 
+## Browser release
+
+The first browser release is a public research workbench that needs no account. A curator can review a variant, choose evidence and exchange case files with the desktop app. The browser runs the Rust engine locally. Only an explicit lookup sends an identifier to the lookup service. Shared laboratory workspaces, accounts and server storage of cases are a later phase.
+
+The desktop app remains the reference for checking the browser workflow. The desktop feature list below does not imply that every feature is available in the browser.
+
 The workbench lets a curator investigate a reported classification or start with a genomic coordinate. The curator records observations, judges the evidence and explains an independent interpretation.
 
 The opening screen offers both workflows, direct criterion entry, an explanation of classification and opening a saved case. Guided review shows the rule before the curator applies it. (A fictional demo case was offered until 2026-11-22; it was removed when the app became an explanation tool.)

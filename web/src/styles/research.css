@@ -1,0 +1,17 @@
+.print-context { display: none; }
+.case-tools { flex-wrap: wrap; }
+.reconstruction summary { cursor: pointer; }
+@media print {
+  .app-shell > :not(main), .context-bar, button, .page-foot, .simulation, .reconstruction,
+  .page-head .seg, .skip-link, .interpretation-pane, .interp-handle, .interp-dock,
+  input, select, textarea, form.cv-card, .crit-editor,
+  #background-retrieval-section, #lookup-card-clinvar { display: none !important; }
+  .print-context { display: block; }
+  .result-strip { display: flex !important; }
+  .app-shell, .workspace-shell, .workspace, .workspace-main, .page-frame, .page-body {
+    display: block !important;
+    overflow: visible !important;
+  }
+  .page-body > * + * { margin-top: 24px; }
+  .cv-card, .result-hero { break-inside: avoid; }
+}

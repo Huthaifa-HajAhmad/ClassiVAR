@@ -15,23 +15,29 @@
 
 use serde::{Deserialize, Serialize};
 
+mod error;
+mod next_step;
 mod progress;
 mod source;
 mod validation;
 pub use source::{MAX_NARRATIVE_CHARS, MAX_PUBMED_ID_CHARS, MAX_PUBMED_IDS, is_valid_pubmed_id};
-use validation::{check_applied, check_mondo, check_record};
+use validation::{check_applied, check_identity, check_mondo, check_record};
 mod review;
+mod words;
+pub use error::CaseError;
+pub use next_step::{OpenStep, StepReason};
 pub use progress::{Progress, ReviewState};
 pub use review::{
     CaseReview, MAX_OBSERVATION_CHARS, MAX_OBSERVATIONS, MAX_REVIEW_ANSWER_CHARS, MAX_REVIEW_ENTRIES,
     MAX_REVIEW_NAME_CHARS, Observation, Origin, ReviewDecision,
 };
+pub use words::{answer_label, hint_note, join_codes, progress_words, step_name};
 
-use crate::assess::{Applied, AssessError, Counting};
+use crate::assess::{Applied, Counting};
 use crate::condition::{Condition, MAX_CONDITION_CHARS};
 use crate::model::Class;
 use crate::rules::{RuleSet, RuleSetRef};
-use crate::variant::{MAX_CODING_NAMES, VariantIdentity};
+use crate::variant::VariantIdentity;
 
 /// The version of the file layout. Raise it when a change would make an old
 /// reader misunderstand a new file.
@@ -74,6 +80,7 @@ struct CaseHeader {
 
 /// The curator's own answer to: does this gene cause this disease?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum GeneDecision {
     NotDecided,
@@ -83,6 +90,7 @@ pub enum GeneDecision {
 
 /// Where an earlier record came from, when it was imported from ClinVar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct RecordSource {
     /// The ClinVar submission, for example `SCV000145419`.
@@ -106,26 +114,32 @@ pub struct RecordSource {
 
 /// What an earlier record (for example a lab in ClinVar) said and used.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct SavedRecord {
     pub label: String,
+    #[cfg_attr(feature = "ts", ts(type = "number | string | null"))]
     pub year: crate::ReportDate,
     /// None until the curator says what the record reported.
     pub class: Option<Class>,
     /// The VUS sub-tier the record named (for example "VUS-low"), if any. Older
     /// files do not have this field, so it may be missing.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub reported_tier: Option<String>,
     /// The condition the record classified the variant for, if known.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub condition: Option<Condition>,
     /// Where the record came from, if it was imported.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub source: Option<RecordSource>,
     pub criteria: Vec<Applied>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct CaseFile {
     pub format: u32,
@@ -142,6 +156,7 @@ pub struct CaseFile {
     pub records: Vec<SavedRecord>,
     /// Report chosen when several evaluation dates could be the latest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub comparison_record: Option<usize>,
     /// The variant as the ClinGen Allele Registry identified it, if it was checked.
     #[serde(default)]
@@ -151,32 +166,12 @@ pub struct CaseFile {
     pub condition: Option<Condition>,
     /// Explicit review answers; absent in cases saved before guided review.
     #[serde(default, skip_serializing_if = "CaseReview::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<CaseReview>"))]
     pub review: CaseReview,
 }
 
-#[derive(Debug, thiserror::Error)]
-pub enum CaseError {
-    #[error("invalid review answers: {0}")]
-    BadReview(String),
-    #[error("this is not a ClassiVAR case file: {0}")]
-    Parse(#[from] serde_json::Error),
-    #[error(
-        "this file uses layout version {0}, which this program does not know (it knows version {CASE_FORMAT}); it was probably saved by a newer ClassiVAR"
-    )]
-    UnknownFormat(u32),
-    #[error("{place} is longer than {max} characters, so this cannot be a ClassiVAR case file")]
-    TooLong { place: String, max: usize },
-    #[error("the variant identity lists {0} RefSeq coding names and this program opens at most {MAX_CODING_NAMES}")]
-    TooManyCodingNames(usize),
-    #[error("this file holds {0} earlier records and this program opens at most {MAX_RECORDS}")]
-    TooManyRecords(usize),
-    #[error("this case file is larger than {MAX_CASE_INPUT_BYTES} bytes and cannot be read safely")]
-    TooLarge,
-    #[error("{place} cannot be scored with the current rules: {error}")]
-    BadEvidence { place: String, error: AssessError },
-}
-
 impl CaseFile {
+    #[allow(clippy::expect_used, reason = "plain data with text keys cannot fail to convert")]
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("a case is plain data and always converts to JSON")
     }
@@ -227,7 +222,7 @@ impl CaseFile {
         }
         self.review.check(&self.today, self.records.len())?;
         if self.comparison_record.is_some_and(|i| i >= self.records.len()) {
-            return Err(CaseError::BadReview("the selected comparison report is missing".into()));
+            return Err(CaseError::BadField("the selected comparison report is missing".into()));
         }
         let capped = |place: String, value: &str, max: usize| -> Result<(), CaseError> {
             (value.chars().count() <= max).then_some(()).ok_or(CaseError::TooLong { place, max })
@@ -235,31 +230,25 @@ impl CaseFile {
         capped("The variant name".to_string(), &self.variant, MAX_VARIANT_CHARS)?;
         capped("The gene name".to_string(), &self.gene, MAX_GENE_CHARS)?;
         if !(self.gene.is_empty() || crate::is_gene_symbol(&self.gene)) {
-            return Err(CaseError::BadReview("the saved gene name is not a valid gene symbol".into()));
+            return Err(CaseError::BadField("the saved gene name is not a valid gene symbol".into()));
         }
         capped("The saved-on date".to_string(), &self.saved_on, MAX_STAMP_CHARS)?;
         if !crate::date::is_calendar_date(&self.saved_on) {
-            return Err(CaseError::BadReview("saved_on must be a real YYYY-MM-DD date".into()));
+            return Err(CaseError::BadField("saved_on must be a real YYYY-MM-DD date".into()));
         }
         capped("The writing program version".to_string(), &self.app_version, MAX_STAMP_CHARS)?;
         capped("The rule-set id".to_string(), &self.rule_set.id, MAX_RULE_REF_CHARS)?;
         capped("The rule-set version".to_string(), &self.rule_set.version, MAX_RULE_REF_CHARS)?;
         if self.rule_set.id.trim().is_empty() || self.rule_set.version.trim().is_empty() {
-            return Err(CaseError::BadReview("rule-set id and version cannot be empty".into()));
+            return Err(CaseError::BadField("rule-set id and version cannot be empty".into()));
         }
         if let Some(condition) = &self.condition {
             capped("The case's condition".to_string(), &condition.name, MAX_CONDITION_CHARS)?;
             capped("The case's condition id".to_string(), condition.mondo.as_deref().unwrap_or(""), MAX_STAMP_CHARS)?;
             check_mondo(condition.mondo.as_deref(), "The case's condition id")?;
         }
-        if let Some(field) = self.identity.as_ref().and_then(VariantIdentity::too_long) {
-            return Err(CaseError::TooLong {
-                place: format!("The variant identity's {field}"),
-                max: crate::variant::MAX_IDENTITY_CHARS,
-            });
-        }
-        if let Some(identity) = self.identity.as_ref().filter(|i| i.too_many_coding()) {
-            return Err(CaseError::TooManyCodingNames(identity.coding.len()));
+        if let Some(identity) = &self.identity {
+            check_identity(identity)?;
         }
         for record in &self.records {
             check_record(record, &capped)?;

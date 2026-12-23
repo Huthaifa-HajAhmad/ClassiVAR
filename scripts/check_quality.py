@@ -11,7 +11,6 @@ FILES = {}
 FUNCTIONS = {
     ("case.rs", "check", 50): 57,
     ("view.rs", "new", 50): 63,
-    ("view/evidence.rs", "carry_forward", 50): 53,
     ("view/panels/criterion_row.rs", "criterion_row", 50): 55,
     ("view/panels/focus.rs", "focus_page", 50): 55,
     ("view/panels/focus.rs", "choice_card", 50): 52,
@@ -45,10 +44,18 @@ def sources():
             yield f"{path} has {count} production lines (limit {limit})"
 
 
+# Each generated file and the example that prints it.
+GENERATED = {
+    "docs/review/REVIEW-PACKET.md": ["-p", "classivar-core", "--example", "review_packet"],
+    "docs/review/BENCHMARK-erepo.md": ["-p", "classivar-core", "--example", "erepo_benchmark"],
+    "web/src/generated/engine.ts": ["-p", "classivar-wasm", "--features", "ts", "--example", "ts_types"],
+}
+
+
 def reports():
-    for example, name in [("review_packet", "REVIEW-PACKET"), ("erepo_benchmark", "BENCHMARK-erepo")]:
-        path = Path("docs/review") / (name + ".md")
-        command = ["cargo", "run", "--quiet", "--locked", "-p", "classivar-core", "--example", example]
+    for name, example in GENERATED.items():
+        path = Path(name)
+        command = ["cargo", "run", "--quiet", "--locked", *example]
         if not same_report(subprocess.check_output(command), path.read_bytes()):
             yield f"{path} is stale. Regenerate it with {' '.join(command)} and review the differences."
 

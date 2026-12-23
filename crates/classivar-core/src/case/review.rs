@@ -16,6 +16,7 @@ pub const MAX_REVIEW_NAME_CHARS: usize = 80;
 pub const MAX_REVIEW_ANSWER_CHARS: usize = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum ReviewDecision {
     DoesNotApply,
@@ -26,6 +27,7 @@ pub const MAX_OBSERVATIONS: usize = 100;
 pub const MAX_OBSERVATION_CHARS: usize = 2000;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Origin {
     #[default]
@@ -37,6 +39,7 @@ pub enum Origin {
 /// A finding can be checked independently, even when a lab's reasoning is unknown.
 /// Links tell the reader where to look. They never apply a criterion.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct Observation {
     pub source: String,
@@ -67,11 +70,13 @@ impl Observation {
 
 /// Saved review answers, including entries from rules no longer in use.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct CaseReview {
     #[serde(default)]
     pub decisions: BTreeMap<String, ReviewDecision>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<Vec<Observation>>"))]
     pub observations: Vec<Observation>,
     #[serde(default)]
     pub facts: BTreeMap<String, String>,

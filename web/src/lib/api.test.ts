@@ -1,0 +1,156 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearLookupCache,
+  describeOutboundQuery,
+  formatLookupAge,
+  getCachedLookup,
+  performLookup,
+  subscribeLookupCache,
+} from './api';
+
+describe('performLookup', () => {
+  beforeEach(() => {
+    clearLookupCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearLookupCache();
+  });
+
+  it('posts JSON body with optional build and no-store cache mode and returns ok response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        source: 'ClinGen Allele Registry',
+        fetched_on: '2026-12-21',
+        data: [{ title: 'CA024770', detail: 'NM_000540.3:c.7354C>T' }],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await performLookup('registry', '19-38500636-C-T', 'GRCh38');
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/registry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: '19-38500636-C-T', build: 'GRCh38' }),
+      cache: 'no-store',
+      signal: undefined,
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.data[0]!.title).toBe('CA024770');
+    }
+  });
+
+  it('returns explicit failure on server ok:false or network error and never caches failures', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => ({ ok: false, message: 'Upstream timeout' }),
+      }),
+    );
+    const serverErr = await performLookup('clinvar', '65979');
+    expect(serverErr).toEqual({ ok: false, message: 'Upstream timeout' });
+    expect(getCachedLookup('clinvar', '65979')).toBeNull();
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const netErr = await performLookup('clingen', 'RYR1');
+    expect(netErr.ok).toBe(false);
+    expect(getCachedLookup('clingen', 'RYR1')).toBeNull();
+    if (!netErr.ok) {
+      expect(netErr.message).toMatch(/failed/i);
+      expect(netErr.message).not.toMatch(/nothing found/i);
+    }
+  });
+
+  it('reuses in-memory results by provider and exact query/build, supports refresh, and notifies subscribers', async () => {
+    let callCount = 0;
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      callCount += 1;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          source: 'ClinVar',
+          fetched_on: '2026-12-21',
+          data: [{ title: `Submission #${callCount}`, detail: 'Pathogenic' }],
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const listener = vi.fn();
+    const unsub = subscribeLookupCache(listener);
+
+    const first = await performLookup('clinvar', ' 17677 ', undefined, undefined, { nowMs: 1_000 });
+    const cached = await performLookup('clinvar', '17677', undefined, undefined, { nowMs: 5_000 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(first).toEqual(cached);
+    expect(getCachedLookup('clinvar', '17677')?.retrievedAtMs).toBe(1_000);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Different exact query or build does not hit cache.
+    await performLookup('clinvar', '65979', undefined, undefined, { nowMs: 6_000 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Explicit refresh bypasses cache and updates timestamp/payload.
+    const refreshed = await performLookup('clinvar', '17677', undefined, undefined, {
+      bypassCache: true,
+      nowMs: 120_000,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(refreshed.ok && refreshed.data[0]!.title).toBe('Submission #3');
+    expect(getCachedLookup('clinvar', '17677')?.retrievedAtMs).toBe(120_000);
+
+    // Never persisted to web storage.
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    unsub();
+  });
+
+  it('formats lookup age and describes exact outbound provider values', () => {
+    expect(formatLookupAge(10_000, 15_000)).toBe('Just now');
+    expect(formatLookupAge(0, 65_000)).toBe('1 min ago');
+    expect(formatLookupAge(0, 7_200_000)).toBe('2 hr ago');
+
+    const desc = describeOutboundQuery('clinvar', '17677');
+    expect(desc.provider).toBe('ClinVar');
+    expect(desc.value).toBe('17677');
+    expect(desc.summary).toMatch(/17677/);
+    expect(desc.summary).toMatch(/ClinVar/);
+  });
+
+  it('evicts the least-recently-used cached entries beyond MAX_LOOKUP_CACHE_ENTRIES', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init: { body: string }) => {
+      const { query } = JSON.parse(init.body) as { query: string };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          source: 'ClinVar',
+          fetched_on: '2026-12-21',
+          data: [{ title: query, detail: 'ok' }],
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    for (let i = 1; i <= 64; i += 1) {
+      await performLookup('clinvar', String(i));
+    }
+    // Touch entry 1 so entry 2 becomes least recently used.
+    expect(getCachedLookup('clinvar', '1')).not.toBeNull();
+    await performLookup('clinvar', '65');
+
+    expect(getCachedLookup('clinvar', '1')).not.toBeNull();
+    expect(getCachedLookup('clinvar', '2')).toBeNull();
+    expect(getCachedLookup('clinvar', '65')).not.toBeNull();
+  });
+});

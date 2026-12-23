@@ -5,7 +5,7 @@
 //!
 //! Only the variant description is sent: never the case, its evidence or its labs.
 
-use classivar_core::variant::{MAX_CODING_NAMES, RegistryQuery, VariantIdentity};
+use classivar_core::variant::{MAX_CODING_NAMES, MAX_IDENTITY_CHARS, RegistryQuery, VariantIdentity};
 use serde::Deserialize;
 
 use crate::{Fetched, SourceError};
@@ -59,7 +59,19 @@ pub(crate) fn read_reply(status: u16, body: &str, today: &str) -> Result<Lookup,
             if alleles.is_empty() {
                 return Ok(Lookup::NotFound);
             }
-            Ok(Lookup::Found(alleles.into_iter().map(|raw| raw.identity(today)).collect()))
+            let identities = alleles
+                .into_iter()
+                .map(|raw| {
+                    let identity = raw.identity(today);
+                    if let Some(field) = identity.too_long() {
+                        return Err(SourceError::Unexpected(format!(
+                            "allele {field} exceeds {MAX_IDENTITY_CHARS} characters"
+                        )));
+                    }
+                    Ok(identity)
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(Lookup::Found(identities))
         }
         404 => Ok(Lookup::NotFound),
         400 => Err(refusal(body)),
