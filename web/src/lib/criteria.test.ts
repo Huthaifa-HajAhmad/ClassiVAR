@@ -79,8 +79,8 @@ describe('criteria helpers', () => {
 
   it('groups criteria in guided order and counts review progress accurately', () => {
     const grouped = groupCriteria(SAMPLE_CRITERIA);
-    expect(grouped[0].group.id).toBe('population');
-    expect(grouped[0].items.map((c) => c.code)).toEqual(['BA1', 'BS1', 'PM2']);
+    expect(grouped[0]!.group.id).toBe('population');
+    expect(grouped[0]!.items.map((c) => c.code)).toEqual(['BA1', 'BS1', 'PM2']);
 
     const file = setReviewDecision(
       { ...REAL_RYR1_CASE, today: [{ code: 'PM2', strength: 'supporting' }], review: { decisions: {}, facts: {} } },

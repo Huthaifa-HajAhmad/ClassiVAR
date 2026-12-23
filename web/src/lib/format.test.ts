@@ -33,8 +33,8 @@ describe('format helpers', () => {
       { code: 'BP7', points: -1, counted: true },
     ]);
     expect(steps.map((s) => s.code)).toEqual(['PS4', 'PM2', 'BP7']);
-    expect(steps[0].from).toBe(0);
-    expect(steps[2].to).toBe(4);
+    expect(steps[0]!.from).toBe(0);
+    expect(steps[2]!.to).toBe(4);
     expect(summarizeTrackSteps(steps)).toBe('PS4 +4 → +4, PM2 +1 → +5, BP7 −1 → +4. Total +4 points.');
   });
 

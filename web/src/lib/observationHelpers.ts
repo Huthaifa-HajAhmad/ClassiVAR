@@ -1,6 +1,6 @@
 import type { CaseFile } from './types';
 
-export function normalizeObservationText(text: string): string {
+function normalizeObservationText(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 

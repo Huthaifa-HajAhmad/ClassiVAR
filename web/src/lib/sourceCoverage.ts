@@ -1,4 +1,4 @@
-export type SourceCategory =
+type SourceCategory =
   | 'population'
   | 'consequence'
   | 'prediction'
@@ -6,7 +6,7 @@ export type SourceCategory =
   | 'specifications'
   | 'publications';
 
-export type CoverageStatus = 'available' | 'partial' | 'not_integrated';
+type CoverageStatus = 'available' | 'partial' | 'not_integrated';
 
 export interface SourceCoverageEntry {
   id: string;

@@ -45,7 +45,7 @@ const GENE_ENDPOINTS = new Set<LookupEndpoint>([
 ]);
 
 // Strictly in-memory cache; never written to localStorage, sessionStorage, or offline asset caches.
-export const MAX_LOOKUP_CACHE_ENTRIES = 64;
+const MAX_LOOKUP_CACHE_ENTRIES = 64;
 const memoryCache = new Map<string, CachedLookupEntry>();
 const lookupFailures = new Map<string, string>();
 const cacheListeners = new Set<() => void>();

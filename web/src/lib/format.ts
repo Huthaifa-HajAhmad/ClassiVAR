@@ -1,20 +1,12 @@
 import type { Assessment, AssessmentItem, ClassKey, ClassMinPoints } from './types';
 
-export function hasCountedEvidence(assessment: Assessment): boolean {
+function hasCountedEvidence(assessment: Assessment): boolean {
   return assessment.items.some((item) => item.counted);
 }
 
 export function isAssessmentWithheld(assessment: Assessment): boolean {
   return assessment.classification === null && hasCountedEvidence(assessment);
 }
-
-export const CLASS_KEYS: readonly ClassKey[] = [
-  'benign',
-  'likely_benign',
-  'vus',
-  'likely_pathogenic',
-  'pathogenic',
-];
 
 export const CLASS_LABELS: Record<ClassKey, string> = {
   benign: 'Benign',
@@ -32,16 +24,8 @@ export const CLASS_SHORT: Record<ClassKey, string> = {
   pathogenic: 'P',
 };
 
-export const SCALE_MIN = -8;
-export const SCALE_MAX = 12;
-
-export const SCALE_ZONES: readonly { key: ClassKey; from: number; to: number }[] = [
-  { key: 'benign', from: -8, to: -6 },
-  { key: 'likely_benign', from: -6, to: 0 },
-  { key: 'vus', from: 0, to: 6 },
-  { key: 'likely_pathogenic', from: 6, to: 10 },
-  { key: 'pathogenic', from: 10, to: 12 },
-];
+const SCALE_MIN = -8;
+const SCALE_MAX = 12;
 
 export function formatPoints(points: number): string {
   if (points > 0) return `+${points}`;
@@ -110,14 +94,14 @@ export function buildTrackSteps(items: AssessmentItem[]): TrackStep[] {
   });
 }
 
-export const DEFAULT_CLASS_MIN_POINTS: ClassMinPoints = {
+const DEFAULT_CLASS_MIN_POINTS: ClassMinPoints = {
   likelyBenign: -6,
   vus: 0,
   likelyPathogenic: 6,
   pathogenic: 10,
 };
 
-export interface ScaleZone {
+interface ScaleZone {
   key: ClassKey;
   from: number;
   to: number;
@@ -150,14 +134,10 @@ export function buildWidenedScale(
   return { min, max, zones, thresholds };
 }
 
-export function scaleRangeForSteps(steps: TrackStep[]): { min: number; max: number } {
-  const { min, max } = buildWidenedScale(steps);
-  return { min, max };
-}
-
 export function summarizeTrackSteps(steps: TrackStep[]): string {
-  if (steps.length === 0) return 'No counted criteria yet.';
-  const total = steps[steps.length - 1].to;
+  const last = steps[steps.length - 1];
+  if (!last) return 'No counted criteria yet.';
+  const total = last.to;
   const parts = steps.map((s) => `${s.code} ${formatPoints(s.points)} → ${formatPoints(s.to)}`);
   const unit = Math.abs(total) === 1 ? 'point' : 'points';
   return `${parts.join(', ')}. Total ${formatPoints(total)} ${unit}.`;

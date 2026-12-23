@@ -54,7 +54,7 @@ export function dropSettledKeeps(
 
 export function joinCodes(codes: readonly string[]): string {
   if (codes.length === 0) return '';
-  if (codes.length === 1) return codes[0];
+  if (codes.length === 1) return codes[0] ?? '';
   if (codes.length === 2) return `${codes[0]} and ${codes[1]}`;
   return `${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}`;
 }

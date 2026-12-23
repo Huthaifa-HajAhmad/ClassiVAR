@@ -21,11 +21,11 @@ describe('caseHelpers', () => {
     const file = { ...REAL_RYR1_CASE, comparison_record: 1 };
     const remaining = removeRecord(file, 0);
     expect(remaining.comparison_record).toBe(0);
-    expect(remaining.review?.observations?.[0].report).toBe(0);
+    expect(remaining.review?.observations?.[0]!.report).toBe(0);
     const removed = removeRecord(file, 1);
     expect(removed.comparison_record).toBeUndefined();
-    expect(removed.review?.observations?.[0].report).toBeNull();
-    expect(removed.review?.observations?.[0].source).toEqual(file.review?.observations?.[0].source);
+    expect(removed.review?.observations?.[0]!.report).toBeNull();
+    expect(removed.review?.observations?.[0]!.source).toEqual(file.review?.observations?.[0]!.source);
   });
 
   it('validates endpoint-specific lookup queries', () => {
@@ -50,10 +50,10 @@ describe('caseHelpers', () => {
 
   it('compares conditions strictly using MONDO ids', () => {
     expect(
-      compareConditions(REAL_RYR1_CASE.condition, REAL_RYR1_CASE.records[0].condition),
+      compareConditions(REAL_RYR1_CASE.condition, REAL_RYR1_CASE.records[0]!.condition),
     ).toBe('different');
     expect(
-      compareConditions(REAL_RYR1_CASE.condition, REAL_RYR1_CASE.records[1].condition),
+      compareConditions(REAL_RYR1_CASE.condition, REAL_RYR1_CASE.records[1]!.condition),
     ).toBe('same');
     expect(
       compareConditions(
@@ -79,7 +79,7 @@ describe('caseHelpers', () => {
       today: [{ code: 'PM2', strength: 'supporting', reason: '   ' }],
       condition: { name: ' RYR1-related myopathy ', mondo: 'mondo:0100150', inheritance: 'unknown' },
     });
-    expect('reason' in normalized.today[0]).toBe(false);
+    expect('reason' in normalized.today[0]!).toBe(false);
     expect(normalized.condition?.mondo).toBe('MONDO:0100150');
     expect(safeCaseFilename(normalized)).toBe('NM_000540.3_RYR1_c.7354C_T.classivar.json');
   });
@@ -97,8 +97,8 @@ describe('caseHelpers', () => {
     });
     expect(normalized.identity?.coding).toEqual([]);
     expect('review' in normalized).toBe(false);
-    expect('condition' in normalized.records[0]).toBe(false);
-    expect('source' in normalized.records[0]).toBe(false);
+    expect('condition' in normalized.records[0]!).toBe(false);
+    expect('source' in normalized.records[0]!).toBe(false);
   });
 
   it('preserves an explicit differing gene edit when applying registry identity', () => {

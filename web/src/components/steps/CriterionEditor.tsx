@@ -202,11 +202,14 @@ export function CriterionEditor({
           onChange={(e) => setStrength(e.target.value)}
           aria-label={`${criterion.code} strength`}
         >
-          {criterion.strengths.map((s) => (
-            <option key={s} value={s}>
-              {formatStrength(s)}{detail && ` (${formatPoints(detail.points[s])} pts)`}
-            </option>
-          ))}
+          {criterion.strengths.map((s) => {
+            const pts = detail?.points[s];
+            return (
+              <option key={s} value={s}>
+                {formatStrength(s)}{pts !== undefined ? ` (${formatPoints(pts)} pts)` : ''}
+              </option>
+            );
+          })}
         </select>
       </div>
 

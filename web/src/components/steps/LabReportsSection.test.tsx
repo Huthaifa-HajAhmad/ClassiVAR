@@ -218,7 +218,7 @@ describe('LabReportsSection structured ClinVar workflow', () => {
       />,
     );
     const toggles = document.querySelectorAll('#btn-toggle-manual-lab');
-    await user.click(toggles[toggles.length - 1]);
+    await user.click(toggles[toggles.length - 1]!);
     expect(document.querySelectorAll('#btn-add-record')[1]).toBeDisabled();
   });
 });

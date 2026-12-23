@@ -3,7 +3,6 @@ import { buildOfAccession, recognizeVariantNotation } from './variantNotation';
 export {
   formatLookupObservationFinding,
   isObservationAlreadyKept,
-  normalizeObservationText,
 } from './observationHelpers';
 import type {
   CaseFile,
@@ -50,17 +49,14 @@ export function isValidGeneSymbol(value: string): boolean {
   return trimmed.length >= 1 && trimmed.length <= MAX_GENE_SYMBOL_CHARS && /^[A-Za-z0-9-]+$/.test(trimmed);
 }
 
-export function isValidNcHgvs(value: string): boolean {
-  return /^NC_\d+\.\d+:g\./.test(value.trim());
-}
-
 export function isSingleSubstitutionGrch38(value: string | null | undefined): boolean {
   const trimmed = value?.trim() ?? '';
   const match = trimmed.match(/^(NC_\d+\.\d+):g\.([1-9]\d*)([ACGT])>([ACGT])$/);
-  return Boolean(match && match[3] !== match[4] && buildOfAccession(match[1]) === 'GRCh38');
+  const accession = match?.[1];
+  return Boolean(match && accession && match[3] !== match[4] && buildOfAccession(accession) === 'GRCh38');
 }
 
-export function isBareCoordinate(value: string): boolean {
+function isBareCoordinate(value: string): boolean {
   return /^(?:chr)?(?:[1-9]|1\d|2[0-2]|X|Y|M|MT)[:\-\s]\d+/i.test(value.trim());
 }
 

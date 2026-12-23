@@ -8,7 +8,7 @@ import type {
 import { recognizeVariantNotation } from './variantNotation';
 
 export { buildOfAccession, recognizeVariantNotation } from './variantNotation';
-export type { NotationKind, RecognizedNotation } from './variantNotation';
+export type { RecognizedNotation } from './variantNotation';
 
 export type ValueProvenance = 'entered' | 'retrieved' | 'suggested' | 'confirmed';
 
@@ -52,7 +52,7 @@ export interface InheritanceSuggestion {
 
 const MONDO_RE = /\b(MONDO:\d{7})\b/i;
 
-export function parseInheritanceText(text: string): Inheritance {
+function parseInheritanceText(text: string): Inheritance {
   const lower = text.toLowerCase();
   if (/\b(?:semidominant|semi-dominant)\b/.test(lower) || /both\s+monoallelic\s+and\s+biallelic/.test(lower)) {
     return 'semidominant';
@@ -71,8 +71,8 @@ function parseValidityHint(detail: string): { hint?: GeneDecision; label?: strin
   const match = detail.match(
     /\b(Definitive|Strong|Moderate|Limited|Disputed|Refuted|No Known Disease Relationship)\b/i,
   );
-  if (!match) return {};
-  const rating = match[1];
+  const rating = match?.[1];
+  if (!rating) return {};
   const lower = rating.toLowerCase();
   if (lower === 'definitive' || lower === 'strong' || lower === 'moderate') {
     return { hint: 'established', label: rating };
@@ -142,7 +142,7 @@ export function parseGeneLookupSuggestions(
     const detail = item.detail.trim();
     const structuredMondo = item.disease_id?.trim().match(MONDO_RE);
     const mondoMatch = structuredMondo ?? detail.match(MONDO_RE) ?? title.match(MONDO_RE);
-    const mondo = mondoMatch ? mondoMatch[1].toUpperCase() : undefined;
+    const mondo = mondoMatch?.[1]?.toUpperCase();
     const inheritance = parseInheritanceText(detail);
     const source = `${response.source} (${response.fetched_on})`;
 

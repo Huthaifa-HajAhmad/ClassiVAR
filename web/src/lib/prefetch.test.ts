@@ -118,7 +118,7 @@ describe('context-aware prefetch and cache readers', () => {
     expect(summary.counts['panelapp-au']).toBe(0);
     expect(summary.counts.cspec).toBe(0);
     expect(summary.conditions.map((c) => c.name)).toEqual(['Epilepsy', 'CUX2-related DEE']);
-    expect(summary.conditions[0].mondo).toBe('MONDO:0100062');
+    expect(summary.conditions[0]!.mondo).toBe('MONDO:0100062');
     expect(summary.inheritances.length).toBeGreaterThanOrEqual(1);
   });
 

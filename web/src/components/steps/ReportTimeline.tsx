@@ -59,14 +59,18 @@ function Comparison({ file, record }: { file: CaseFile; record: SavedRecord }) {
   const match = compareConditions(file.condition, record.condition);
   if (match === 'different') return <p>Different condition (MONDO IDs differ) — shown for context, never compared.</p>;
   if (match !== 'same') return <p>Condition match unknown. Check the identifiers before comparing.</p>;
-  const shared = record.criteria.filter(a => file.today.some(b => b.code === a.code));
+  const shared = record.criteria.flatMap((a) => {
+    const current = file.today.find((b) => b.code === a.code);
+    if (!current) return [];
+    return [
+      a.strength === current.strength
+        ? a.code
+        : `${a.code} (${formatStrength(a.strength)} → ${formatStrength(current.strength)})`,
+    ];
+  });
   return <>
     <p>Same condition.</p>
-    {record.criteria.length > 0 && <p>Shared criteria · {shared.map(a => {
-      const current = file.today.find(b => b.code === a.code)!;
-      return a.strength === current.strength ? a.code :
-        `${a.code} (${formatStrength(a.strength)} → ${formatStrength(current.strength)})`;
-    }).join(', ') || 'None'}</p>}
+    {record.criteria.length > 0 && <p>Shared criteria · {shared.join(', ') || 'None'}</p>}
   </>;
 }
 
@@ -104,7 +108,7 @@ export function ReportTimeline({ file, status, list, commit }: Props) {
       </div>
       <p>{record.condition?.name || 'Condition unknown'} · {record.condition?.mondo || 'No MONDO identifier'}</p>
       <p>Reported · {record.class ? CLASS_LABELS[record.class] : 'Class not stated'} {record.reported_tier}</p>
-      <ScoreDetails score={scores[index]} />
+      <ScoreDetails score={scores[index] ?? null} />
       <Comparison file={file} record={record} />
       <p>{record.criteria.map(c => `${c.code} (${formatStrength(c.strength)})`).join(', ')}</p>
       {record.source && <div className="row">

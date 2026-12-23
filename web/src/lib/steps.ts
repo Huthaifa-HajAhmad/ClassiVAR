@@ -8,7 +8,7 @@ export interface StepDef {
   journeyHint: string;
 }
 
-export const STEPS: readonly StepDef[] = [
+export const STEPS: readonly [StepDef, ...StepDef[]] = [
   {
     id: 'variant',
     number: 1,
@@ -67,12 +67,12 @@ export function stepById(id: StepId): StepDef {
 
 export function nextStep(id: StepId): StepDef | null {
   const idx = STEPS.findIndex((s) => s.id === id);
-  return idx >= 0 && idx + 1 < STEPS.length ? STEPS[idx + 1] : null;
+  return (idx >= 0 ? STEPS[idx + 1] : undefined) ?? null;
 }
 
 export function previousStep(id: StepId): StepDef | null {
   const idx = STEPS.findIndex((s) => s.id === id);
-  return idx > 0 ? STEPS[idx - 1] : null;
+  return (idx > 0 ? STEPS[idx - 1] : undefined) ?? null;
 }
 
 export function stepKicker(id: StepId): string {

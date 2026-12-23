@@ -6,7 +6,7 @@ import { ConditionSuggestionsPanel } from './ConditionSuggestionsPanel';
 
 export type GeneExplorerTab = 'curations' | LookupEndpoint;
 
-export const GENE_ENDPOINTS: readonly {
+const GENE_ENDPOINTS: readonly {
   id: LookupEndpoint;
   label: string;
   empty: string;
@@ -53,7 +53,7 @@ export function GeneLinkSection({
   const activeEndpoint =
     selectedTab === 'curations'
       ? null
-      : GENE_ENDPOINTS.find((e) => e.id === selectedTab) ?? GENE_ENDPOINTS[0];
+      : (GENE_ENDPOINTS.find((e) => e.id === selectedTab) ?? GENE_ENDPOINTS[0] ?? null);
   const capturedGene = gene.trim().toUpperCase();
   const tabIds: GeneExplorerTab[] = ['curations', ...GENE_ENDPOINTS.map((e) => e.id)];
   const tabDomId = (tab: GeneExplorerTab) => `btn-gene-src-${tab}`;
@@ -68,6 +68,7 @@ export function GeneLinkSection({
     if (nextIdx < 0) return;
     e.preventDefault();
     const nextTab = tabIds[nextIdx];
+    if (!nextTab) return;
     onSelectTab(nextTab);
     document.getElementById(tabDomId(nextTab))?.focus();
   }

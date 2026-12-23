@@ -62,8 +62,13 @@ export function CriteriaStep({
   );
   const grouped = useMemo(() => buildGuidedGroups(bundle, activeCriteria), [bundle, activeCriteria]);
   const safeIndex = Math.min(groupIndex, Math.max(0, grouped.length - 1));
-  const plan = useMemo(() => tryReviewPlan(caseFile, safeIndex), [caseFile, safeIndex, bundle]);
+  const plan = useMemo(() => {
+    void bundle; // Recompute when the active rule bundle changes inside WASM.
+    return tryReviewPlan(caseFile, safeIndex);
+  }, [caseFile, safeIndex, bundle]);
   const currentGroup = grouped[safeIndex];
+  const nextGroup = grouped[safeIndex + 1];
+  const nextSuggested = plan?.nextStep ?? null;
   const appliedMap = useMemo(() => new Map(caseFile.today.map((item) => [item.code, item])), [caseFile.today]);
   const assessedMap = useMemo(() => new Map(assessment.items.map((item) => [item.code, item])), [assessment.items]);
   const countedTotal = useMemo(
@@ -71,7 +76,7 @@ export function CriteriaStep({
     [assessment.items],
   );
   const decisions = caseFile.review?.decisions ?? {};
-  const rivalsMap = plan?.rivals ?? {};
+  const rivalsMap = useMemo(() => plan?.rivals ?? {}, [plan]);
   const effectiveKept = useMemo(() => dropSettledKeeps(keptProposals, rivalsMap), [keptProposals, rivalsMap]);
 
   const stepObservations = useMemo(() => {
@@ -161,11 +166,11 @@ export function CriteriaStep({
         </div>
       }
       footerRight={
-        viewMode === 'guided' && safeIndex + 1 < grouped.length ? (
+        viewMode === 'guided' && nextGroup ? (
           <>
             <span className="t-caption t-figure">{safeIndex + 1} of {grouped.length}</span>
             <button id="btn-next-group" type="button" className="btn primary" onClick={() => setGroupIndex(safeIndex + 1)}>
-              Next · {grouped[safeIndex + 1].group.label}
+              Next · {nextGroup.group.label}
               <IconChevronRight size={15} />
             </button>
           </>
@@ -183,9 +188,9 @@ export function CriteriaStep({
             Review progress: {formatProgressWords(plan.totalProgress)} ({countedTotal} counted —
             not confidence in a class)
           </span>
-          {viewMode === 'guided' && plan.nextStep && plan.nextStep.index !== safeIndex ? (
-            <button id="btn-guided-next-suggested" type="button" className="btn quiet sm" onClick={() => setGroupIndex(plan.nextStep!.index)}>
-              Next suggested: {plan.nextStep.name}
+          {viewMode === 'guided' && nextSuggested && nextSuggested.index !== safeIndex ? (
+            <button id="btn-guided-next-suggested" type="button" className="btn quiet sm" onClick={() => setGroupIndex(nextSuggested.index)}>
+              Next suggested: {nextSuggested.name}
             </button>
           ) : null}
         </div>

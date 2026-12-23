@@ -3,7 +3,7 @@ import type { GenomeBuild, Inheritance } from './types';
 
 export const RECENT_OPT_IN_KEY = 'classivar.recentInputs.optIn';
 export const RECENT_DATA_KEY = 'classivar.recentInputs.v1';
-export const MAX_RECENT_ITEMS = 8;
+const MAX_RECENT_ITEMS = 8;
 
 export interface RecentVariant {
   value: string;
@@ -12,7 +12,7 @@ export interface RecentVariant {
   updatedOn: string;
 }
 
-export interface RecentCondition {
+interface RecentCondition {
   name: string;
   mondo?: string;
   inheritance: Inheritance;

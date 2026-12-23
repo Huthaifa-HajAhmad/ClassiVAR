@@ -72,7 +72,7 @@ describe('planClinVarImport', () => {
     expect(plan.alreadyThere).toBe(1);
     expect(plan.noRoom).toBe(1);
     expect(plan.records).toHaveLength(1);
-    expect(plan.records[0].source?.accession).toBe('SCV000271320');
+    expect(plan.records[0]!.source?.accession).toBe('SCV000271320');
     expect(plan.summary).toMatch(/already in the case/);
     expect(plan.summary).toMatch(/did not fit/);
   });
@@ -105,7 +105,7 @@ describe('planClinVarImport', () => {
     const plan = planClinVarImport([...dirty, ...dirty], { existingRecords: [], today: '2026-12-21' });
     expect(plan.records).toHaveLength(1);
     expect(plan.summary).toMatch(/shortened|omitted/i);
-    const rec = plan.records[0];
+    const rec = plan.records[0]!;
     expect(rec.year).toBeNull();
     expect(rec.source?.last_evaluated).toBeNull();
     expect(rec.label).toHaveLength(60);
@@ -252,12 +252,12 @@ describe('filterClinVarSubmissions and URL helpers', () => {
   it('builds safe PubMed and ClinVar source links only for valid IDs', () => {
     expect(pubmedUrl('22185575')).toBe('https://pubmed.ncbi.nlm.nih.gov/22185575/');
     expect(pubmedUrl('javascript:alert(1)')).toBeNull();
-    expect(clinvarSubmissionUrl(BRCA1_VCV17677_SUBMISSIONS[1])).toBe(
+    expect(clinvarSubmissionUrl(BRCA1_VCV17677_SUBMISSIONS[1]!)).toBe(
       'https://www.ncbi.nlm.nih.gov/clinvar/variation/17677/',
     );
     expect(
       clinvarSubmissionUrl({
-        ...BRCA1_VCV17677_SUBMISSIONS[1],
+        ...BRCA1_VCV17677_SUBMISSIONS[1]!,
         source_url: 'javascript:bad',
       }),
     ).toBe('https://www.ncbi.nlm.nih.gov/clinvar/?term=SCV000271320');

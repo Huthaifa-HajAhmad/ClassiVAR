@@ -41,7 +41,7 @@ describe('performLookup', () => {
     });
     expect(res.ok).toBe(true);
     if (res.ok) {
-      expect(res.data[0].title).toBe('CA024770');
+      expect(res.data[0]!.title).toBe('CA024770');
     }
   });
 
@@ -105,7 +105,7 @@ describe('performLookup', () => {
       nowMs: 120_000,
     });
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(refreshed.ok && refreshed.data[0].title).toBe('Submission #3');
+    expect(refreshed.ok && refreshed.data[0]!.title).toBe('Submission #3');
     expect(getCachedLookup('clinvar', '17677')?.retrievedAtMs).toBe(120_000);
 
     // Never persisted to web storage.

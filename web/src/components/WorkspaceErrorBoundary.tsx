@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 
 interface WorkspaceErrorBoundaryProps {
   children: ReactNode;
@@ -12,17 +12,17 @@ export class WorkspaceErrorBoundary extends Component<
   WorkspaceErrorBoundaryProps,
   WorkspaceErrorBoundaryState
 > {
-  state: WorkspaceErrorBoundaryState = { message: null };
+  override state: WorkspaceErrorBoundaryState = { message: null };
 
   static getDerivedStateFromError(error: Error): WorkspaceErrorBoundaryState {
     return { message: error.message || 'An unexpected rendering error occurred.' };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  override componentDidCatch() {
     // Error is surfaced in the fallback UI; avoid logging case content.
   }
 
-  render() {
+  override render() {
     if (this.state.message) {
       return (
         <main id="main-content" className="cv-panel" style={{ padding: '24px' }}>

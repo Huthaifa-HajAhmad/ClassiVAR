@@ -131,7 +131,7 @@ describe('VariantStep Phase 3 intake', () => {
     await user.click(document.getElementById('btn-confirm-proceed')!);
 
     expect(onCaseChange).toHaveBeenCalledTimes(1);
-    const next = onCaseChange.mock.calls[0][0] as CaseFile;
+    const next = onCaseChange.mock.calls[0]![0] as CaseFile;
     expect(next.variant).toBe('NM_007294.4(BRCA1):c.5266dup');
     expect(next.identity).toBeNull();
     expect(next.today).toEqual([]);

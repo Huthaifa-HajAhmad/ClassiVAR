@@ -99,19 +99,19 @@ describe('intake suggestions', () => {
       ['RYR1', 'BRCA1'],
     );
     expect(suggestions.map((s) => s.symbol)).toEqual(['RYR1', 'BRCA1']);
-    expect(suggestions[0].provenance).toBe('confirmed');
-    expect(suggestions[0].source).toMatch(/Allele Registry/i);
-    expect(suggestions[1].provenance).toBe('suggested');
-    expect(suggestions[1].source).toMatch(/Recent/i);
+    expect(suggestions[0]!.provenance).toBe('confirmed');
+    expect(suggestions[0]!.source).toMatch(/Allele Registry/i);
+    expect(suggestions[1]!.provenance).toBe('suggested');
+    expect(suggestions[1]!.source).toMatch(/Recent/i);
   });
 
   it('extracts condition, MONDO, and inheritance suggestions from existing lab reports', () => {
     const conditions = suggestConditionsFromReports(REAL_RYR1_CASE);
     expect(conditions).toHaveLength(2);
-    expect(conditions[0].name).toBe('malignant hyperthermia, susceptibility to, 1');
-    expect(conditions[0].mondo).toBe('MONDO:0007783');
-    expect(conditions[0].source).toMatch(/Malignant Hyperthermia/i);
-    expect(conditions[1].mondo).toBe('MONDO:0100150');
+    expect(conditions[0]!.name).toBe('malignant hyperthermia, susceptibility to, 1');
+    expect(conditions[0]!.mondo).toBe('MONDO:0007783');
+    expect(conditions[0]!.source).toMatch(/Malignant Hyperthermia/i);
+    expect(conditions[1]!.mondo).toBe('MONDO:0100150');
 
     const mondos = collectMondoSuggestions(conditions);
     expect(mondos.map((m) => m.mondo)).toEqual(['MONDO:0007783', 'MONDO:0100150']);
@@ -147,8 +147,8 @@ describe('intake suggestions', () => {
       validityHint: 'established',
       provenance: 'retrieved',
     });
-    expect(clingen.conditions[1].inheritance).toBe('autosomal_dominant');
-    expect(clingen.conditions[2].mondo).toBe('MONDO:0007783');
+    expect(clingen.conditions[1]!.inheritance).toBe('autosomal_dominant');
+    expect(clingen.conditions[2]!.mondo).toBe('MONDO:0007783');
 
     const panel = parseGeneLookupSuggestions('panelapp-uk', {
       ok: true,
@@ -163,7 +163,7 @@ describe('intake suggestions', () => {
     });
     expect(panel.conditions).toHaveLength(0);
     expect(panel.inheritances).toHaveLength(1);
-    expect(panel.inheritances[0].inheritance).toBe('semidominant');
+    expect(panel.inheritances[0]!.inheritance).toBe('semidominant');
 
     const combinedInh = collectInheritanceSuggestions(clingen.conditions, panel.inheritances);
     expect(combinedInh.map((i) => i.inheritance)).toEqual([
@@ -181,6 +181,6 @@ describe('intake suggestions', () => {
       (c) => `${c.name} ${c.mondo ?? ''} ${c.source}`,
     );
     expect(filtered).toHaveLength(1);
-    expect(filtered[0].mondo).toBe('MONDO:0100150');
+    expect(filtered[0]!.mondo).toBe('MONDO:0100150');
   });
 });

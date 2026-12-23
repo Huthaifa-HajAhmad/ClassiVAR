@@ -113,10 +113,10 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     await user.click(screen.getByRole('button', { name: /^suggested$/i }));
     const suggestedItems = screen.getAllByTestId('suggested-step-card');
     expect(suggestedItems.length).toBeGreaterThanOrEqual(3);
-    expect(within(suggestedItems[0]).getByText(/variant type/i)).toBeInTheDocument();
-    expect(within(suggestedItems[0]).getByText(/Consequence: Missense/i)).toBeInTheDocument();
-    expect(within(suggestedItems[2]).getByText(/^Population$/i)).toBeInTheDocument();
-    expect(within(suggestedItems[2]).getByText(/Deferred: BA1/i)).toBeInTheDocument();
+    expect(within(suggestedItems[0]!).getByText(/variant type/i)).toBeInTheDocument();
+    expect(within(suggestedItems[0]!).getByText(/Consequence: Missense/i)).toBeInTheDocument();
+    expect(within(suggestedItems[2]!).getByText(/^Population$/i)).toBeInTheDocument();
+    expect(within(suggestedItems[2]!).getByText(/Deferred: BA1/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^all criteria$/i }));
     expect(screen.getByText(/Deferred · still open/i)).toBeInTheDocument();

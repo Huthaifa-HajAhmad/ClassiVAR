@@ -9,7 +9,7 @@ import type { CaseFile, LookupEndpoint, VariantIdentity } from './types';
 
 export { isSingleSubstitutionGrch38 };
 
-export const GENE_PREFETCH_ENDPOINTS: readonly LookupEndpoint[] = [
+const GENE_PREFETCH_ENDPOINTS: readonly LookupEndpoint[] = [
   'clingen',
   'g2p',
   'panelapp-uk',
@@ -28,7 +28,7 @@ export interface CachedFinding {
   pmids: string[];
 }
 
-export interface PrefetchTarget {
+interface PrefetchTarget {
   endpoint: LookupEndpoint;
   query: string;
 }
@@ -47,7 +47,7 @@ export function subscribePrefetchState(listener: () => void): () => void {
   };
 }
 
-export function targetsForIdentity(identity: VariantIdentity | null | undefined): PrefetchTarget[] {
+function targetsForIdentity(identity: VariantIdentity | null | undefined): PrefetchTarget[] {
   if (!identity) return [];
   const targets: PrefetchTarget[] = [];
   const gene = identity.gene?.trim().toUpperCase() ?? '';

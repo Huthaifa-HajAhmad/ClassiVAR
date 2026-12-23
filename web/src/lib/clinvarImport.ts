@@ -11,20 +11,17 @@ import type { ClinVarSubmissionItem, Condition, SavedRecord } from './types';
 export {
   type ClinVarClassFilter,
   type ClinVarConditionFilter,
-  type ClinVarFilterOptions,
   type ClinVarStatusFilter,
   clinvarAccessionUrl,
   clinvarSubmissionUrl,
   filterClinVarSubmissions,
   formatInheritanceLabel,
-  isValidPubmedId,
-  MAX_PUBMED_ID_CHARS,
   pubmedUrl,
 } from './clinvarFilters';
 
-export const MAX_SOURCE_CHARS = 300;
-export const MAX_NARRATIVE_CHARS = 2000;
-export const MAX_PUBMED_IDS = 20;
+const MAX_SOURCE_CHARS = 300;
+const MAX_NARRATIVE_CHARS = 2000;
+const MAX_PUBMED_IDS = 20;
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 
@@ -44,7 +41,7 @@ export interface ClinVarImportPlan {
   summary: string;
 }
 
-export function isValidCalendarDate(text: string | null | undefined): text is string {
+function isValidCalendarDate(text: string | null | undefined): text is string {
   if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const year = Number(text.slice(0, 4));
   const month = Number(text.slice(5, 7));
@@ -67,7 +64,7 @@ function truncateWithEllipsis(text: string, max: number): string {
   return `${chars.slice(0, max - 1).join('').trimEnd()}…`;
 }
 
-export function wholeCodesWithinLimit(list: string): string {
+function wholeCodesWithinLimit(list: string): string {
   if (Array.from(list).length <= MAX_SOURCE_CHARS) return list;
   const room = MAX_SOURCE_CHARS - Array.from(', …').length;
   let kept = '';
@@ -150,8 +147,8 @@ function compareDateDesc(a: string | null, b: string | null): number {
   const bValid = isValidCalendarDate(b) ? b : null;
   if (aValid && !bValid) return -1;
   if (!aValid && bValid) return 1;
-  if (!aValid && !bValid) return 0;
-  return bValid!.localeCompare(aValid!);
+  if (!aValid || !bValid) return 0;
+  return bValid.localeCompare(aValid);
 }
 
 function compareRecordDateAsc(a: number | string | null, b: number | string | null): number {
@@ -178,8 +175,9 @@ export function planClinVarImport(
   const existing = existingClinVarAccessions(options.existingRecords);
   const room = Math.max(0, maxRecords - options.existingRecords.length);
 
-  const considered = options.selectedAccessions
-    ? submissions.filter((s) => options.selectedAccessions!.has(s.accession))
+  const selected = options.selectedAccessions;
+  const considered = selected
+    ? submissions.filter((s) => selected.has(s.accession))
     : submissions;
 
   const classified = considered.filter((s) => s.class !== null);
@@ -198,7 +196,10 @@ export function planClinVarImport(
   const kept = sortedNewest.slice(0, room);
 
   const records = kept.map(sub => recordFromSubmission(sub, today));
-  const limited = records.some((record, index) => isRecordLimited(kept[index], record));
+  const limited = records.some((record, index) => {
+    const original = kept[index];
+    return original !== undefined && isRecordLimited(original, record);
+  });
   records.sort((a, b) => compareRecordDateAsc(a.year, b.year));
 
   const variationAccession = submissions.find((s) => s.variation_accession)?.variation_accession;

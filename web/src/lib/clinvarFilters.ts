@@ -1,7 +1,7 @@
 import { compareConditions } from './caseHelpers';
 import type { ClinVarSubmissionItem, Condition, Inheritance } from './types';
 
-export const MAX_PUBMED_ID_CHARS = 12;
+const MAX_PUBMED_ID_CHARS = 12;
 
 export type ClinVarClassFilter = 'all' | 'classified' | 'pathogenic' | 'vus' | 'benign' | 'unclassified';
 export type ClinVarConditionFilter = 'all' | 'same' | 'different' | 'unknown';

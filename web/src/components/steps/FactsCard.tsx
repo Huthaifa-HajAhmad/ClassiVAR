@@ -2,16 +2,20 @@ import { safeSourceUrl } from '../../lib/criteria';
 import type { RuleFact, RuleHint, RuleSource } from '../../reviewEngine';
 
 function answerLabel(answer: string): string {
-  return answer.length > 0 ? answer[0].toUpperCase() + answer.slice(1) : answer;
+  const first = answer[0];
+  return first ? first.toUpperCase() + answer.slice(1) : answer;
 }
 
 function factsSummary(facts: RuleFact[], answers: Record<string, string>): string {
-  const parts = facts
-    .filter((fact) => answers[fact.id] && fact.answers.includes(answers[fact.id]))
-    .map((fact) => {
-      const label = fact.id.replace(/-/g, ' ');
-      return `${label[0].toUpperCase()}${label.slice(1)}: ${answerLabel(answers[fact.id])}`;
-    });
+  const parts: string[] = [];
+  for (const fact of facts) {
+    const answer = answers[fact.id];
+    if (!answer || !fact.answers.includes(answer)) continue;
+    const label = fact.id.replace(/-/g, ' ');
+    const first = label[0];
+    const titled = first ? `${first.toUpperCase()}${label.slice(1)}` : label;
+    parts.push(`${titled}: ${answerLabel(answer)}`);
+  }
   return parts.length > 0
     ? parts.join(' · ')
     : 'Optional: answers add sourced hints and never score evidence.';
@@ -27,7 +31,10 @@ interface FactsCardProps {
 
 export function FactsCard({ facts, answers, open, onToggleOpen, onSetFact }: FactsCardProps) {
   if (facts.length === 0) return null;
-  const hasAny = facts.some((f) => answers[f.id] && f.answers.includes(answers[f.id]));
+  const hasAny = facts.some((f) => {
+    const answer = answers[f.id];
+    return Boolean(answer && f.answers.includes(answer));
+  });
   const toggleLabel = open ? 'Hide' : hasAny ? 'Edit' : 'Answer';
 
   return (
