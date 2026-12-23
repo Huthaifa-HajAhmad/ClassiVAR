@@ -40,6 +40,10 @@ fn benign_and_withheld_results_are_left_as_they_are() {
     // result is not lifted to VUS (a decision recorded for the human reviewer).
     assert_eq!(in_doubtful_gene(&[("BS1", Strong), ("BP4", Supporting)]).class(), Some(Class::LikelyBenign));
     assert_eq!(in_doubtful_gene(&[("BA1", StandAlone)]).class(), Some(Class::Benign));
+    // Only the way up to a pathogenic class is ruled out; the way up to VUS stays.
+    let a = in_doubtful_gene(&[("BP4", Supporting)]);
+    assert_eq!(a.class(), Some(Class::LikelyBenign));
+    assert_eq!(a.to_upgrade.map(|next| next.class), Some(Class::Vus));
     // A withheld class stays withheld: the limit never invents a class.
     assert_eq!(in_doubtful_gene(&[("PP3", Supporting), ("BP4", Supporting)]).class(), None);
     assert_eq!(in_doubtful_gene(&[]).class(), None);

@@ -12,6 +12,7 @@ pub const MAX_CODING_NAMES: usize = 4;
 /// What the ClinGen Allele Registry said the variant is. Every field the
 /// registry did not give is `None`; nothing here is filled in by guess.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VariantIdentity {
     /// The registry's canonical id, for example `CA003404`. None when the
     /// registry checked the variant but has not registered it.

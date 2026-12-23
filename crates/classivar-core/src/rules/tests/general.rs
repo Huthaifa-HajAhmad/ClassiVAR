@@ -343,3 +343,16 @@ fn a_gene_level_question_needs_a_guide_a_source_and_a_level_that_keeps_the_stren
     assert_eq!(pvs1.strength_for("nmd", None), None, "the answer is needed");
     assert_eq!(pvs1.strength_for("not_applicable", Some("established")), None);
 }
+
+#[test]
+fn a_reading_that_contradicts_applied_evidence_names_every_rival() {
+    let rules = RuleSet::builtin().unwrap();
+    assert_eq!(rules.rivals(|code| code == "PM2", "BS1"), vec!["PM2"]);
+    assert_eq!(rules.rivals(|code| code == "PM2", "BA1"), vec!["PM2"]);
+    assert_eq!(rules.rivals(|code| code == "BA1" || code == "BS1", "PM2"), vec!["BA1", "BS1"]);
+    assert_eq!(rules.rivals(|code| code == "PM6", "PS2"), vec!["PM6"]);
+    assert_eq!(rules.rivals(|code| code == "PS2", "PM6"), vec!["PS2"]);
+    assert_eq!(rules.rivals(|code| code == "BP4", "PP3"), vec!["BP4"]);
+    assert!(rules.rivals(|_| false, "BS1").is_empty(), "nothing applied, nothing to replace");
+    assert!(rules.rivals(|code| code == "BA1", "BS1").is_empty(), "BA1 and BS1 may stand together");
+}

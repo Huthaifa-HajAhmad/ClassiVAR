@@ -5,8 +5,8 @@
 
 use super::super::focus::tagged;
 use super::*;
-use crate::view::guided::{join_codes, rivals};
 use classivar_core::EvidenceReading;
+use classivar_core::case::join_codes;
 
 impl Workbench {
     /// Apply `reading`, or, against applied rivals, "Replace X with Y" and "Keep X".
@@ -22,7 +22,7 @@ impl Workbench {
     ) -> AnyElement {
         let id: SharedString = id.into();
         let what = format!("{} {}", reading.code, reading.strength.label());
-        let conflicting = rivals(self.rules, |code| self.today.contains_key(code), reading.code);
+        let conflicting = self.rules.rivals(|code| self.today.contains_key(code), reading.code);
         if conflicting.is_empty() {
             return self.plain_apply_button(id, what, reading, reason, primary, cx);
         }

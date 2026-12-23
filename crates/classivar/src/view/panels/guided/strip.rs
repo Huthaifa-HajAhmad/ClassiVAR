@@ -2,9 +2,9 @@
 //! reviewed, how many are deferred, and any saved answers these rules set aside.
 //! It shows how far the review has got, never that the class is settled.
 
-use super::page::progress_words;
 use super::row::state_cell;
 use super::*;
+use classivar_core::case::progress_words;
 
 impl Workbench {
     /// The strip, when editing today's evidence and the rules have a guided path or the case holds review answers.

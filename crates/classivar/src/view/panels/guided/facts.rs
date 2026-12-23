@@ -4,18 +4,11 @@
 
 use std::collections::BTreeMap;
 
-use classivar_core::rules::{Fact, Hint, ReviewStep, RuleSet};
+use classivar_core::case::{answer_label, hint_note, step_name};
+use classivar_core::rules::{Fact, Hint, ReviewStep};
 
 use super::focus::tagged;
-use super::page::step_name;
 use super::*;
-
-/// Capitalize a fact answer for display without altering clinical symbols:
-/// "in-frame indel" -> "In-frame indel", "canonical splice (±1,2)" -> "Canonical splice (±1,2)".
-pub(in crate::view::panels) fn answer_label(answer: &str) -> String {
-    let mut chars = answer.chars();
-    chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
-}
 
 /// One-line summary of answered facts, or a short prompt when none are answered yet.
 pub(in crate::view::panels) fn facts_summary(facts: &[Fact], answers: &BTreeMap<String, String>) -> String {
@@ -171,16 +164,6 @@ impl Workbench {
             .child(crate::look::body().child(hint.text.clone()))
             .child(crate::look::caption(cx).child(hint_note(self.rules, hint)))
     }
-}
-
-/// A hint's short label: its fact and answer, then the first author of its source,
-/// such as "Consequence: Missense · Richards S, et al".
-pub(in crate::view::panels) fn hint_note(rules: &RuleSet, hint: &Hint) -> String {
-    let source = rules
-        .source(&hint.source)
-        .map(|s| s.citation.split('.').next().unwrap_or(&s.citation).trim())
-        .unwrap_or(&hint.source);
-    format!("{}: {} · {}", step_name(&hint.fact), answer_label(&hint.answer), source)
 }
 
 #[cfg(test)]

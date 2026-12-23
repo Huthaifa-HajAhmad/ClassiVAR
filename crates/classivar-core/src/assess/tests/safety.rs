@@ -317,6 +317,8 @@ fn the_assessment_names_the_rules_that_produced_it() {
 fn vus_tiers_are_named_only_when_every_tier_has_a_range() {
     let mut r = rules().clone();
     assert_eq!(r.vus_tier_for(3), None);
+    r.vus_tiers[0].min_points = Some(0);
+    assert_eq!(r.vus_tier_for(3), None, "one range is not enough while the others are missing");
     for (tier, min) in r.vus_tiers.iter_mut().zip([4, 2, 0]) {
         tier.min_points = Some(min); // made-up numbers, for the test only
     }

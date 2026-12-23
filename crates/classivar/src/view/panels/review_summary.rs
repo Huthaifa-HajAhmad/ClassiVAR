@@ -53,7 +53,7 @@ impl Workbench {
                     .flex_wrap()
                     .items_center()
                     .gap_3()
-                    .child(crate::look::caption(cx).child(super::guided::page::progress_words(progress)))
+                    .child(crate::look::caption(cx).child(classivar_core::case::progress_words(progress)))
                     .when_some(counted.ok(), |row, n| row.child(crate::look::caption(cx).child(format!("{n} counted"))))
                     .child(div().flex_1())
                     .child(self.review_actions(summary_button, cx)),

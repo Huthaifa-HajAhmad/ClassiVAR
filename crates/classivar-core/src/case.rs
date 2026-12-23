@@ -15,17 +15,21 @@
 
 use serde::{Deserialize, Serialize};
 
+mod next_step;
 mod progress;
 mod source;
 mod validation;
 pub use source::{MAX_NARRATIVE_CHARS, MAX_PUBMED_ID_CHARS, MAX_PUBMED_IDS, is_valid_pubmed_id};
-use validation::{check_applied, check_mondo, check_record};
+use validation::{check_applied, check_identity, check_mondo, check_record};
 mod review;
+mod words;
+pub use next_step::{OpenStep, StepReason};
 pub use progress::{Progress, ReviewState};
 pub use review::{
     CaseReview, MAX_OBSERVATION_CHARS, MAX_OBSERVATIONS, MAX_REVIEW_ANSWER_CHARS, MAX_REVIEW_ENTRIES,
     MAX_REVIEW_NAME_CHARS, Observation, Origin, ReviewDecision,
 };
+pub use words::{answer_label, hint_note, join_codes, progress_words, step_name};
 
 use crate::assess::{Applied, AssessError, Counting};
 use crate::condition::{Condition, MAX_CONDITION_CHARS};
@@ -158,6 +162,8 @@ pub struct CaseFile {
 pub enum CaseError {
     #[error("invalid review answers: {0}")]
     BadReview(String),
+    #[error("this case file has a value that cannot be read: {0}")]
+    BadField(String),
     #[error("this is not a ClassiVAR case file: {0}")]
     Parse(#[from] serde_json::Error),
     #[error(
@@ -227,7 +233,7 @@ impl CaseFile {
         }
         self.review.check(&self.today, self.records.len())?;
         if self.comparison_record.is_some_and(|i| i >= self.records.len()) {
-            return Err(CaseError::BadReview("the selected comparison report is missing".into()));
+            return Err(CaseError::BadField("the selected comparison report is missing".into()));
         }
         let capped = |place: String, value: &str, max: usize| -> Result<(), CaseError> {
             (value.chars().count() <= max).then_some(()).ok_or(CaseError::TooLong { place, max })
@@ -235,31 +241,25 @@ impl CaseFile {
         capped("The variant name".to_string(), &self.variant, MAX_VARIANT_CHARS)?;
         capped("The gene name".to_string(), &self.gene, MAX_GENE_CHARS)?;
         if !(self.gene.is_empty() || crate::is_gene_symbol(&self.gene)) {
-            return Err(CaseError::BadReview("the saved gene name is not a valid gene symbol".into()));
+            return Err(CaseError::BadField("the saved gene name is not a valid gene symbol".into()));
         }
         capped("The saved-on date".to_string(), &self.saved_on, MAX_STAMP_CHARS)?;
         if !crate::date::is_calendar_date(&self.saved_on) {
-            return Err(CaseError::BadReview("saved_on must be a real YYYY-MM-DD date".into()));
+            return Err(CaseError::BadField("saved_on must be a real YYYY-MM-DD date".into()));
         }
         capped("The writing program version".to_string(), &self.app_version, MAX_STAMP_CHARS)?;
         capped("The rule-set id".to_string(), &self.rule_set.id, MAX_RULE_REF_CHARS)?;
         capped("The rule-set version".to_string(), &self.rule_set.version, MAX_RULE_REF_CHARS)?;
         if self.rule_set.id.trim().is_empty() || self.rule_set.version.trim().is_empty() {
-            return Err(CaseError::BadReview("rule-set id and version cannot be empty".into()));
+            return Err(CaseError::BadField("rule-set id and version cannot be empty".into()));
         }
         if let Some(condition) = &self.condition {
             capped("The case's condition".to_string(), &condition.name, MAX_CONDITION_CHARS)?;
             capped("The case's condition id".to_string(), condition.mondo.as_deref().unwrap_or(""), MAX_STAMP_CHARS)?;
             check_mondo(condition.mondo.as_deref(), "The case's condition id")?;
         }
-        if let Some(field) = self.identity.as_ref().and_then(VariantIdentity::too_long) {
-            return Err(CaseError::TooLong {
-                place: format!("The variant identity's {field}"),
-                max: crate::variant::MAX_IDENTITY_CHARS,
-            });
-        }
-        if let Some(identity) = self.identity.as_ref().filter(|i| i.too_many_coding()) {
-            return Err(CaseError::TooManyCodingNames(identity.coding.len()));
+        if let Some(identity) = &self.identity {
+            check_identity(identity)?;
         }
         for record in &self.records {
             check_record(record, &capped)?;

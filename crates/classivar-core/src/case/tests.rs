@@ -121,7 +121,7 @@ fn record_source_rejects_overlong_narrative_and_malformed_or_excess_pubmed_ids()
     let mut case = full_sample();
     case.records[0].source.as_mut().unwrap().pubmed_ids =
         (0..=MAX_PUBMED_IDS).map(|i| format!("{}", 10_000_000 + i)).collect();
-    assert!(matches!(CaseFile::from_json(&case.to_json(), rules()), Err(CaseError::BadReview(_))));
+    assert!(matches!(CaseFile::from_json(&case.to_json(), rules()), Err(CaseError::BadField(_))));
 
     for bad_pmid in ["", "0", "01234", "abc", " 9042909", "1234567890123"] {
         let mut case = full_sample();
@@ -281,6 +281,22 @@ fn a_file_written_before_identities_and_conditions_existed_still_opens() {
     }
     let back = CaseFile::from_json(&value.to_string(), rules()).unwrap();
     assert_eq!(back, sample());
+}
+
+#[test]
+fn a_damaged_identity_is_refused_and_the_message_names_the_real_problem() {
+    let refused = |field: &str, value: serde_json::Value| {
+        let mut file: serde_json::Value = serde_json::from_str(&full_sample().to_json()).unwrap();
+        file["identity"][field] = value;
+        CaseFile::from_json(&file.to_string(), rules()).unwrap_err().to_string()
+    };
+    assert!(refused("checked_on", "2026-02-30".into()).contains("the date the variant was checked"));
+    // A field this version does not know would be lost on the next save, so it is not dropped silently.
+    assert!(refused("mane_plus_clinical", "NM_000000.1:c.1A>G".into()).contains("mane_plus_clinical"));
+    let mut case = full_sample();
+    case.gene = "not a gene!".into();
+    let message = CaseFile::from_json(&case.to_json(), rules()).unwrap_err().to_string();
+    assert!(message.contains("gene name") && !message.contains("review answers"), "{message}");
 }
 
 #[test]

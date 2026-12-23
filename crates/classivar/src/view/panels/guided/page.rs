@@ -3,6 +3,7 @@
 //! and Previous and Next. It edits the same evidence as the free list.
 
 use classivar_core::Progress;
+use classivar_core::case::{progress_words, step_name};
 use classivar_core::rules::ReviewStep;
 
 use super::focus::tagged;
@@ -155,13 +156,6 @@ impl Workbench {
     }
 }
 
-/// A step's name from its id: "variant-type" reads "Variant type".
-pub(in crate::view::panels) fn step_name(id: &str) -> String {
-    let words = id.replace('-', " ");
-    let mut chars = words.chars();
-    chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
-}
-
 /// A guided question's chip: its name, with a tick once every criterion in it is
 /// reviewed and none is deferred.
 fn question_label(name: &str, progress: Progress) -> String {
@@ -169,32 +163,11 @@ fn question_label(name: &str, progress: Progress) -> String {
     if total > 0 && reviewed == total && deferred == 0 { format!("{name} ✓") } else { name.to_string() }
 }
 
-/// "2 of 3 reviewed", with the deferred ones named so that a full count is not read
-/// as a finished review; "Reference only" for a step with nothing to review.
-pub(in crate::view::panels) fn progress_words(progress: Progress) -> String {
-    let Progress { reviewed, deferred, total } = progress;
-    match (total, deferred) {
-        (0, _) => "Reference only".to_string(),
-        (_, 0) => format!("{reviewed} of {total} reviewed"),
-        _ => format!("{reviewed} of {total} reviewed, {deferred} deferred"),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use classivar_core::Progress;
 
-    use super::{progress_words, question_label, step_name};
-
-    #[test]
-    fn a_step_is_named_from_its_id_and_counts_what_is_reviewed() {
-        assert_eq!(step_name("variant-type"), "Variant type");
-        assert_eq!(step_name("de-novo"), "De novo");
-        let words = |reviewed, deferred, total| progress_words(Progress { reviewed, deferred, total });
-        assert_eq!(words(2, 0, 3), "2 of 3 reviewed");
-        assert_eq!(words(3, 1, 3), "3 of 3 reviewed, 1 deferred");
-        assert_eq!(words(0, 0, 0), "Reference only");
-    }
+    use super::question_label;
 
     #[test]
     fn a_question_is_named_not_numbered_and_marked_when_every_criterion_is_reviewed() {

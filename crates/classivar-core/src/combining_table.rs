@@ -270,6 +270,11 @@ mod tests {
         assert_eq!(short(row_with("≥1 Very strong + ≥2 Moderate")), [(Strength::Moderate, 2)]);
         assert_eq!(short(row_with("≥2 Strong")), [(Strength::Strong, 2)]);
         assert!(row_with("≥1 Very strong + ≥1 Moderate").shortfall(&Counts { moderate: 1, ..counts }).is_empty());
+        // Criteria already counted are taken off: one of four Supporting leaves three.
+        let one_supporting = Counts { supporting: 1, ..Counts::default() };
+        let missing = row_with("≥1 Moderate + ≥4 Supporting").shortfall(&one_supporting);
+        let missing: Vec<_> = missing.iter().map(|need| (need.strength, need.at_least)).collect();
+        assert_eq!(missing, [(Strength::Moderate, 1), (Strength::Supporting, 3)]);
     }
 
     #[test]

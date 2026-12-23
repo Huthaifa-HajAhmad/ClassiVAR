@@ -1,5 +1,6 @@
 //! Builds `RulesBundleDto` (metadata, sources, detailed criteria, facts, path, helper tables).
 
+use classivar_core::case::{hint_note, step_name};
 use classivar_core::rules::{Criterion, Cutoff, EvidenceReading, Hint, ReviewStatus};
 use classivar_core::{Direction, RuleSet};
 
@@ -12,25 +13,6 @@ pub(crate) fn direction_key(direction: Direction) -> String {
         Direction::Benign => "benign",
     }
     .to_string()
-}
-
-pub(crate) fn step_name(id: &str) -> String {
-    let words = id.replace('-', " ");
-    let mut chars = words.chars();
-    chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
-}
-
-pub(crate) fn answer_label(answer: &str) -> String {
-    let mut chars = answer.chars();
-    chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
-}
-
-pub(crate) fn hint_note(rules: &RuleSet, hint: &Hint) -> String {
-    let source = rules
-        .source(&hint.source)
-        .map(|s| s.citation.split('.').next().unwrap_or(&s.citation).trim())
-        .unwrap_or(&hint.source);
-    format!("{}: {} · {}", step_name(&hint.fact), answer_label(&hint.answer), source)
 }
 
 pub(crate) fn hint_dto(rules: &RuleSet, hint: &Hint) -> HintDto {
