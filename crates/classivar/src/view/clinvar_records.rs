@@ -18,6 +18,8 @@ pub(super) struct ImportPlan {
     pub(super) already_there: usize,
     /// Classified submissions left out because the case holds at most `room` more records.
     pub(super) no_room: usize,
+    /// True when any imported submission field was shortened or omitted to fit the case format.
+    pub(super) shortened: bool,
 }
 
 /// The records to add from a ClinVar variation. With more classified submissions
@@ -49,13 +51,30 @@ pub(super) fn import_plan(
     let no_room = fresh.len().saturating_sub(room);
     fresh.truncate(room);
     let mut records: Vec<Record> = fresh.iter().map(|s| record_of(s, today)).collect();
+    let shortened = fresh.iter().zip(&records).any(|(sub, rec)| is_record_shortened(sub, rec));
     records.sort_by_key(|r| r.year);
     ImportPlan {
         records,
         unclassified: variation.submissions.len() - classified.len(),
         already_there: classified.len() - classified.iter().filter(|s| !existing.contains(&s.accession)).count(),
         no_room,
+        shortened,
     }
+}
+
+fn is_record_shortened(sub: &ClinVarSubmission, rec: &Record) -> bool {
+    let cond_cut = rec.condition.as_ref().map(|c| c.name.as_str()) != sub.condition.as_ref().map(|c| c.name.as_str());
+    let invalid_date =
+        sub.last_evaluated.as_deref().is_some_and(|d| !d.trim().is_empty() && rec.year.known_year().is_none());
+    let Some(source) = &rec.source else { return rec.label != sub.submitter || cond_cut || invalid_date };
+    rec.label != sub.submitter
+        || cond_cut
+        || invalid_date
+        || source.accession != sub.accession
+        || source.review_status != sub.review_status
+        || source.stated_criteria.as_deref() != sub.stated_criteria.as_deref()
+        || source.narrative != sub.narrative
+        || source.pubmed_ids.len() != sub.pubmed_ids.len()
 }
 
 fn record_of(submission: &ClinVarSubmission, today: &str) -> Record {
@@ -119,6 +138,10 @@ pub(super) fn import_summary(plan: &ImportPlan, accession: &str) -> String {
     }
     if plan.no_room > 0 {
         parts.push(format!("{} older ones did not fit: a case holds at most 30 records.", plan.no_room));
+    }
+    if plan.shortened {
+        parts
+            .push("Some fields were shortened to fit a saved case; check ClinVar for the full submission.".to_string());
     }
     parts.push("ClinVar rarely lists the criteria a lab used: enter them for each record.".to_string());
     parts.join(" ")
@@ -219,9 +242,16 @@ mod tests {
         assert!(stated.chars().count() <= MAX_SOURCE_CHARS, "{stated}");
         assert!(stated.ends_with("PS4_moderate, …"), "a cut list says it was cut, at a whole code: {stated}");
         assert_eq!(record.condition.as_ref().unwrap().name.chars().count(), MAX_CONDITION_CHARS);
+        assert!(plan.shortened, "truncated submission must flag shortened");
+        assert!(
+            import_summary(&plan, "VCV000017677").contains("shortened"),
+            "summary must warn when fields were shortened"
+        );
         let short = submission("SCV1", Some(Class::Vus), None);
         let kept = import_plan(&variation(vec![short]), &HashSet::new(), 30, "2026-11-21");
         assert_eq!(kept.records[0].source.as_ref().unwrap().stated_criteria.as_deref(), Some("PS4, PVS1"));
+        assert!(!kept.shortened);
+        assert!(!import_summary(&kept, "VCV000017677").contains("shortened"));
     }
 
     #[test]

@@ -6,6 +6,10 @@ ClassiVAR helps you examine a lab’s published interpretation or build your own
 
 **Install:** download the Windows installer or the macOS disk image from the [releases page](https://github.com/Huthaifa-HajAhmad/ClassiVAR/releases). How releases are built and signed: `docs/RELEASE.md`.
 
+## Browser workbench
+
+The [web development guide](web/README.md) explains how to run the account-free browser version locally. It uses the same Rust scoring engine as the desktop app. Save your work as a case file before closing the tab. Public lookups send the query through the ClassiVAR lookup service to the selected provider.
+
 ## Start a review in the development build
 
 - **Review a variant.** Enter a coordinate or identifier, check the genome build and choose the condition. For a checked single-base substitution on a GRCh38 nuclear chromosome, you can request findings from MyVariant.info or Ensembl VEP. Keep an observation with its source, then review the relevant criteria. Defer a question to revisit it later.

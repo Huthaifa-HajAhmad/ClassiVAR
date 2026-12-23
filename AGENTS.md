@@ -108,3 +108,7 @@ Update, in the same change:
 - `docs/MVP.md` and `docs/design/design-brief.md` only if scope or the design claim changed.
 - `docs/design/prototype/tokens.css` (and the inline fallback block in `starter.html`) when colours or layout tokens change in `assets/classivar-theme.json`, `design.rs` or `look.rs`.
 - `rules/acmg-amp-points.toml` header/notes if clinical content changed.
+
+## Task board
+
+Plan and track work on the Kanvas board; follow `.agents/skills/kanvas/SKILL.md`.

@@ -27,7 +27,7 @@ use classivar_core::variant::Substitution;
 
 /// Look up one checked GRCh38 single-base change. Run this on a background thread.
 pub fn lookup(snv: Substitution) -> Result<Vec<Finding>, SourceError> {
-    let query = [("mane", "1"), ("canonical", "1")];
+    let query = [("mane", "1"), ("canonical", "1"), ("REVEL", "1"), ("SpliceAI", "1")];
     let reply = crate::get(&region_url(&snv), &query, "application/json", MAX_BYTES)?;
     read::read_reply(reply.status, &reply.body, &snv)
 }

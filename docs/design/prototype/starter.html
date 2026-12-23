@@ -10,6 +10,7 @@
       --background: #e8e6e0;
       --foreground: #141414;
       --border: #dedcd5;
+      --line-strong: #c9c6bd;
       --input-border: #85827a;
       --muted: #e7e5df;
       --muted-foreground: #5a5954;
@@ -48,9 +49,10 @@
       --panel-amber-ink: #3d2600;
       --panel-red-fill: #f8d0cc;
       --panel-red-ink: #5c0f0b;
-      --panel-radius: 16px;
+      --panel-radius: 14px;
       --card-radius: 10px;
-      --chip-radius: 7px;
+      --control-radius: 8px;
+      --chip-radius: 6px;
       --text-scale: 1;
       --density-scale: 1;
       --space-1: 4px;
@@ -73,6 +75,7 @@
       --background: #0c0d0f;
       --foreground: #eceae4;
       --border: #2a2d33;
+      --line-strong: #3a3e45;
       --input-border: #6d6e6a;
       --muted: #22252a;
       --muted-foreground: #a3a39c;
@@ -99,7 +102,7 @@
       --class-b-ink: #ffffff;
       --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
       --shadow-lift: 0 1px 3px rgba(0, 0, 0, 0.55);
-      --segment-raised: var(--accent);
+      --segment-raised: #33373e;
     }
     *, *::before, *::after { box-sizing: border-box; }
     .cv-panel { background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--panel-radius); box-shadow: var(--shadow-panel); }
@@ -118,7 +121,7 @@
     .cv-pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--popover); border: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
     .cv-pill-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--warning-fill); border: 1px solid var(--warning-ink); flex: none; }
     .cv-btn { border: 1px solid transparent; background: transparent; color: var(--foreground); font: inherit; font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .cv-btn:focus-visible, .cv-segment:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    .cv-btn:focus-visible, .cv-segment:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
     .cv-btn-ghost:hover { background: var(--accent); }
     .cv-btn-outline { border-color: var(--border); }
     .cv-btn-outline:hover { background: var(--accent); }
@@ -648,7 +651,7 @@
         <span class="spacer"></span>
         <span class="cv-pill" id="rules-pill">
           <span class="cv-pill-dot"></span>
-          <span>UNVERIFIED rules v0.14.0-draft</span>
+          <span>UNVERIFIED rules v0.15.1-draft</span>
         </span>
         <span class="divider-v"></span>
         <button class="cv-btn cv-btn-ghost" id="app-rules">Rules</button>
@@ -1042,7 +1045,7 @@
               <span class="cv-figure" style="font-size:28px">${info.total > 0 ? '+' : ''}${info.total}</span>
               <span class="cv-caption">points${info.next ? ' · ' + info.next : ''}</span>
             </div>
-            <span class="cv-pill"><span class="cv-pill-dot"></span><span>UNVERIFIED rules v0.14.0-draft</span></span>
+            <span class="cv-pill"><span class="cv-pill-dot"></span><span>UNVERIFIED rules v0.15.1-draft</span></span>
             <div class="chip-row">${chips}</div>
             ${inspectorHtml}
             <div class="insights-grid" style="text-align:left">
@@ -1149,7 +1152,7 @@
                 <span class="cv-badge" style="background:var(--foreground);color:var(--background)">RYR1</span>
               </div>
               <div class="cv-figure" style="font-size:13px">NM_000540.3:c.7354C>T</div>
-              <div class="cv-caption">CA024770 · VCV000065979 · rs118192122</div>
+              <div class="cv-caption">CA024770 · VCV000065979 · rs118192124</div>
             </div>` : ""}
         </div>
 

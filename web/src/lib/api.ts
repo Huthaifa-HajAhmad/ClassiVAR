@@ -1,0 +1,256 @@
+import type {
+  CachedLookupEntry,
+  GenomeBuild,
+  LookupEndpoint,
+  LookupOptions,
+  LookupRequest,
+  LookupResponse,
+  OutboundQueryDisclosure,
+} from './types';
+
+export const ENDPOINT_LABELS: Record<LookupEndpoint, string> = {
+  registry: 'ClinGen Allele Registry',
+  clinvar: 'ClinVar',
+  clingen: 'ClinGen Gene-Disease Validity',
+  g2p: 'Gene2Phenotype',
+  'panelapp-uk': 'PanelApp England',
+  'panelapp-au': 'PanelApp Australia',
+  cspec: 'ClinGen CSPEC',
+  gnomad: 'gnomAD v4.1',
+  protvar: 'EMBL-EBI ProtVar',
+  myvariant: 'MyVariant.info',
+  vep: 'Ensembl VEP (REVEL, SpliceAI & PubMed)',
+};
+
+const ENDPOINT_VALUE_TYPES: Record<LookupEndpoint, string> = {
+  registry: 'variant notation or coordinate',
+  clinvar: 'numeric ClinVar variation ID',
+  clingen: 'gene symbol',
+  g2p: 'gene symbol',
+  'panelapp-uk': 'gene symbol',
+  'panelapp-au': 'gene symbol',
+  cspec: 'gene symbol',
+  gnomad: 'GRCh38 NC_ genomic HGVS',
+  protvar: 'GRCh38 NC_ genomic HGVS',
+  myvariant: 'GRCh38 NC_ genomic HGVS',
+  vep: 'GRCh38 NC_ genomic HGVS',
+};
+
+const GENE_ENDPOINTS = new Set<LookupEndpoint>([
+  'clingen',
+  'g2p',
+  'panelapp-uk',
+  'panelapp-au',
+  'cspec',
+]);
+
+// Strictly in-memory cache; never written to localStorage, sessionStorage, or offline asset caches.
+export const MAX_LOOKUP_CACHE_ENTRIES = 64;
+const memoryCache = new Map<string, CachedLookupEntry>();
+const lookupFailures = new Map<string, string>();
+const cacheListeners = new Set<() => void>();
+
+function normalizeLookupQuery(endpoint: LookupEndpoint, query: string): string {
+  const trimmed = query.trim();
+  return GENE_ENDPOINTS.has(endpoint) ? trimmed.toUpperCase() : trimmed;
+}
+
+function writeFailureEntry(key: string, message: string): void {
+  lookupFailures.delete(key);
+  lookupFailures.set(key, message);
+  while (lookupFailures.size > MAX_LOOKUP_CACHE_ENTRIES) {
+    const oldest = lookupFailures.keys().next().value;
+    if (oldest === undefined) break;
+    lookupFailures.delete(oldest);
+  }
+}
+
+function readCacheEntry(key: string): CachedLookupEntry | null {
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+  memoryCache.delete(key);
+  memoryCache.set(key, entry);
+  return entry;
+}
+
+function writeCacheEntry(key: string, entry: CachedLookupEntry): void {
+  memoryCache.delete(key);
+  memoryCache.set(key, entry);
+  while (memoryCache.size > MAX_LOOKUP_CACHE_ENTRIES) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest === undefined) break;
+    memoryCache.delete(oldest);
+  }
+}
+
+function notifyCacheListeners(): void {
+  for (const listener of cacheListeners) {
+    listener();
+  }
+}
+
+export function lookupCacheKey(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+): string {
+  return JSON.stringify([endpoint, normalizeLookupQuery(endpoint, query), build ?? null]);
+}
+
+export function getCachedLookup(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+): CachedLookupEntry | null {
+  return readCacheEntry(lookupCacheKey(endpoint, query, build));
+}
+
+export function getLookupFailure(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+): string | null {
+  return lookupFailures.get(lookupCacheKey(endpoint, query, build)) ?? null;
+}
+
+export function clearLookupCache(
+  endpoint?: LookupEndpoint,
+  query?: string,
+  build?: GenomeBuild,
+): void {
+  if (endpoint !== undefined && query !== undefined) {
+    const key = lookupCacheKey(endpoint, query, build);
+    const removedCache = memoryCache.delete(key);
+    const removedFailure = lookupFailures.delete(key);
+    if (removedCache || removedFailure) {
+      notifyCacheListeners();
+    }
+    return;
+  }
+  const hadAny = memoryCache.size > 0 || lookupFailures.size > 0;
+  memoryCache.clear();
+  lookupFailures.clear();
+  if (hadAny) {
+    notifyCacheListeners();
+  }
+}
+
+export function subscribeLookupCache(listener: () => void): () => void {
+  cacheListeners.add(listener);
+  return () => {
+    cacheListeners.delete(listener);
+  };
+}
+
+export function formatLookupAge(retrievedAtMs: number, nowMs: number = Date.now()): string {
+  const deltaSec = Math.max(0, Math.floor((nowMs - retrievedAtMs) / 1000));
+  if (deltaSec < 45) return 'Just now';
+  const deltaMin = Math.floor(deltaSec / 60);
+  if (deltaMin < 60) return `${deltaMin} min ago`;
+  const deltaHr = Math.floor(deltaMin / 60);
+  if (deltaHr < 24) return `${deltaHr} hr ago`;
+  const deltaDay = Math.floor(deltaHr / 24);
+  return `${deltaDay} d ago`;
+}
+
+export function describeOutboundQuery(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+): OutboundQueryDisclosure {
+  const provider = ENDPOINT_LABELS[endpoint];
+  const valueType = ENDPOINT_VALUE_TYPES[endpoint];
+  const trimmed = query.trim();
+  const buildSuffix = build ? ` (${build})` : '';
+  const summary = trimmed
+    ? `Sends only ${valueType} (${trimmed}${buildSuffix}) to ${provider}.`
+    : `Sends only the ${valueType} to ${provider}.`;
+  return { endpoint, provider, valueType, value: trimmed, build, summary };
+}
+
+export async function performLookup(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+  signal?: AbortSignal,
+  options?: LookupOptions,
+): Promise<LookupResponse> {
+  const trimmed = normalizeLookupQuery(endpoint, query);
+  const cacheKey = lookupCacheKey(endpoint, trimmed, build);
+  if (!options?.bypassCache) {
+    const cached = readCacheEntry(cacheKey);
+    if (cached) {
+      return cached.response;
+    }
+  }
+
+  const recordFailure = (message: string): LookupResponse => {
+    writeFailureEntry(cacheKey, message);
+    notifyCacheListeners();
+    return { ok: false, message };
+  };
+
+  const body: LookupRequest = { query: trimmed };
+  if (build) {
+    body.build = build;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err;
+    }
+    const label = ENDPOINT_LABELS[endpoint];
+    return recordFailure(
+      `${label} lookup failed because the server could not be reached. Check that the ClassiVAR backend is running and try again.`,
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    return recordFailure(
+      `${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status} (unreadable response).`,
+    );
+  }
+
+  if (
+    typeof payload === 'object' &&
+    payload !== null &&
+    'ok' in payload &&
+    typeof (payload as { ok: unknown }).ok === 'boolean'
+  ) {
+    const typed = payload as LookupResponse;
+    if (typed.ok) {
+      if (!Array.isArray(typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
+        return recordFailure(`${ENDPOINT_LABELS[endpoint]} returned an unexpected response shape.`);
+      }
+      lookupFailures.delete(cacheKey);
+      writeCacheEntry(cacheKey, {
+        endpoint,
+        query: trimmed,
+        build,
+        response: typed,
+        retrievedAtMs: options?.nowMs ?? Date.now(),
+      });
+      notifyCacheListeners();
+      return typed;
+    }
+    return recordFailure(
+      typeof typed.message === 'string' && typed.message.trim()
+        ? typed.message
+        : `${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status}.`,
+    );
+  }
+
+  return recordFailure(`${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status}.`);
+}

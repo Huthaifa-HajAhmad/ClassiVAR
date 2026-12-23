@@ -75,6 +75,16 @@ fn a_refusal_carries_the_registrys_reason_in_plain_words() {
 }
 
 #[test]
+fn overlong_identity_fields_are_rejected_as_unexpected() {
+    let long_hgvs = format!("NC_000017.11:g.{}", "1".repeat(MAX_IDENTITY_CHARS));
+    let body = format!(
+        r#"{{"@id":"http://reg.genome.network/allele/CA003404","genomicAlleles":[{{"referenceGenome":"GRCh38","hgvs":["{long_hgvs}"]}}],"transcriptAlleles":[]}}"#
+    );
+    let err = read_reply(200, &body, "2026-11-21").unwrap_err();
+    assert!(matches!(err, SourceError::Unexpected(_)), "{err:?}");
+}
+
+#[test]
 #[ignore = "calls the live ClinGen Allele Registry"]
 fn live_every_id_kind_reaches_the_same_allele() {
     for query in [

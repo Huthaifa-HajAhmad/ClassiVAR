@@ -17,4 +17,8 @@ Run @('cargo', 'test', '--workspace', '--locked')
 Run @('cargo', 'build', '--workspace', '--locked')
 Run @('python', '-B', '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_*.py')
 Run @('python', 'scripts/check_quality.py')
+Run @('powershell', '-ExecutionPolicy', 'Bypass', '-File', 'crates/classivar-wasm/build-wasm.ps1')
+Run @('node', 'crates/classivar-wasm/tests/verify-wasm.mjs')
+Run @('npm.cmd', '--prefix', 'web', 'test')
+Run @('npm.cmd', '--prefix', 'web', 'run', 'build')
 Write-Host 'All checks passed.' -ForegroundColor Green

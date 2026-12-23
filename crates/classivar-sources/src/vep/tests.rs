@@ -147,3 +147,26 @@ fn a_finding_must_fit_in_a_saved_observation() {
     let answer = read(200, &body, &change("1", 11796321, "G", "A"));
     assert!(matches!(answer, Err(SourceError::Unexpected(_))));
 }
+
+#[test]
+fn extracts_revel_and_spliceai_and_rejects_out_of_range_scores() {
+    let mut doc: serde_json::Value = serde_json::from_str(RS1801133_A).unwrap();
+    let tc = doc[0]["transcript_consequences"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|t| t["mane_select"].is_string() && t["variant_allele"] == "A")
+        .unwrap();
+    tc["revel"] = serde_json::json!(0.405);
+    tc["spliceai"] = serde_json::json!({"DS_AG":0.0,"DS_AL":0.25,"DS_DG":0.0,"DS_DL":0.0});
+    let findings = read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).unwrap();
+    assert!(finding(&findings, "REVEL").text.contains("score 0.405"));
+    assert!(finding(&findings, "SpliceAI").text.contains("max delta 0.25"));
+    doc[0]["transcript_consequences"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|t| t["mane_select"].is_string() && t["variant_allele"] == "A")
+        .unwrap()["revel"] = serde_json::json!(1.5);
+    assert!(read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).is_err());
+}

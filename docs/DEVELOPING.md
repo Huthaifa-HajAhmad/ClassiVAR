@@ -55,10 +55,10 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
 ```sh
-./scripts/check.sh
+sh scripts/check.sh
 ```
 
-Both scripts require Python 3.11+ and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests and `scripts/check_quality.py`. The last check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
+Both scripts require Python 3.11+, Node.js 22.24+, the `wasm32-unknown-unknown` target, matching `wasm-bindgen-cli`, and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests, `scripts/check_quality.py`, the locked WebAssembly build and native-parity check, and the web test suite and production build. The quality check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
 
 Use `python scripts/check_quality.py reports` to check just the reports. Use `python scripts/check_quality.py sources release` for size and release checks. Run commands from the workspace root. See [Robustness checks](ROBUSTNESS.md) for parser tests and mutation testing.
 

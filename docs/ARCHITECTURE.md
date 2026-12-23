@@ -1,5 +1,26 @@
 # Architecture and framework
 
+## Browser scoring and storage
+
+The React interface in `web/src` calls `engine.ts`. This loads the compiled WebAssembly module from `crates/classivar-wasm`. The adapter uses the same built-in rules, case reader and assessment functions as the desktop app. It returns the class, rule status, counted items, points, explanations and warnings together. A rejected edit leaves the last accepted case and assessment together.
+
+The browser holds the case in memory. Open reads a user-selected file and Save creates a download. The production service worker (a browser component that handles offline requests) caches the application files and fonts. Lookup responses and cases are outside its cache. Browser storage holds theme, picture, criteria review mode (`classivar-criteria-view`) and panel preferences. Only a user request creates a local recovery snapshot. Restoring validates the case in Rust. Undo and redo keep up to 100 edits in memory and reset when another case opens. Simulations assess a copy. The history adapter uses Counting::AsRecorded for each earlier report. Original submission text remains separate from curator-entered evidence.
+
+The browser requests guided steps, prioritized questions, facts, strength limits and worksheet readings from Rust. The adapter validates a custom rule file against the current case before activation. The Windows run passed 776 offline Rust tests, 36 Python tests and 113 web tests in 20 files. The [workbench log](WEB-WORKBENCH.md) records live checks and remaining browser checks. The separate WebAssembly comparison checks 28 criteria, 33 safety scenarios and 13,864 ERepo rows. This checks consistency between builds, not clinical validity. See [the web guide](../web/README.md).
+
+## Browser lookups
+
+The browser sends a JSON request to `POST /api/v1/{provider}` with a `query` and an optional `build` (GRCh37 or GRCh38). The Rust service in `crates/classivar-api` listens on the local computer at port 8787. The Vite development server forwards requests under `/api` there. The service accepts no case fields and exposes no case storage. It runs up to eight blocking requests at a time through the existing source clients.
+
+| Provider | Query |
+| --- | --- |
+| `registry` | Variant notation or identifier. A bare position requires the chosen build. |
+| `clinvar` | Numeric ClinVar variation identifier |
+| `clingen`, `g2p`, `cspec`, `panelapp-uk`, `panelapp-au` | Gene symbol |
+| `myvariant`, `protvar`, `gnomad`, `vep` | GRCh38 chromosome accession with a single substitution |
+
+Success returns the source, retrieval date and a list of findings. Each registry match includes the full identity for the curator to select. ClinVar results include structured submissions. The browser caches results in memory by provider, query and build. Selected reports keep their source fields within desktop limits. Import reports any shortening. Only curator-entered reconstruction changes earlier criteria. Errors carry a message and no findings array.
+
 ## Steps and the design system (2026-12-14)
 
 - `view/steps.rs` holds `Step` (Variant, Condition, Evidence, Criteria, Result) and `CaseFacts`, the plain facts the step bar shows (with unit tests for when a step is done and what its line says). `Workbench::step` replaces the old flags for case details, the investigation and the reading view; `Workbench::go_to(step)` closes any page opened over a step and, on Variant and Condition, returns to today's case. `reading()` is the Result step with no page open.
@@ -26,7 +47,7 @@ A case holds a variant and condition, earlier reports and the curator's assessme
 
 - The desktop welcome page opens case details for either route. The check against the registry must still match the current input. The case footer and the population and prediction steps share one action to open the investigation. Opening it makes no request.
 - (Replaced on 2026-12-14 by the step bar; see above.) On a wide screen, `view/panels/guidance.rs` derived the current task from the open page and case. Applied evidence brings back the assessment, including reasons for withholding. Narrow windows keep the question and controls together. Review progress uses the engine's counted items. A deferral advances review progress without adding points.
-- `classivar-core/src/variant/substitution.rs` accepts a single substitution on a recognized GRCh38 nuclear accession. `classivar-sources/src/myvariant.rs` reads ALFA, CADD and dbSNP links. `vep/read.rs` checks site and allele, then reads overall frequencies, SIFT, PolyPhen-2 and publication links. Predictions use the first MANE Select transcript or a canonical fallback. Overlapping genes can have other transcripts. Frequencies here are overall values and cannot answer ancestry-specific questions.
+- `classivar-core/src/variant/substitution.rs` accepts a single substitution on a recognized GRCh38 nuclear accession. `classivar-sources/src/gnomad.rs` queries gnomAD v4.1 (`gnomad_r4`) GraphQL for exome/genome AC, AN, AF, homozygotes, QC `filters`, FAF95 popmax (reporting absence only on explicit `Variant not found`, and explicit `AN = 0` when zero coverage), plus REVEL, SpliceAI and Pangolin. `classivar-sources/src/protvar.rs` queries EMBL-EBI ProtVar for AlphaMissense, CADD PHRED and distinct popEVE, EVE and ESM-1v scores (preferring the canonical UniProt isoform and tagging non-canonical fallbacks). `classivar-sources/src/myvariant.rs` remains available on `/api/v1/myvariant` for compatibility but is retired from the default web workflow in favor of ProtVar, gnomAD v4.1 and VEP (`REVEL`, `SpliceAI`, `PubMed`). `vep/read.rs` checks site and allele, then reads overall frequencies, SIFT, PolyPhen-2, REVEL, SpliceAI and publication links; Web `/api/v1/vep` returns only `REVEL`, `SpliceAI` and `PubMed`. Predictions use the first MANE Select transcript or a canonical fallback. Overlapping genes can have other transcripts.
 - `view/investigation/public.rs` keeps each request with its provider and allele. Closing the investigation drops the searches. A failed request and a successful empty answer have separate displays. Only a chosen finding enters the case. A saved observation preserves the source string and finding text, never a full response.
 - `investigation/matrix/overlap.rs` partitions reported identifiers and matches source text. `review_summary/impact.rs` calls the existing engine on temporary copies at each allowed strength with today's limits. Scenarios omit guided questions and do not test combinations or judge whether the evidence supports a strength.
 - `view/ui_tests/onboarding.rs` checks the start controls, return path and scoring transition. `journeys.rs` exercises the published RYR1 and BRCA1 cases with offline responses. The usability protocol is in [FIRST-USE.md](review/FIRST-USE.md).
