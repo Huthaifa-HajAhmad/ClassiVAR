@@ -38,18 +38,19 @@ Use Evidence to check a ClinVar variation ID and import selected submissions. Us
 
 ```powershell
 node crates/classivar-wasm/tests/verify-wasm.mjs
+npm --prefix web run lint
+npm --prefix web run unused
 npm --prefix web test
 npm --prefix web run build
 ```
 
-For browser checks use Python with Playwright and Microsoft Edge installed. With the preview server running, use its exact address.
+For browser checks use Python with Playwright and Microsoft Edge installed. The script serves the built app on a free port and runs the three offline journeys side by side.
 
 ```powershell
-$env:CLASSIVAR_E2E_URL = "http://localhost:4173"
-python -B web/tests/e2e/browser_test.py
-python -B web/tests/e2e/offline_test.py
-python -B web/tests/e2e/workbench_test.py
+python -B web/tests/e2e/run.py
 ```
+
+To use Playwright's own Chromium, set `CLASSIVAR_E2E_CHANNEL` to an empty value. To test a server that already runs, set `CLASSIVAR_E2E_URL` and start one test file directly.
 
 The tests use real WebAssembly and the published RYR1 example. The first substitutes recorded or controlled responses for online lookups. The second disconnects its own browser session and checks the cached files.
 

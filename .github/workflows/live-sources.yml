@@ -1,9 +1,9 @@
-# Calls the real ClinGen, G2P and PanelApp services once a week. A changed
+# Calls the real public services behind the lookups once a week. A changed
 # address or format shows up here as a failure, as intended.
 #
-# Two limits to know: GitHub disables scheduled workflows after 60 days without
-# repository activity, and a failed scheduled run notifies nobody. Trigger it by
-# hand with workflow_dispatch after a quiet period or before a release.
+# A failed scheduled run opens an issue. GitHub disables scheduled workflows
+# after 60 days without repository activity, so start it by hand after a quiet
+# period or before a release.
 name: live-sources
 
 on:
@@ -19,6 +19,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup show
       - run: cargo test -p classivar-sources --locked -- --ignored
+
+  # GitHub sends no message to the project when a scheduled run fails, so open one issue for it.
+  report:
+    needs: [live]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: "Scheduled run failed: ${{ github.workflow }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --body "Failed again: $RUN_URL"
+          else gh issue create --title "$TITLE" --body "See the log: $RUN_URL"; fi

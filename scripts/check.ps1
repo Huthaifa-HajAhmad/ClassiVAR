@@ -19,6 +19,8 @@ Run @('python', '-B', '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test
 Run @('python', 'scripts/check_quality.py')
 Run @('powershell', '-ExecutionPolicy', 'Bypass', '-File', 'crates/classivar-wasm/build-wasm.ps1')
 Run @('node', 'crates/classivar-wasm/tests/verify-wasm.mjs')
+Run @('npm.cmd', '--prefix', 'web', 'run', 'lint')
+Run @('npm.cmd', '--prefix', 'web', 'run', 'unused')
 Run @('npm.cmd', '--prefix', 'web', 'test')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'build')
 Write-Host 'All checks passed.' -ForegroundColor Green

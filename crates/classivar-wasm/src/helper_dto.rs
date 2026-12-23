@@ -1,4 +1,4 @@
-//! DTO types for the seven published evidence helper tables.
+//! DTO types for the seven published evidence helper tables and their readings.
 
 use serde::{Deserialize, Serialize};
 
@@ -169,4 +169,89 @@ pub struct HelperTablesDto {
     pub non_segregation: Option<NonSegregationTableDto>,
     pub de_novo: Option<DeNovoTableDto>,
     pub pm3: Option<Pm3TableDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "EvidenceReading"))]
+pub struct EvidenceReadingDto {
+    pub code: String,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
+    pub published: String,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
+    pub strength: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PopulationFinding"))]
+pub struct PopulationFindingDto {
+    pub code: String,
+    pub reading: Option<EvidenceReadingDto>,
+    pub why: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PopulationResult"))]
+pub struct PopulationResultDto {
+    pub max_credible_frequency: Option<f64>,
+    pub findings: Vec<PopulationFindingDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "LocusChoice"))]
+pub struct LocusChoiceDto {
+    pub pp1: Option<EvidenceReadingDto>,
+    pub pp4: Option<EvidenceReadingDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "LocusReading"))]
+pub struct LocusReadingDto {
+    pub pp1_points: f64,
+    pub pp4_points: f64,
+    pub sum: f64,
+    pub total: f64,
+    pub capped: bool,
+    pub below_text_minimum: bool,
+    pub choices: Vec<LocusChoiceDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "NonSegregationReading"))]
+pub struct NonSegregationReadingDto {
+    pub situation_id: String,
+    pub applies: bool,
+    pub text: String,
+    pub reading: Option<EvidenceReadingDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "DeNovoReading"))]
+pub struct DeNovoReadingDto {
+    pub points: f64,
+    pub evidence: Option<EvidenceReadingDto>,
+    pub pm6: Option<EvidenceReadingDto>,
+    pub lowered_for_recessive: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "Pm3Reading"))]
+pub struct Pm3ReadingDto {
+    pub points: f64,
+    pub evidence: Option<EvidenceReadingDto>,
 }

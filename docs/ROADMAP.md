@@ -12,6 +12,14 @@ The first web release keeps case files and scoring on the user's device. A separ
 
 Before publishing, verify scoring and saved cases against the desktop build, review the workflow with curators and choose a host. The host must forward lookup requests to the service without recording case identifiers in request logs. Shared laboratory workspaces come later. The rules still require independent human review.
 
+### Audit follow-up (2026-12-23)
+
+- **One copy of each rule.** Carry-forward, the next open question, rival criteria and the variant reader live in Rust and serve both apps. The desktop now also suggests a step with a kept observation before steps without one, as the browser did. TypeScript types and size limits are generated from Rust.
+- **Score badges follow the loaded rules.** With a custom rule file, a badge could show a criterion the rules did not give, because the browser kept its own copy of the published limits. CADD, popEVE, EVE, ESM-1v, Pangolin and gnomAD frequency are now shown without a colour, because the rules hold no sourced limit for a colour. No clinical rule changed.
+- **Case files.** Problems name the real field. A file with an unknown field in its saved identity, or an impossible check date, is refused instead of losing that data silently.
+- **Checks.** CI also runs web lint, unused-code, dependency and browser tests. Weekly runs fuzz for real (the build had failed before) and fail when a change in the scoring code goes unnoticed. A failed weekly run opens an issue. Release installers get a signed build record; this first runs at the next release.
+- **Decided against:** a formal proof of the whole engine, feature flags and tracing. The decision table is already checked exhaustively, and the app runs on the user's own computer.
+
 ## Frontend consolidation (2026-12-14, branch feat/ui-consolidation)
 
 The audit and what each finding became are in [FRONTEND-AUDIT.md](review/FRONTEND-AUDIT.md); the rules every screen follows are in [DESIGN.md](design/DESIGN.md).

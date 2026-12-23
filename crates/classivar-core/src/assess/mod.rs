@@ -181,8 +181,8 @@ impl RuleSet {
 
     pub fn assess_as(&self, applied: &[Applied], counting: Counting) -> Result<Assessment, AssessError> {
         let (items, mut warnings, seen) = self.score_items(applied, counting)?;
-        let pathogenic_points: i32 = items.iter().filter(|i| i.points > 0).map(|i| i.points).sum();
-        let benign_points: i32 = items.iter().filter(|i| i.points < 0).map(|i| i.points).sum();
+        let pathogenic_points: i32 = items.iter().map(|i| i.points.max(0)).sum();
+        let benign_points: i32 = items.iter().map(|i| i.points.min(0)).sum();
         if pathogenic_points > 0 && benign_points < 0 {
             warnings.push(Warning::ConflictingEvidence);
         }

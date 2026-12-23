@@ -1,4 +1,5 @@
 use super::*;
+use crate::assess::AssessError;
 use crate::condition::Inheritance;
 use crate::model::Strength::*;
 use crate::variant::VariantIdentity;

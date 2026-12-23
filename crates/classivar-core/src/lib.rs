@@ -4,6 +4,10 @@
 //! curator applied, and explains the result. Keeping it separate makes it easy
 //! to test and lets other programs reuse it.
 
+#![forbid(unsafe_code)]
+// A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
 pub mod assess;
 pub mod benchmark;
 pub mod carry;

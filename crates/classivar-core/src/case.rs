@@ -15,6 +15,7 @@
 
 use serde::{Deserialize, Serialize};
 
+mod error;
 mod next_step;
 mod progress;
 mod source;
@@ -23,6 +24,7 @@ pub use source::{MAX_NARRATIVE_CHARS, MAX_PUBMED_ID_CHARS, MAX_PUBMED_IDS, is_va
 use validation::{check_applied, check_identity, check_mondo, check_record};
 mod review;
 mod words;
+pub use error::CaseError;
 pub use next_step::{OpenStep, StepReason};
 pub use progress::{Progress, ReviewState};
 pub use review::{
@@ -31,11 +33,11 @@ pub use review::{
 };
 pub use words::{answer_label, hint_note, join_codes, progress_words, step_name};
 
-use crate::assess::{Applied, AssessError, Counting};
+use crate::assess::{Applied, Counting};
 use crate::condition::{Condition, MAX_CONDITION_CHARS};
 use crate::model::Class;
 use crate::rules::{RuleSet, RuleSetRef};
-use crate::variant::{MAX_CODING_NAMES, VariantIdentity};
+use crate::variant::VariantIdentity;
 
 /// The version of the file layout. Raise it when a change would make an old
 /// reader misunderstand a new file.
@@ -168,31 +170,8 @@ pub struct CaseFile {
     pub review: CaseReview,
 }
 
-#[derive(Debug, thiserror::Error)]
-pub enum CaseError {
-    #[error("invalid review answers: {0}")]
-    BadReview(String),
-    #[error("this case file has a value that cannot be read: {0}")]
-    BadField(String),
-    #[error("this is not a ClassiVAR case file: {0}")]
-    Parse(#[from] serde_json::Error),
-    #[error(
-        "this file uses layout version {0}, which this program does not know (it knows version {CASE_FORMAT}); it was probably saved by a newer ClassiVAR"
-    )]
-    UnknownFormat(u32),
-    #[error("{place} is longer than {max} characters, so this cannot be a ClassiVAR case file")]
-    TooLong { place: String, max: usize },
-    #[error("the variant identity lists {0} RefSeq coding names and this program opens at most {MAX_CODING_NAMES}")]
-    TooManyCodingNames(usize),
-    #[error("this file holds {0} earlier records and this program opens at most {MAX_RECORDS}")]
-    TooManyRecords(usize),
-    #[error("this case file is larger than {MAX_CASE_INPUT_BYTES} bytes and cannot be read safely")]
-    TooLarge,
-    #[error("{place} cannot be scored with the current rules: {error}")]
-    BadEvidence { place: String, error: AssessError },
-}
-
 impl CaseFile {
+    #[allow(clippy::expect_used, reason = "plain data with text keys cannot fail to convert")]
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("a case is plain data and always converts to JSON")
     }

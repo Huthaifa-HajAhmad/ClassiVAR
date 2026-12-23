@@ -4,7 +4,7 @@ ClassiVAR reads three kinds of text it did not write: a saved case file, a rule
 file, and a variant as a person types it. These checks look for inputs that
 crash the parser (a panic) or break the round trip (a saved case that does not
 open again the same way). They also check whether the tests notice when the
-scoring code in `assess/item.rs` is changed.
+scoring code is changed.
 
 These checks are not part of the merge gate (`ci.yml`). They run weekly and by
 hand from `.github/workflows/robustness.yml`, on Linux.
@@ -18,7 +18,7 @@ hand from `.github/workflows/robustness.yml`, on Linux.
 | `fuzz/fuzz_targets/` | The same three entry points as libFuzzer binaries (Linux and macOS only). |
 | `fuzz/tests/replay.rs` | Stable-Rust replay: runs the seeds, then 2,000 / 300 / 5,000 random edits of them. Runs on Windows and Linux. |
 | `fuzz/corpus/` | Committed seeds: the RYR1 case from the two ClinGen expert panels in `view/real_case.rs` and nine variant texts. The rule file is not copied here; the replay and CI read the real `rules/acmg-amp-points.toml`. |
-| `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, and the mutation pilot. |
+| `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, and the mutation run. |
 
 ## Commands
 
@@ -34,14 +34,17 @@ rustfmt --edition 2024 --check fuzz/src/lib.rs fuzz/tests/replay.rs fuzz/fuzz_ta
 Use `rustfmt` on the named files. `cargo fmt --all` in `fuzz/` also reaches the
 path dependency `classivar-core`, so it would format main-crate files too.
 
-Mutation pilot (Windows or Linux). `cargo-mutants` copies the tree into a temporary
+Mutation run (Windows or Linux). `cargo-mutants` copies the tree into a temporary
 folder, so the checkout is not changed:
 
 ```powershell
 cargo binstall --locked cargo-mutants@27.1.0      # or: cargo install --locked cargo-mutants@27.1.0
-cargo mutants --list -p classivar-core --file crates/classivar-core/src/assess/item.rs
-cargo mutants -p classivar-core --file crates/classivar-core/src/assess/item.rs --timeout 600 --output <folder>
+cargo mutants -p classivar-core -j 4 --output <folder>                       # every scoring file
+cargo mutants -p classivar-core --file crates/classivar-core/src/carry.rs --output <folder>   # one file
 ```
+
+`.cargo/mutants.toml` lists the files and the few changes that cannot alter a result. Add a
+test for a change that survives. Only exclude it when you can explain why no input shows it.
 
 libFuzzer (Linux or macOS only; CI runs this, see below):
 
@@ -49,7 +52,7 @@ libFuzzer (Linux or macOS only; CI runs this, see below):
 rustup toolchain install nightly-2026-12-10 --profile minimal
 cargo install --locked cargo-fuzz --version 0.13.2
 mkdir -p /tmp/cv-corpus/case_json && cp fuzz/corpus/case_json/* /tmp/cv-corpus/case_json/
-RUSTUP_TOOLCHAIN=nightly-2026-12-10 cargo fuzz run --features libfuzzer --fuzz-dir fuzz case_json /tmp/cv-corpus/case_json -- -max_total_time=300 -timeout=10
+RUSTUP_TOOLCHAIN=nightly-2026-12-10 cargo fuzz run --target x86_64-unknown-linux-gnu --features libfuzzer --fuzz-dir fuzz case_json /tmp/cv-corpus/case_json -- -max_total_time=300 -timeout=10
 ```
 
 For `rule_toml`, also copy `rules/acmg-amp-points.toml` into the scratch folder
@@ -65,12 +68,16 @@ and sanitizer flags need nightly.
 - **libfuzzer** (one job per target, in parallel, after replay): fuzzes each target
   for `FUZZ_SECONDS` (300 by default; set `fuzz_seconds` when starting by hand). A
   crash is saved in `fuzz/artifacts/` and uploaded as an artifact.
-- **mutants**: runs `cargo-mutants` 27.1.0 on `assess/item.rs`. Exit code 2 (some
-  mutants survived) is a warning, not a failure. Other non-zero codes fail the job.
-  The report is uploaded as `mutants-report`.
+- **mutants** (four parts, in parallel): runs `cargo-mutants` 27.1.0 on the files in
+  `.cargo/mutants.toml`. A change that no test notices fails the job. The reports are
+  uploaded as `mutants-report-<part>`.
+- **report**: opens an issue when a scheduled run fails, or comments on the open one.
 
-Pins: actions are pinned to commit SHAs (`checkout` v4.2.2, `install-action`
-v2.90.6, `upload-artifact` v4.6.2). Tools are pinned to versions: `cargo-fuzz`
+The fuzz step names the target `x86_64-unknown-linux-gnu`. The ready-made `cargo-fuzz`
+otherwise picks the musl target, which is not installed and cannot build libFuzzer here.
+
+Pins: actions are pinned to commit SHAs (`checkout` v7.0.1, `install-action`
+v2.90.6, `upload-artifact` v7.0.2). Tools are pinned to versions: `cargo-fuzz`
 0.13.2, `cargo-mutants` 27.1.0, `libfuzzer-sys` 0.4.13, nightly `2026-12-10`.
 
 ## Reproducing a crash
@@ -87,4 +94,4 @@ The normal core test suite checks all 320 combinations of the five candidate cla
 
 ## Scope
 
-The replay runs independently of the main merge checks. The scheduled mutation pilot covers `assess/item.rs` and reports surviving changes for review. It does not measure the whole engine. Rerun the replay and rebuild the fuzz targets with `--locked` whenever a parser dependency changes. Never add patient records to the corpus or upload them as crash examples.
+The replay runs independently of the main merge checks. The mutation run covers the scoring, carry-forward and next-question code, not the whole engine. Rerun the replay and rebuild the fuzz targets with `--locked` whenever a parser dependency changes. Never add patient records to the corpus or upload them as crash examples.
