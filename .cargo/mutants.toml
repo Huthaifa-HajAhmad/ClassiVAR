@@ -12,6 +12,8 @@ exclude_re = [
   "replace verify", "in verify",
   # A VUS candidate in a doubtful gene is VUS on both paths.
   "replace > with >= in Decision::class",
+  # The step on the screen is filtered out before, so the two numbers are never equal.
+  "replace < with <= in CaseReview::next_step",
   # Only BA1 has the stand-alone strength, so "and" and "or" pick the same item here.
   "ba1_exception.rs:\\d+:71: replace && with \\|\\| in Assessment::ba1_excluded",
 ]

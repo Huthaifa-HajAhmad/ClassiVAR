@@ -151,6 +151,18 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_answer_is_kept_when_other_answers_give_the_same_strength() {
+        let guide = &rules().criterion("PVS1").unwrap().guide;
+        let answers: Vec<&str> =
+            guide.iter().filter(|a| a.strength == Some(Strength::VeryStrong)).map(|a| a.id.as_str()).collect();
+        assert!(answers.len() > 1, "the strength alone does not say which answer was given");
+        for id in answers {
+            let saved = Applied::guided("PVS1", Strength::VeryStrong, id).with_gene_level("established");
+            assert_eq!(carry_forward(rules(), std::slice::from_ref(&saved)), (vec![saved], vec![]), "{id}");
+        }
+    }
+
+    #[test]
     fn a_reason_is_kept_with_its_strength_and_dropped_when_the_strength_is_lowered() {
         let kept = Applied::new("PP3", Strength::Moderate).with_reason("REVEL 0.80");
         let lowered = Applied::new("PS1", Strength::VeryStrong).with_reason("high score");

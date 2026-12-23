@@ -86,9 +86,10 @@ impl CaseReview {
         if progress.deferred > 0 {
             return Some(StepReason::Deferred(in_state(ReviewState::Deferred)));
         }
-        let count = self.observations.iter().filter(|o| o.codes.iter().any(|c| step.criteria.contains(c))).count();
+        let codes = in_state(ReviewState::NotYetReviewed);
+        let count = self.observations.iter().filter(|o| codes.iter().any(|code| o.codes.contains(*code))).count();
         if count > 0 {
-            return Some(StepReason::Observations { count, codes: in_state(ReviewState::NotYetReviewed) });
+            return Some(StepReason::Observations { count, codes });
         }
         Some(StepReason::Unreviewed(progress))
     }
@@ -212,5 +213,13 @@ mod tests {
         assert!(found.reason.starts_with("1 observation kept for PP1"), "{}", found.reason);
         review.decisions.insert("PS3".into(), ReviewDecision::Deferred);
         assert_eq!(suggest(&review, "population"), Some(named("functional", "Deferred: PS3")));
+    }
+
+    #[test]
+    fn an_observation_for_a_criterion_already_decided_is_not_kept_for_another() {
+        let mut review = review(&[("PP1", ReviewDecision::DoesNotApply)], &[]);
+        review.observations.push(Observation { codes: ["PP1".to_string()].into(), ..Observation::default() });
+        let steps = review.open_steps(rules(), &[]);
+        assert!(!steps.iter().any(|step| matches!(step.reason, StepReason::Observations { .. })));
     }
 }

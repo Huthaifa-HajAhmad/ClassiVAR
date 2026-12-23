@@ -26,6 +26,12 @@ fn a_named_build_that_differs_from_the_selected_one_is_a_problem() {
 }
 
 #[test]
+fn a_protein_change_alone_is_refused_and_still_shown() {
+    let read = recognize("p.Arg2452Trp", None);
+    assert_eq!((read.status, read.protein.as_deref()), (RecognizedStatus::Problem, Some("p.Arg2452Trp")));
+}
+
+#[test]
 fn damaged_accessions_the_old_browser_reader_accepted_are_refused() {
     for text in ["NM_1.2:c.", "NM_000540..3:c.7354C>T"] {
         assert_eq!(recognize(text, None).status, RecognizedStatus::Problem, "{text}");

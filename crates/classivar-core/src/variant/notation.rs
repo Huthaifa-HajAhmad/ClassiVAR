@@ -8,6 +8,7 @@
 //! is the ClinGen Allele Registry's answer.
 
 use super::accessions::{Build, build_of_accession, chromosome, is_chromosome_accession};
+use super::names::split_protein;
 
 /// A variant description that can be looked up.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,7 +78,8 @@ impl NotationProblem {
 /// gene in brackets as ClinVar writes it (`NM_007294.4(BRCA1):c.…`) and a
 /// protein change after it (`… (p.Gln1756fs)`) are allowed.
 pub fn parse(input: &str) -> Result<Notation, NotationProblem> {
-    let text = drop_trailing_protein(input.trim());
+    let text = without_protein(input.trim());
+    let text = text.trim();
     if text.is_empty() {
         return Err(NotationProblem::Empty);
     }
@@ -95,11 +97,12 @@ pub fn parse(input: &str) -> Result<Notation, NotationProblem> {
         .ok_or_else(|| if looks_like_protein(&text) { NotationProblem::ProteinOnly } else { NotationProblem::Unknown })
 }
 
-/// `NM_007294.4(BRCA1):c.5266dup (p.Gln1756fs)` → without the protein part.
-fn drop_trailing_protein(text: &str) -> &str {
-    match text.split_once(char::is_whitespace) {
-        Some((first, rest)) if rest.trim_start().starts_with("(p.") => first,
-        _ => text,
+/// `NM_007294.4(BRCA1):c.5266dup (p.Gln1756fs)` → without the protein part. Text after
+/// it stays, because it may name a build.
+fn without_protein(text: &str) -> String {
+    match split_protein(text) {
+        Some((variant, _, after)) => format!("{variant}{after}"),
+        None => text.to_string(),
     }
 }
 

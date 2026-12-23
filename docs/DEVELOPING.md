@@ -199,3 +199,5 @@ Before asking for review:
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs fmt (once), clippy, tests and build (each on Windows **and** macOS — both block a merge since the first green macOS build, run 42086149175), the browser app (lint, unused code, tests, build, `npm audit` of what ships, and the offline browser tests) and `cargo audit` as separate jobs that run side by side, so a run takes as long as its slowest job. Only runs on `main` save the build cache; pull requests read it. `.github/workflows/live-sources.yml` runs the live source tests weekly. Run [42086149175](https://github.com/Huthaifa-HajAhmad/ClassiVAR/actions/runs/42086149175) on 2026-11-05 was the first fully green run; put the newest green run URL in `docs/ROADMAP.md` under D3.
+
+GitHub protects `main`: a change arrives through a pull request, and these `ci.yml` jobs must pass. When you rename a job, rename it in the "Default" ruleset too (Settings, Rules), or pull requests wait forever for the old name. An administrator can merge past a failed check. GitHub also reports vulnerable dependencies and refuses a push that holds a known kind of secret.

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The browser reads variant descriptions exactly as the desktop does. Its score badges, points and review groups come from the loaded rules, also for a custom rule file. Prediction scores without a sourced limit no longer have a colour.
+- The browser reads variant descriptions exactly as the desktop does. Its score badges, points and review groups come from the loaded rules, also for a custom rule file. A genome build written after the protein change is read, no longer ignored. Prediction scores without a sourced limit no longer have a colour.
 - A damaged case file is refused with the name of the wrong field. Unknown fields in a saved identity are no longer dropped silently.
 - Guided review on the desktop suggests a question with a kept observation before one without.
 - Start a guided variant review or investigate a ClinVar report from the opening screen. Each guided step offers an explanation. Review progress and counted criteria are shown separately.

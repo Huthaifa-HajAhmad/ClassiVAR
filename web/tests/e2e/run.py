@@ -36,8 +36,9 @@ def wait_until_open(port, server):
 
 
 def main():
+    node = shutil.which("node") or sys.exit("Node.js is needed to serve the built app.")
     port = free_port()
-    vite = [shutil.which("node"), "node_modules/vite/bin/vite.js", "preview"]
+    vite = [node, "node_modules/vite/bin/vite.js", "preview"]
     server = subprocess.Popen([*vite, "--host", "127.0.0.1", "--port", str(port), "--strictPort", *sys.argv[1:]], cwd=WEB)
     try:
         wait_until_open(port, server)
@@ -46,6 +47,7 @@ def main():
         failed = [name for name, run in runs.items() if run.wait() != 0]
     finally:
         server.terminate()
+        server.wait(timeout=10)
     sys.exit(f"Failed: {', '.join(failed)}" if failed else 0)
 
 

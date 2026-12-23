@@ -13,9 +13,31 @@ pub fn bracketed_gene(text: &str) -> Option<String> {
 
 /// The protein change after the variant: `NM_000540.3:c.7354C>T (p.Arg2452Trp)` gives `p.Arg2452Trp`.
 pub fn trailing_protein(text: &str) -> Option<&str> {
-    let (_, rest) = text.trim().split_once(char::is_whitespace)?;
-    let protein = rest.trim_start().strip_prefix('(')?.strip_suffix(')')?;
-    protein.starts_with("p.").then_some(protein)
+    split_protein(text).map(|(_, protein, _)| protein)
+}
+
+/// The variant, the protein change in brackets after it, and the text after that.
+/// The change may hold brackets of its own: `(p.(Arg2452Trp))`. A last bracket that
+/// was lost while copying is allowed.
+pub(super) fn split_protein(text: &str) -> Option<(&str, &str, &str)> {
+    let (variant, rest) = text.trim().split_once(char::is_whitespace)?;
+    let inside = rest.trim_start().strip_prefix('(')?;
+    if !inside.starts_with(['p', 'P']) || inside.as_bytes().get(1) != Some(&b'.') {
+        return None;
+    }
+    let mut depth = 1_u32;
+    let end = inside.find(|c: char| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        depth == 0
+    });
+    Some(match end {
+        Some(end) => (variant, &inside[..end], &inside[end + 1..]),
+        None => (variant, inside, ""),
+    })
 }
 
 #[cfg(test)]
@@ -27,6 +49,8 @@ mod tests {
         let full = "NM_000540.3(RYR1):c.7354C>T (p.Arg2452Trp)";
         assert_eq!(bracketed_gene(full).as_deref(), Some("RYR1"));
         assert_eq!(trailing_protein(full), Some("p.Arg2452Trp"));
+        assert_eq!(trailing_protein("NM_000540.3:c.7354C>T (P.Arg2452Trp)"), Some("P.Arg2452Trp"));
+        assert_eq!(trailing_protein("19-38500636-C-T (p.(Arg2452Trp)) (hg38)"), Some("p.(Arg2452Trp)"));
     }
 
     #[test]

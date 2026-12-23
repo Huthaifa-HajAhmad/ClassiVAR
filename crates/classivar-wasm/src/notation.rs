@@ -16,6 +16,10 @@ pub fn recognize(text: &str, selected: Option<Build>) -> RecognizedNotationDto {
     match parse(text) {
         Ok(notation) => with_build(described(&notation, known), &notation, selected),
         Err(NotationProblem::Empty) => RecognizedNotationDto { label: "No variant entered".into(), ..known },
+        Err(NotationProblem::ProteinOnly) => {
+            let protein = Some(text.trim().to_string());
+            refused(&NotationProblem::ProteinOnly, RecognizedNotationDto { protein, ..known })
+        }
         Err(problem) => refused(&problem, known),
     }
 }

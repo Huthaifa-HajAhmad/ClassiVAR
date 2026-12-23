@@ -11,7 +11,6 @@ FILES = {}
 FUNCTIONS = {
     ("case.rs", "check", 50): 57,
     ("view.rs", "new", 50): 63,
-    ("view/evidence.rs", "carry_forward", 50): 53,
     ("view/panels/criterion_row.rs", "criterion_row", 50): 55,
     ("view/panels/focus.rs", "focus_page", 50): 55,
     ("view/panels/focus.rs", "choice_card", 50): 52,

@@ -320,4 +320,4 @@ The narrow-window test measures the space allocated to an applied criterion titl
 
 New tests cover old files/defaults, preference round trips, file writes and failure, Settings reuse, scoped Escape, a real font-control click, rendering combinations and unchanged case contents after shared appearance updates. Headless draws do not prove the native window looks correct: the Windows smoke script and a manual Settings pass still require an available desktop; macOS appearance remains unverified.
 
-Automated verification on Windows: `scripts/check.ps1` passed after Settings integration (314 desktop tests; nine live-service source tests intentionally ignored). Formatting, workspace Clippy, offline tests, debug build and release check all passed. Native visual and installed-package license-opening checks remain pending.
+Automated verification on Windows: `scripts/check.ps1` passed after Settings integration (the live-service tests are left out on purpose). Formatting, workspace Clippy, offline tests, debug build and release check all passed. Native visual and installed-package license-opening checks remain pending.
