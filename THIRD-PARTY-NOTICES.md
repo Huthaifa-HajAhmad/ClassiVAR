@@ -53,6 +53,8 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | atspi | 0.29.0 | Apache-2.0 OR MIT |
 | atspi-common | 0.13.0 | Apache-2.0 OR MIT |
 | atspi-proxies | 0.13.0 | Apache-2.0 OR MIT |
+| aws-lc-rs | 1.20.0 | ISC AND (Apache-2.0 OR ISC) |
+| aws-lc-sys | 0.48.0 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) |
 | axum | 0.8.9 | MIT |
 | axum-core | 0.5.6 | MIT |
 | backtrace | 0.3.77 | MIT OR Apache-2.0 |
@@ -578,7 +580,7 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | unicode-vo | 0.1.0 | MIT/Apache-2.0 |
 | unicode-width | 0.2.3 | MIT OR Apache-2.0 |
 | untrusted | 0.9.0 | ISC |
-| ureq | 3.5.2 | MIT OR Apache-2.0 |
+| ureq | 3.6.0 | MIT OR Apache-2.0 |
 | ureq-proto | 0.7.2 | MIT OR Apache-2.0 |
 | url | 2.5.9 | MIT OR Apache-2.0 |
 | usvg | 0.45.1 | Apache-2.0 OR MIT |
