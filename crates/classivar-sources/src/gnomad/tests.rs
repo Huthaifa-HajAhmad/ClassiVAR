@@ -1,0 +1,102 @@
+use super::*;
+
+const RYR1_FIXTURE: &str = include_str!("../../tests/fixtures/gnomad-ryr1.json");
+
+fn ryr1() -> Substitution {
+    Substitution::from_grch38("NC_000019.10:g.38500636C>T").unwrap()
+}
+
+fn cux2() -> Substitution {
+    Substitution::from_grch38("NC_000012.12:g.111263815T>C").unwrap()
+}
+
+const RYR1_FAF_JSON: &str = r#"{
+    "data": {
+        "variant": {
+            "variant_id": "19-38500636-C-T",
+            "exome": {
+                "ac": 1,
+                "an": 1461264,
+                "af": 6.84339037983554e-7,
+                "homozygote_count": 0,
+                "faf95": { "popmax": 0.00001, "popmax_population": "nfe" }
+            },
+            "genome": null,
+            "in_silico_predictors": [
+                { "id": "revel_max", "value": "0.828", "flags": [] },
+                { "id": "spliceai_ds_max", "value": "0.00", "flags": [] },
+                { "id": "pangolin_largest_ds", "value": "-0.0200", "flags": [] },
+                { "id": "cadd", "value": "24.7", "flags": [] }
+            ]
+        }
+    }
+}"#;
+
+const ABSENT_JSON: &str = r#"{
+    "errors": [{ "message": "Variant not found" }],
+    "data": { "variant": null }
+}"#;
+
+#[test]
+fn recorded_ryr1_reply_reads_exome_counts_and_supported_predictors() {
+    let items = read_reply(200, RYR1_FIXTURE, ryr1()).unwrap();
+    assert_eq!(items.len(), 4);
+    assert_eq!(items[0].source, "gnomAD v4.1 exomes");
+    assert_eq!(items[0].text, "1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes");
+    assert_eq!(items[1].source, "REVEL (gnomAD v4.1)");
+    assert_eq!(items[1].text, "Computational prediction · score 0.828");
+    assert_eq!(items[2].source, "SpliceAI (gnomAD v4.1)");
+    assert_eq!(items[2].text, "Computational prediction · score 0.00");
+    assert_eq!(items[3].source, "Pangolin (gnomAD v4.1)");
+    assert_eq!(items[3].text, "Computational prediction · score -0.0200");
+    assert!(items.iter().all(|f| f.pmids.is_empty()));
+}
+
+#[test]
+fn parses_exome_counts_faf95_and_in_silico_predictors() {
+    let items = read_reply(200, RYR1_FAF_JSON, ryr1()).unwrap();
+    assert!(items.iter().any(|f| f.source == "gnomAD v4.1 exomes"
+        && f.text.contains("1 of 1461264")
+        && f.text.contains("0 homozygotes")
+        && f.text.contains("FAF95 popmax 1.000e-5 (nfe)")));
+    assert!(items.iter().any(|f| f.source.contains("REVEL") && f.text.contains("0.828")));
+    assert!(items.iter().any(|f| f.source.contains("SpliceAI") && f.text.contains("0.00")));
+    assert!(items.iter().any(|f| f.source.contains("Pangolin") && f.text.contains("-0.0200")));
+}
+
+#[test]
+fn only_explicit_variant_not_found_reports_absence_and_errors_fail() {
+    let absent = read_reply(200, ABSENT_JSON, cux2()).unwrap();
+    assert_eq!(absent.len(), 1);
+    assert!(absent[0].text.contains("Absent from gnomAD v4.1"));
+    assert!(read_reply(200, &RYR1_FIXTURE.replace("19-38500636-C-T", "19-38500637-C-T"), ryr1()).is_err());
+    assert!(read_reply(200, &RYR1_FIXTURE.replace(r#""ac":1"#, r#""ac":2000000"#), ryr1()).is_err());
+    assert!(read_reply(200, r#"{"errors":[{"message":"Internal error"}],"data":{"variant":null}}"#, cux2()).is_err());
+    assert!(read_reply(200, r#"{"data":{"variant":null}}"#, cux2()).is_err());
+    assert!(read_reply(200, &RYR1_FIXTURE.replace("6.84339037983554e-7", "1.5"), ryr1()).is_err());
+    assert!(read_reply(200, "{}", cux2()).is_err());
+    assert!(read_reply(502, ABSENT_JSON, cux2()).is_err());
+    assert!(read_reply(404, ABSENT_JSON, cux2()).is_err());
+}
+
+#[test]
+fn reports_qc_filters_zero_coverage_and_listed_variant_without_counts() {
+    let filtered = r#"{"data":{"variant":{"variant_id":"19-38500636-C-T","exome":{"ac":0,"an":0,"filters":["AC0"]},"genome":null,"in_silico_predictors":[]}}}"#;
+    let items = read_reply(200, filtered, ryr1()).unwrap();
+    assert_eq!(items.len(), 1);
+    assert!(items[0].text.contains("AN = 0"));
+    assert!(items[0].text.contains("[QC filters: AC0]"));
+    let empty_listed =
+        r#"{"data":{"variant":{"variant_id":"19-38500636-C-T","exome":null,"genome":null,"in_silico_predictors":[]}}}"#;
+    let items = read_reply(200, empty_listed, ryr1()).unwrap();
+    assert_eq!(items.len(), 1);
+    assert!(items[0].text.contains("no exome or genome allele counts"));
+}
+
+#[test]
+#[ignore = "contacts gnomAD v4.1"]
+fn live_ryr1_gnomad_findings() {
+    let items = lookup(ryr1()).expect("gnomAD v4.1 answers");
+    assert!(items.iter().any(|f| f.source == "gnomAD v4.1 exomes" && f.text.contains("alleles")), "{items:?}");
+    assert!(items.iter().any(|f| f.source == "REVEL (gnomAD v4.1)"), "{items:?}");
+}
