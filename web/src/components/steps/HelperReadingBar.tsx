@@ -1,5 +1,5 @@
 import { formatStrength, joinCodes } from '../../lib/criteria';
-import type { EvidenceReading } from '../../reviewEngine';
+import type { EvidenceReading, Strength } from '../../reviewEngine';
 
 interface HelperReadingBarProps {
   id: string;
@@ -7,8 +7,8 @@ interface HelperReadingBarProps {
   reason: string;
   rivals: string[];
   kept: boolean;
-  onApply: (code: string, strength: string, reason: string) => void;
-  onReplace: (rivals: string[], code: string, strength: string, reason: string) => void;
+  onApply: (code: string, strength: Strength, reason: string) => void;
+  onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => void;
   onKeep: (code: string) => void;
   onReconsider: (code: string) => void;
   primary?: boolean;

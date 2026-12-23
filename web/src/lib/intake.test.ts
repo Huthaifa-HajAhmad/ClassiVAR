@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
 import {
-  buildOfAccession,
   collectInheritanceSuggestions,
   collectMondoSuggestions,
   filterSuggestions,
@@ -12,12 +11,13 @@ import {
 } from './intake';
 
 describe('intake notation recognition', () => {
-  it('recognizes GRCh38 and GRCh37 RefSeq chromosome accessions and leaves MT buildless', () => {
-    expect(buildOfAccession('NC_000019.10')).toBe('GRCh38');
-    expect(buildOfAccession('NC_000019.9')).toBe('GRCh37');
-    expect(buildOfAccession('nc_000017.11')).toBe('GRCh38');
-    expect(buildOfAccession('NC_012920.1')).toBeNull();
-    expect(buildOfAccession('NC_000019.99')).toBeNull();
+  it('takes the build from the chromosome accession and none from the mitochondrial one', () => {
+    const buildOf = (accession: string) => recognizeVariantNotation(`${accession}:g.100A>G`).embeddedBuild;
+    expect(buildOf('NC_000019.10')).toBe('GRCh38');
+    expect(buildOf('NC_000019.9')).toBe('GRCh37');
+    expect(buildOf('nc_000017.11')).toBe('GRCh38');
+    expect(buildOf('NC_012920.1')).toBeUndefined();
+    expect(buildOf('NC_000019.99')).toBeUndefined();
   });
 
   it('recognizes transcript HGVS with optional bracketed gene and trailing protein', () => {

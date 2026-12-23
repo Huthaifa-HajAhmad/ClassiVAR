@@ -1,3 +1,4 @@
+import { MAX_SOURCE_CHARS, MAX_NARRATIVE_CHARS, MAX_PUBMED_IDS, MIN_YEAR, MAX_YEAR } from '../generated/engine';
 import {
   isMondoId,
   MAX_CONDITION_CHARS,
@@ -19,11 +20,6 @@ export {
   pubmedUrl,
 } from './clinvarFilters';
 
-const MAX_SOURCE_CHARS = 300;
-const MAX_NARRATIVE_CHARS = 2000;
-const MAX_PUBMED_IDS = 20;
-const MIN_YEAR = 2000;
-const MAX_YEAR = 2100;
 
 export interface ClinVarImportOptions {
   existingRecords: SavedRecord[];

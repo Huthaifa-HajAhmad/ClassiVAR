@@ -7,6 +7,8 @@ mod explain;
 mod helper_dto;
 mod helpers;
 mod history;
+pub mod notation;
+pub mod notation_dto;
 pub mod review;
 pub mod review_dto;
 mod rules_bundle;
@@ -137,4 +139,19 @@ pub fn reset_custom_rules_json() -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn reset_custom_rules_for_case_json(case_json: &str) -> Result<String, JsValue> {
     engine::reset_custom_rules_for_case(case_json).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Read a variant description with the same reader as the desktop. `selected_build` is
+/// `GRCh37` or `GRCh38`; anything else counts as "not chosen".
+#[wasm_bindgen]
+pub fn recognize_variant_json(text: &str, selected_build: Option<String>) -> Result<String, JsValue> {
+    let selected = selected_build.as_deref().and_then(classivar_core::variant::Build::from_token);
+    serde_json::to_string(&notation::recognize(text, selected)).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Is this a single-base change on a GRCh38 nuclear chromosome, the only form the
+/// frequency and prediction services are asked about?
+#[wasm_bindgen]
+pub fn is_grch38_substitution(hgvs: &str) -> bool {
+    classivar_core::variant::Substitution::from_grch38(hgvs).is_some()
 }

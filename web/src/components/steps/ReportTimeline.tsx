@@ -3,7 +3,7 @@ import { tryReportHistory, type ReportHistoryScore } from '../../reviewEngine';
 import { compareConditions } from '../../lib/caseHelpers';
 import { CLASS_LABELS, formatPoints } from '../../lib/format';
 import { formatStrength } from '../../lib/criteria';
-import type { Applied, CaseFile, Criterion, SavedRecord } from '../../lib/types';
+import type { Applied, CaseFile, Criterion, SavedRecord, Strength } from '../../lib/types';
 import { RuleStatusPill } from '../RuleStatusPill';
 
 type Score = ReportHistoryScore;
@@ -22,7 +22,7 @@ function Reconstruction({ record, list, index, update }: {
   update: (items: Applied[]) => string | null;
 }) {
   const [choice, setChoice] = useState('');
-  const [strength, setStrength] = useState('');
+  const [strength, setStrength] = useState<Strength | ''>('');
   const rule = list.find(c => c.code === choice);
   return <details className="reconstruction">
     <summary>Reconstruct this report</summary>
@@ -40,13 +40,13 @@ function Reconstruction({ record, list, index, update }: {
           .map(c => <option key={c.code}>{c.code}</option>)}
       </select></label>
       <label>Recorded strength<select className="input" value={strength}
-        onChange={event => setStrength(event.target.value)}>
+        onChange={event => setStrength(event.target.value as Strength)}>
         <option value="">Choose strength</option>
         {rule?.strengths.map(s => <option key={s} value={s}>{formatStrength(s)}</option>)}
       </select></label>
       <button className="btn sm" id={`add-prior-${index}`} disabled={!rule || !strength}
         onClick={() => {
-          if (update([...record.criteria, { code: choice, strength }]) === null) {
+          if (strength && update([...record.criteria, { code: choice, strength }]) === null) {
             setChoice('');
             setStrength('');
           }

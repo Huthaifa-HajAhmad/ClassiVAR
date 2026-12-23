@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 
 /// A human reference genome build.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", ts(rename = "GenomeBuild"))]
 pub enum Build {
     GRCh37,
     GRCh38,

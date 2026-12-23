@@ -30,8 +30,8 @@ describe('caseHelpers', () => {
 
   it('validates endpoint-specific lookup queries', () => {
     expect(validateLookupQuery('registry', '19-38500636-C-T', 'GRCh38')).toBeNull();
-    expect(validateLookupQuery('registry', '19-38500636-C-T')).toMatch(/GRCh37 or GRCh38/i);
-    expect(validateLookupQuery('registry', 'chr19:38500636C>T')).toMatch(/GRCh37 or GRCh38/i);
+    expect(validateLookupQuery('registry', '19-38500636-C-T')).toMatch(/which genome build/i);
+    expect(validateLookupQuery('registry', 'chr19:38500636C>T')).toMatch(/not a form ClassiVAR reads/i);
     expect(validateLookupQuery('registry', 'NM_000540.3:c.7354C>T')).toBeNull();
     expect(validateLookupQuery('registry', '')).toMatch(/enter a query/i);
     expect(validateLookupQuery('clinvar', '65979')).toBeNull();

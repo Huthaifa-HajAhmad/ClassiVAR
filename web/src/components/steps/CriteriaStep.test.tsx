@@ -1,3 +1,4 @@
+import { builtinRules, engineBytes } from '../../test-fixtures/engineBytes';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -57,37 +58,9 @@ function Harness({
   );
 }
 
-async function loadWasmBytes(): Promise<Uint8Array> {
-  const fsMod: string = 'node:' + 'fs/promises';
-  const pathMod: string = 'node:' + 'path';
-  const procMod: string = 'node:' + 'process';
-  const { readFile } = (await import(/* @vite-ignore */ fsMod)) as {
-    readFile: (path: string) => Promise<Uint8Array>;
-  };
-  const { resolve } = (await import(/* @vite-ignore */ pathMod)) as {
-    resolve: (...parts: string[]) => string;
-  };
-  const proc = (await import(/* @vite-ignore */ procMod)) as { cwd: () => string };
-  return readFile(resolve(proc.cwd(), 'src/pkg/classivar_wasm_bg.wasm'));
-}
-
-async function readBuiltinToml(): Promise<string> {
-  const fsMod: string = 'node:' + 'fs/promises';
-  const pathMod: string = 'node:' + 'path';
-  const procMod: string = 'node:' + 'process';
-  const { readFile } = (await import(/* @vite-ignore */ fsMod)) as {
-    readFile: (path: string, enc: string) => Promise<string>;
-  };
-  const { resolve } = (await import(/* @vite-ignore */ pathMod)) as {
-    resolve: (...parts: string[]) => string;
-  };
-  const proc = (await import(/* @vite-ignore */ procMod)) as { cwd: () => string };
-  return readFile(resolve(proc.cwd(), '../rules/acmg-amp-points.toml'), 'utf8');
-}
-
 describe('CriteriaStep (real WASM Phase 5)', () => {
   beforeAll(async () => {
-    await initWasm({ module_or_path: await loadWasmBytes() });
+    await initWasm({ module_or_path: await engineBytes() });
   });
 
   beforeEach(() => {
@@ -223,7 +196,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
 
   it('validates current case before activating custom rules and updates rule_set via onTryChange', async () => {
     const user = userEvent.setup();
-    const builtin = await readBuiltinToml();
+    const builtin = await builtinRules();
     const custom = builtin.replace('version = "0.15.1-draft"', 'version = "9.9.9-custom"');
     const badCase: CaseFile = {
       ...wasmNewCase(),

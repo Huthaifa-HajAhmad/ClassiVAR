@@ -43,8 +43,9 @@ async function main() {
   }
 
   console.log('3. Initializing actual WebAssembly via initEngine() (idempotency check)...');
-  await engine.initEngine();
-  await engine.initEngine();
+  const wasmBytes = await readFile(pkgWasmPath);
+  await engine.initEngine(wasmBytes);
+  await engine.initEngine(wasmBytes);
 
   console.log('4. Verifying criteria() parity (28 criteria, guides, geneLevels, strengths)...');
   const wasmCriteria = engine.criteria();

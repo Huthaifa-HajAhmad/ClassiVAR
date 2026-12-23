@@ -50,9 +50,9 @@ describe('LookupCard', () => {
       />,
     );
 
-    // Immediately displays cached result with colored score badge and no duplicate privacy banner.
+    // Immediately displays cached result with a score badge and no duplicate privacy banner.
     expect(screen.getByText('CADD · run 1')).toBeInTheDocument();
-    expect(document.querySelector('.code-chip.panel-amber')).toHaveTextContent('PHRED 22.6');
+    expect(document.querySelector('.code-chip.neutral')).toHaveTextContent('PHRED 22.6');
     expect(screen.getByText(/Just now/i)).toBeInTheDocument();
     expect(screen.queryByText(/Privacy notice:/i)).toBeNull();
     expect(screen.getByRole('button', { name: /^kept$/i })).toBeDisabled();

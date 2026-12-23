@@ -1,3 +1,4 @@
+import { engineBytes } from '../../test-fixtures/engineBytes';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,20 +6,6 @@ import initWasm from '../../pkg/classivar_wasm.js';
 import { resetCustomRules, rulesBundle, type HelperTables } from '../../reviewEngine';
 import type { HelperActions } from './HelperLocusForms';
 import { HelperPanel } from './HelperPanel';
-
-async function loadWasmBytes(): Promise<Uint8Array> {
-  const fsMod: string = 'node:' + 'fs/promises';
-  const pathMod: string = 'node:' + 'path';
-  const procMod: string = 'node:' + 'process';
-  const { readFile } = (await import(/* @vite-ignore */ fsMod)) as {
-    readFile: (path: string) => Promise<Uint8Array>;
-  };
-  const { resolve } = (await import(/* @vite-ignore */ pathMod)) as {
-    resolve: (...parts: string[]) => string;
-  };
-  const proc = (await import(/* @vite-ignore */ procMod)) as { cwd: () => string };
-  return readFile(resolve(proc.cwd(), 'src/pkg/classivar_wasm_bg.wasm'));
-}
 
 function makeActions(): HelperActions {
   return {
@@ -53,7 +40,7 @@ describe('HelperPanel validation and card styling (real WASM)', () => {
   let tables: HelperTables;
 
   beforeAll(async () => {
-    await initWasm({ module_or_path: await loadWasmBytes() });
+    await initWasm({ module_or_path: await engineBytes() });
     tables = rulesBundle().helpers;
   });
 

@@ -40,9 +40,14 @@ pub use rules::{
     max_credible_frequency,
 };
 
-/// Is this text shaped like a gene symbol? Letters, digits and hyphens, up to 20
-/// characters, ignoring spaces around it. The same rule is used by source lookups.
+/// The longest gene symbol, in characters.
+pub const MAX_GENE_SYMBOL_CHARS: usize = 20;
+
+/// Is this text shaped like a gene symbol? Letters, digits and hyphens, up to
+/// `MAX_GENE_SYMBOL_CHARS`, ignoring spaces around it. The same rule is used by source lookups.
 pub fn is_gene_symbol(text: &str) -> bool {
     let text = text.trim();
-    !text.is_empty() && text.len() <= 20 && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    !text.is_empty()
+        && text.len() <= MAX_GENE_SYMBOL_CHARS
+        && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }

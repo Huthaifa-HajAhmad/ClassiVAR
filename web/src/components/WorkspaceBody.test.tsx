@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assessment } from '../lib/types';
+import { BUILTIN_CLASS_MIN_POINTS } from '../test-fixtures/variantIntake';
 import { REAL_RYR1_CASE, SAMPLE_CRITERIA } from '../test-fixtures/realCase';
 import { WorkspaceBody } from './WorkspaceBody';
 
@@ -18,6 +19,7 @@ const SCORED_ASSESSMENT: Assessment = {
     { code: 'PP3', points: 1, counted: true },
   ],
   warnings: [],
+  classMinPoints: BUILTIN_CLASS_MIN_POINTS,
 };
 
 describe('WorkspaceBody shared layout', () => {

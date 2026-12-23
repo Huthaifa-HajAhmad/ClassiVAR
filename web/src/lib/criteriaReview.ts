@@ -65,21 +65,6 @@ export function formatProgressWords(progress: ReviewProgress): string {
   return `${progress.reviewed} of ${progress.total} reviewed, ${progress.deferred} deferred`;
 }
 
-export function reviewStateLabel(state: string): string {
-  switch (state) {
-    case 'applied':
-      return 'Applied';
-    case 'does_not_apply':
-      return 'Does not apply';
-    case 'deferred':
-      return 'Deferred';
-    case 'reference_only':
-      return 'Reference only';
-    default:
-      return 'Not yet reviewed';
-  }
-}
-
 export function detailToCriterion(detail: CriterionDetail): Criterion {
   return {
     code: detail.code,

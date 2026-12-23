@@ -7,16 +7,14 @@ import {
   dropSettledKeeps,
   formatProgressWords,
   formatStrength,
-  groupCriteria,
   joinCodes,
   removeCriterionFromCase,
   replaceWithReading,
   setFactAnswer,
   setReviewDecision,
-  strengthPoints,
 } from './criteria';
 import { REAL_RYR1_CASE, SAMPLE_CRITERIA } from '../test-fixtures/realCase';
-import type { CaseFile } from './types';
+import type { CaseFile, Criterion } from './types';
 
 describe('criteria helpers', () => {
   it('identifies directions, labels and signed strengths', () => {
@@ -26,8 +24,6 @@ describe('criteria helpers', () => {
     expect(criterionDirection('BS1')).toBe('benign');
     expect(formatStrength('very_strong')).toBe('Very strong');
     expect(formatStrength('stand_alone')).toBe('Stand-alone');
-    expect(strengthPoints('PS4', 'strong')).toBe(4);
-    expect(strengthPoints('BS1', 'strong')).toBe(-4);
   });
 
   it('requires gene-level and guide answers for PVS1', () => {
@@ -77,11 +73,7 @@ describe('criteria helpers', () => {
     expect(file.today).toHaveLength(0);
   });
 
-  it('groups criteria in guided order and counts review progress accurately', () => {
-    const grouped = groupCriteria(SAMPLE_CRITERIA);
-    expect(grouped[0]!.group.id).toBe('population');
-    expect(grouped[0]!.items.map((c) => c.code)).toEqual(['BA1', 'BS1', 'PM2']);
-
+  it('counts review progress accurately', () => {
     const file = setReviewDecision(
       { ...REAL_RYR1_CASE, today: [{ code: 'PM2', strength: 'supporting' }], review: { decisions: {}, facts: {} } },
       'BA1',
@@ -95,7 +87,7 @@ describe('criteria helpers', () => {
   });
 
   it('excludes discouraged reference-only criteria from review counts and total', () => {
-    const withDiscouraged = [
+    const withDiscouraged: Criterion[] = [
       ...SAMPLE_CRITERIA.filter((c) => c.code !== 'PP5' && c.code !== 'BP6'),
       {
         code: 'PP5',

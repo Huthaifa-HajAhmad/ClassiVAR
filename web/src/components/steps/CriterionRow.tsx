@@ -2,11 +2,9 @@ import { useState } from 'react';
 import type { CriterionEditorDraft } from '../../hooks/useCriteriaWorkspaceState';
 import {
   criterionDirection,
-  DISCOURAGED_CODES,
   formatStrength,
   isGuidedCriterion,
   joinCodes,
-  strengthPoints,
 } from '../../lib/criteria';
 import { formatPoints } from '../../lib/format';
 import type { Applied, Criterion, ReviewDecision } from '../../lib/types';
@@ -41,12 +39,12 @@ function buildStatusLine(
 ): string | null {
   if (applied) {
     if (isCounted === false) return `Listed · ${formatStrength(applied.strength)} · not counted`;
-    const pts = countedPoints ?? strengthPoints(criterion.code, applied.strength);
-    return `Applied · ${formatStrength(applied.strength)} · ${formatPoints(pts)}`;
+    const applies = `Applied · ${formatStrength(applied.strength)}`;
+    return countedPoints === undefined ? applies : `${applies} · ${formatPoints(countedPoints)}`;
   }
   if (decision === 'does_not_apply') return 'Does not apply';
   if (decision === 'deferred') return 'Deferred · still open';
-  if (DISCOURAGED_CODES.has(criterion.code)) return 'Reference only (not counted in new assessments)';
+  if (criterion.discouraged) return 'Reference only (not counted in new assessments)';
   return null;
 }
 

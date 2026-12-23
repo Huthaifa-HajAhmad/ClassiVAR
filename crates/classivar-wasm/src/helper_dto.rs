@@ -3,14 +3,19 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "Cutoff"))]
 pub struct CutoffDto {
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub strength: String,
     pub at: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PopulationTable"))]
 pub struct PopulationTableDto {
     pub ba1_source: String,
     pub ba1_frequency: f64,
@@ -21,13 +26,16 @@ pub struct PopulationTableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PredictorTable"))]
 pub struct PredictorTableDto {
     pub id: String,
     pub name: String,
     pub source: String,
     pub reference: String,
     pub note: Option<String>,
+    #[cfg_attr(feature = "ts", ts(as = "Option<classivar_core::Strength>"))]
     pub calibrated: Option<String>,
     pub min_score: Option<f64>,
     pub max_score: Option<f64>,
@@ -37,7 +45,9 @@ pub struct PredictorTableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "FunctionalTable"))]
 pub struct FunctionalTableDto {
     pub source: String,
     pub controls_moderate_min: u32,
@@ -46,14 +56,18 @@ pub struct FunctionalTableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "YieldStep"))]
 pub struct YieldStepDto {
     pub at: f64,
     pub points: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "SegregationKind"))]
 pub struct SegregationKindDto {
     pub id: String,
     pub label: String,
@@ -62,7 +76,9 @@ pub struct SegregationKindDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "LocusTable"))]
 pub struct LocusTableDto {
     pub source: String,
     pub cap_points: f64,
@@ -74,7 +90,9 @@ pub struct LocusTableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "NonSegregationSituation"))]
 pub struct NonSegregationSituationDto {
     pub id: String,
     pub label: String,
@@ -83,15 +101,20 @@ pub struct NonSegregationSituationDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "NonSegregationTable"))]
 pub struct NonSegregationTableDto {
     pub source: String,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub strength: String,
     pub situations: Vec<NonSegregationSituationDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "DeNovoPhenotype"))]
 pub struct DeNovoPhenotypeDto {
     pub id: String,
     pub label: String,
@@ -101,7 +124,9 @@ pub struct DeNovoPhenotypeDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "DeNovoTable"))]
 pub struct DeNovoTableDto {
     pub source: String,
     pub recessive_text: String,
@@ -111,7 +136,9 @@ pub struct DeNovoTableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "Pm3Row"))]
 pub struct Pm3RowDto {
     pub id: String,
     pub label: String,
@@ -120,7 +147,9 @@ pub struct Pm3RowDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "Pm3Table"))]
 pub struct Pm3TableDto {
     pub source: String,
     pub notes: Vec<String>,
@@ -129,7 +158,9 @@ pub struct Pm3TableDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "HelperTables"))]
 pub struct HelperTablesDto {
     pub population: Option<PopulationTableDto>,
     pub predictors: Vec<PredictorTableDto>,

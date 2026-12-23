@@ -78,6 +78,7 @@ struct CaseHeader {
 
 /// The curator's own answer to: does this gene cause this disease?
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum GeneDecision {
     NotDecided,
@@ -87,6 +88,7 @@ pub enum GeneDecision {
 
 /// Where an earlier record came from, when it was imported from ClinVar.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct RecordSource {
     /// The ClinVar submission, for example `SCV000145419`.
@@ -110,26 +112,32 @@ pub struct RecordSource {
 
 /// What an earlier record (for example a lab in ClinVar) said and used.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct SavedRecord {
     pub label: String,
+    #[cfg_attr(feature = "ts", ts(type = "number | string | null"))]
     pub year: crate::ReportDate,
     /// None until the curator says what the record reported.
     pub class: Option<Class>,
     /// The VUS sub-tier the record named (for example "VUS-low"), if any. Older
     /// files do not have this field, so it may be missing.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub reported_tier: Option<String>,
     /// The condition the record classified the variant for, if known.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub condition: Option<Condition>,
     /// Where the record came from, if it was imported.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub source: Option<RecordSource>,
     pub criteria: Vec<Applied>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct CaseFile {
     pub format: u32,
@@ -146,6 +154,7 @@ pub struct CaseFile {
     pub records: Vec<SavedRecord>,
     /// Report chosen when several evaluation dates could be the latest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub comparison_record: Option<usize>,
     /// The variant as the ClinGen Allele Registry identified it, if it was checked.
     #[serde(default)]
@@ -155,6 +164,7 @@ pub struct CaseFile {
     pub condition: Option<Condition>,
     /// Explicit review answers; absent in cases saved before guided review.
     #[serde(default, skip_serializing_if = "CaseReview::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<CaseReview>"))]
     pub review: CaseReview,
 }
 

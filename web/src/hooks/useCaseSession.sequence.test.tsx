@@ -1,12 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assess, initEngine, openCase, type Assessment, type CaseFile } from '../engine';
+import { assess, initEngine, openCase, type Assessment, type CaseFile, type Strength } from '../engine';
 import {
   applyCriterionToCase,
   MAX_REASON_CHARS,
   removeCriterionFromCase,
   setReviewDecision,
 } from '../lib/criteria';
+import { engineBytes } from '../test-fixtures/engineBytes';
 import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
 import { useCaseSession } from './useCaseSession';
 
@@ -25,7 +26,7 @@ vi.mock('../lib/fileIo', async (importOriginal) => {
 type Action = 'add' | 'remove' | 'setAside' | 'clearDecision' | 'rejected' | 'undo' | 'redo' | 'save' | 'restore';
 
 // Criteria from the published RYR1 VCEP records in REAL_RYR1_CASE.
-const RYR1_CRITERIA: readonly { code: string; strengths: readonly string[] }[] = [
+const RYR1_CRITERIA: readonly { code: string; strengths: readonly Strength[] }[] = [
   { code: 'PP3', strengths: ['supporting'] },
   { code: 'PS3', strengths: ['supporting', 'moderate', 'strong'] },
   { code: 'PM2', strengths: ['supporting'] },
@@ -223,37 +224,9 @@ function runStep(result: HookResult, model: Model, rng: () => number, seed: numb
   return action;
 }
 
-async function initRealEngineInJsdom(): Promise<void> {
-  // Workaround for Vitest transforming `./pkg/${wasmFile}` in engine.ts:192 to `/src/pkg/classivar_wasm_bg.wasm`,
-  // which drops the project path when resolved against `file:///.../web/src/engine.ts`.
-  const pathMod: string = 'node:' + 'path';
-  const urlMod: string = 'node:' + 'url';
-  const procMod: string = 'node:' + 'process';
-  const { resolve } = (await import(/* @vite-ignore */ pathMod)) as { resolve: (...p: string[]) => string };
-  const { pathToFileURL } = (await import(/* @vite-ignore */ urlMod)) as { pathToFileURL: (p: string) => URL };
-  const proc = (await import(/* @vite-ignore */ procMod)) as { cwd: () => string };
-  const realWasmUrl = pathToFileURL(resolve(proc.cwd(), 'src/pkg/classivar_wasm_bg.wasm'));
-  const OriginalURL = globalThis.URL;
-  class PatchedURL extends OriginalURL {
-    constructor(input: string | URL, base?: string | URL) {
-      if (String(input) === '/src/pkg/classivar_wasm_bg.wasm' && String(base).startsWith('file:')) {
-        super(realWasmUrl.href);
-        return;
-      }
-      super(input, base);
-    }
-  }
-  globalThis.URL = PatchedURL;
-  try {
-    await initEngine();
-  } finally {
-    globalThis.URL = OriginalURL;
-  }
-}
-
 describe('useCaseSession seeded sequences (real WASM engine)', () => {
   beforeAll(async () => {
-    await initRealEngineInJsdom();
+    await initEngine(await engineBytes());
   });
 
   beforeEach(() => {

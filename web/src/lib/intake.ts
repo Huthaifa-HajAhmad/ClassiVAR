@@ -7,8 +7,7 @@ import type {
 } from './types';
 import { recognizeVariantNotation } from './variantNotation';
 
-export { buildOfAccession, recognizeVariantNotation } from './variantNotation';
-export type { RecognizedNotation } from './variantNotation';
+export { recognizeVariantNotation } from './variantNotation';
 
 export type ValueProvenance = 'entered' | 'retrieved' | 'suggested' | 'confirmed';
 

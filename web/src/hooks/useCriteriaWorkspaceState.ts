@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { subscribeLookupCache } from '../lib/api';
 import { readCachedStepContext, subscribePrefetchState } from '../lib/prefetch';
-import type { CaseFile, CriteriaViewMode } from '../lib/types';
+import type { CaseFile, CriteriaViewMode, Strength } from '../lib/types';
 import type { RulesBundle } from '../reviewEngine';
 
 export interface CriterionEditorDraft {
   expanded: boolean;
-  strength?: string;
+  strength?: Strength;
   geneLevel?: string;
   situation?: string;
   reason?: string;

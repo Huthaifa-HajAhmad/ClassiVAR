@@ -28,6 +28,7 @@ pub struct Meta {
 /// Names one rule set. Saved results and records carry this, so a result can be
 /// matched to the rules that produced it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct RuleSetRef {
     pub id: String,

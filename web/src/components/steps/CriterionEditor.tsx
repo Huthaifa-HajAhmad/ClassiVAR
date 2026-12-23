@@ -2,13 +2,12 @@ import { useMemo, useState } from 'react';
 import type { CriterionEditorDraft } from '../../hooks/useCriteriaWorkspaceState';
 import {
   buildApplied,
-  DISCOURAGED_CODES,
   formatStrength,
   MAX_REASON_CHARS,
   safeSourceUrl,
 } from '../../lib/criteria';
 import { formatPoints } from '../../lib/format';
-import type { Applied, Criterion } from '../../lib/types';
+import type { Applied, Criterion, Strength } from '../../lib/types';
 import type { CriterionDetail, GuideStrengthResult, RuleSource } from '../../reviewEngine';
 
 interface CriterionEditorProps {
@@ -42,12 +41,12 @@ export function CriterionEditor({
   const [reason, setReasonState] = useState(draft?.reason ?? initialApplied?.reason ?? '');
   const [error, setError] = useState<string | null>(null);
 
-  const setStrength = (v: string) => { setStrengthState(v); onUpdateDraft?.({ strength: v }); };
+  const setStrength = (v: Strength) => { setStrengthState(v); onUpdateDraft?.({ strength: v }); };
   const setGeneLevel = (v: string) => { setGeneLevelState(v); onUpdateDraft?.({ geneLevel: v }); };
   const setSituation = (v: string) => { setSituationState(v); onUpdateDraft?.({ situation: v }); };
   const setReason = (v: string) => { setReasonState(v); onUpdateDraft?.({ reason: v }); };
 
-  const discouraged = detail?.discouraged ?? DISCOURAGED_CODES.has(criterion.code);
+  const discouraged = criterion.discouraged;
   const hasGeneLevels = criterion.geneLevels.length > 0;
   const hasGuides = criterion.guides.length > 0;
 
@@ -199,7 +198,7 @@ export function CriterionEditor({
           id={`strength-${criterion.code}`}
           className="select"
           value={strength}
-          onChange={(e) => setStrength(e.target.value)}
+          onChange={(e) => setStrength(e.target.value as Strength)}
           aria-label={`${criterion.code} strength`}
         >
           {criterion.strengths.map((s) => {

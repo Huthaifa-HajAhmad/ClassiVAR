@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUILTIN_CLASS_MIN_POINTS } from '../test-fixtures/variantIntake';
 import {
   angleForPoints,
   buildTrackSteps,
@@ -50,7 +51,7 @@ describe('format helpers', () => {
       { code: 'PS4', points: 4, counted: true },
       { code: 'BS1', points: -4, counted: true },
     ]);
-    const widened = buildWidenedScale(steps);
+    const widened = buildWidenedScale(steps, BUILTIN_CLASS_MIN_POINTS);
     expect(widened.min).toBe(-8);
     expect(widened.max).toBe(16);
     const pZone = widened.zones.find((z) => z.key === 'pathogenic')!;
@@ -68,7 +69,7 @@ describe('format helpers', () => {
   });
 
   it('treats null class as withheld only when counted evidence exists', () => {
-    const base = { status: 'UNVERIFIED rules v0.15.1-draft', points: 0, classification: null, warnings: [] };
+    const base = { status: 'UNVERIFIED rules v0.15.1-draft', points: 0, classification: null, warnings: [], classMinPoints: BUILTIN_CLASS_MIN_POINTS };
     expect(isAssessmentWithheld({ ...base, items: [], reasons: ['No evidence applied yet.'] })).toBe(false);
     expect(
       isAssessmentWithheld({

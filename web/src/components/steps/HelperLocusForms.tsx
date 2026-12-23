@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { Strength } from '../../engine';
 import { readLocus, readNonSegregation, type HelperTables } from '../../reviewEngine';
 import { HelperReadingBar } from './HelperReadingBar';
 import {
@@ -12,8 +13,8 @@ import {
 export interface HelperActions {
   rivalsFor: (code: string) => string[];
   isKept: (code: string) => boolean;
-  onApply: (code: string, strength: string, reason: string) => void;
-  onReplace: (rivals: string[], code: string, strength: string, reason: string) => void;
+  onApply: (code: string, strength: Strength, reason: string) => void;
+  onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => void;
   onKeep: (code: string) => void;
   onReconsider: (code: string) => void;
 }

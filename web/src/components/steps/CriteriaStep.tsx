@@ -15,7 +15,7 @@ import {
   setFactAnswer,
   setReviewDecision,
 } from '../../lib/criteria';
-import type { Applied, Assessment, CaseFile, Criterion, ReviewDecision, StepId } from '../../lib/types';
+import type { Applied, Assessment, CaseFile, Criterion, ReviewDecision, StepId, Strength } from '../../lib/types';
 import { checkGuideStrength, tryReviewPlan, tryRulesBundle, type RulesBundle } from '../../reviewEngine';
 import { IconChevronRight } from '../Icons';
 import { PageFrame } from '../PageFrame';
@@ -114,10 +114,10 @@ export function CriteriaStep({
   const helperActions = {
     rivalsFor: (code: string) => rivalsMap[code] ?? [],
     isKept: (code: string) => effectiveKept.has(code),
-    onApply: (code: string, strength: string, reason: string) => {
+    onApply: (code: string, strength: Strength, reason: string) => {
       handleApply({ code, strength, reason });
     },
-    onReplace: (rivals: string[], code: string, strength: string, reason: string) => {
+    onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => {
       if (!onTryChange(replaceWithReading(caseFile, rivals, { code, strength, reason }))) clearKept(code);
     },
     onKeep: (code: string) => setKeptProposals((prev) => new Set(prev).add(code)),

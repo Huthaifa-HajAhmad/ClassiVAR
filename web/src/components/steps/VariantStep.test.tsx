@@ -56,7 +56,7 @@ describe('VariantStep Phase 3 intake', () => {
     await user.clear(input);
     await user.type(input, '19-38500636-C-T');
     expect(screen.getByText('Genomic position')).toBeInTheDocument();
-    expect(screen.getByText(/bare coordinates never guess a build/i)).toBeInTheDocument();
+    expect(screen.getByText(/which genome build is this position on/i)).toBeInTheDocument();
     expect(document.getElementById('btn-build-GRCh38')).toHaveAttribute('aria-pressed', 'false');
     expect(document.getElementById('btn-build-GRCh37')).toHaveAttribute('aria-pressed', 'false');
   });

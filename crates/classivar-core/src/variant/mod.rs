@@ -4,6 +4,7 @@
 
 pub mod accessions;
 mod identity;
+pub mod names;
 mod substitution;
 pub use substitution::Substitution;
 pub mod notation;

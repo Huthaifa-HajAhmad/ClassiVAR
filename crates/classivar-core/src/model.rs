@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 /// points as `VeryStrong`, so a plain "bigger than" would be misleading. Compare
 /// points through the rule set instead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Strength {
     Supporting,
@@ -88,7 +89,9 @@ impl Category {
 
 /// The five official classes. Ordered from most benign to most pathogenic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "ts", ts(rename = "ClassKey"))]
 pub enum Class {
     Benign,
     LikelyBenign,

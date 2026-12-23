@@ -2,18 +2,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLookupCache } from '../../lib/api';
-import type { Assessment, CaseFile } from '../../lib/types';
+import type { CaseFile } from '../../lib/types';
 import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
+import { EMPTY_ASSESSMENT } from '../../test-fixtures/variantIntake';
 import { EvidenceStep } from './EvidenceStep';
-
-const EMPTY_ASSESSMENT: Assessment = {
-  status: 'UNVERIFIED rules v0.15.1-draft',
-  points: 0,
-  classification: null,
-  reasons: [],
-  items: [],
-  warnings: [],
-};
 
 describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states', () => {
   beforeEach(() => {

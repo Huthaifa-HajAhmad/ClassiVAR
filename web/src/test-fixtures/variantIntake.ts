@@ -1,5 +1,8 @@
-import type { Assessment, CaseFile, VariantIdentity } from '../lib/types';
+import type { Assessment, CaseFile, ClassMinPoints, VariantIdentity } from '../lib/types';
 import { REAL_RYR1_CASE } from './realCase';
+
+/** The class limits of the built-in rules, for tests that do not run the engine. */
+export const BUILTIN_CLASS_MIN_POINTS: ClassMinPoints = { pathogenic: 10, likelyPathogenic: 6, vus: 0, likelyBenign: -6 };
 
 export const EMPTY_ASSESSMENT: Assessment = {
   status: 'UNVERIFIED rules v0.15.1-draft',
@@ -8,6 +11,7 @@ export const EMPTY_ASSESSMENT: Assessment = {
   reasons: [],
   items: [],
   warnings: [],
+  classMinPoints: BUILTIN_CLASS_MIN_POINTS,
 };
 
 export const EMPTY_CASE: CaseFile = {

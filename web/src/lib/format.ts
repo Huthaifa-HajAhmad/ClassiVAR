@@ -94,13 +94,6 @@ export function buildTrackSteps(items: AssessmentItem[]): TrackStep[] {
   });
 }
 
-const DEFAULT_CLASS_MIN_POINTS: ClassMinPoints = {
-  likelyBenign: -6,
-  vus: 0,
-  likelyPathogenic: 6,
-  pathogenic: 10,
-};
-
 interface ScaleZone {
   key: ClassKey;
   from: number;
@@ -116,7 +109,7 @@ export interface WidenedScale {
 
 export function buildWidenedScale(
   steps: TrackStep[],
-  thresholds: ClassMinPoints = DEFAULT_CLASS_MIN_POINTS,
+  thresholds: ClassMinPoints,
 ): WidenedScale {
   let min = thresholds.likelyBenign - 2;
   let max = thresholds.pathogenic + 2;

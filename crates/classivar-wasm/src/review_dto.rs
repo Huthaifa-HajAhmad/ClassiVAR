@@ -8,7 +8,9 @@ pub use crate::dto::ClassMinPointsDto;
 pub use crate::helper_dto::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "RuleMeta"))]
 pub struct RuleMetaDto {
     pub id: String,
     pub name: String,
@@ -20,7 +22,9 @@ pub struct RuleMetaDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "RuleSource"))]
 pub struct SourceDto {
     pub id: String,
     pub citation: String,
@@ -29,16 +33,21 @@ pub struct SourceDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "GuideDetail"))]
 pub struct GuideDetailDto {
     pub id: String,
     pub label: String,
     pub situation: String,
+    #[cfg_attr(feature = "ts", ts(as = "Option<classivar_core::Strength>"))]
     pub strength: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "GeneLevelDetail"))]
 pub struct GeneLevelDetailDto {
     pub id: String,
     pub label: String,
@@ -47,16 +56,22 @@ pub struct GeneLevelDetailDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "CriterionDetail"))]
 pub struct CriterionDetailDto {
     pub code: String,
     pub direction: String,
     pub title: String,
     pub description: String,
+    #[cfg_attr(feature = "ts", ts(as = "Vec<classivar_core::Strength>"))]
     pub strengths: Vec<String>,
     pub points: BTreeMap<String, i32>,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub default_strength: String,
+    #[cfg_attr(feature = "ts", ts(as = "Option<classivar_core::Strength>"))]
     pub max_strength: Option<String>,
+    #[cfg_attr(feature = "ts", ts(as = "Option<classivar_core::Strength>"))]
     pub original_strength: Option<String>,
     pub source: String,
     pub strength_source: String,
@@ -69,7 +84,9 @@ pub struct CriterionDetailDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "RuleFact"))]
 pub struct FactDto {
     pub id: String,
     pub question: String,
@@ -77,7 +94,9 @@ pub struct FactDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "RuleHint"))]
 pub struct HintDto {
     pub fact: String,
     pub answer: String,
@@ -87,7 +106,9 @@ pub struct HintDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "ReviewStep"))]
 pub struct ReviewStepDto {
     pub id: String,
     pub name: String,
@@ -98,7 +119,9 @@ pub struct ReviewStepDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "ExclusivePair"))]
 pub struct ExclusivePairDto {
     pub a: String,
     pub b: String,
@@ -108,7 +131,9 @@ pub struct ExclusivePairDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "RulesBundle"))]
 pub struct RulesBundleDto {
     pub meta: RuleMetaDto,
     pub class_min_points: ClassMinPointsDto,
@@ -121,7 +146,9 @@ pub struct RulesBundleDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "ReviewProgress"))]
 pub struct ProgressDto {
     pub reviewed: usize,
     pub deferred: usize,
@@ -129,7 +156,9 @@ pub struct ProgressDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "StepPlan"))]
 pub struct StepPlanDto {
     pub id: String,
     pub index: usize,
@@ -146,12 +175,15 @@ pub struct StepPlanDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "SuggestedStep"))]
 pub struct SuggestedStepDto {
     pub id: String,
     pub index: usize,
     pub name: String,
     pub question: String,
+    #[cfg_attr(feature = "ts", ts(type = "'hint' | 'deferred' | 'observation' | 'unreviewed'"))]
     pub rank_kind: String,
     pub reason: String,
     pub missing_codes: Vec<String>,
@@ -159,7 +191,9 @@ pub struct SuggestedStepDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "ReviewPlan"))]
 pub struct ReviewPlanDto {
     pub status: String,
     pub rule_set_id: String,
@@ -177,22 +211,31 @@ pub struct ReviewPlanDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "GuideStrengthResult"))]
 pub struct GuideStrengthDto {
+    #[cfg_attr(feature = "ts", ts(as = "Option<classivar_core::Strength>"))]
     pub strength: Option<String>,
     pub reason: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "EvidenceReading"))]
 pub struct EvidenceReadingDto {
     pub code: String,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub published: String,
+    #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub strength: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PopulationFinding"))]
 pub struct PopulationFindingDto {
     pub code: String,
     pub reading: Option<EvidenceReadingDto>,
@@ -200,21 +243,27 @@ pub struct PopulationFindingDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "PopulationResult"))]
 pub struct PopulationResultDto {
     pub max_credible_frequency: Option<f64>,
     pub findings: Vec<PopulationFindingDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "LocusChoice"))]
 pub struct LocusChoiceDto {
     pub pp1: Option<EvidenceReadingDto>,
     pub pp4: Option<EvidenceReadingDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "LocusReading"))]
 pub struct LocusReadingDto {
     pub pp1_points: f64,
     pub pp4_points: f64,
@@ -226,7 +275,9 @@ pub struct LocusReadingDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "NonSegregationReading"))]
 pub struct NonSegregationReadingDto {
     pub situation_id: String,
     pub applies: bool,
@@ -235,7 +286,9 @@ pub struct NonSegregationReadingDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "DeNovoReading"))]
 pub struct DeNovoReadingDto {
     pub points: f64,
     pub evidence: Option<EvidenceReadingDto>,
@@ -244,7 +297,9 @@ pub struct DeNovoReadingDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", ts(rename = "Pm3Reading"))]
 pub struct Pm3ReadingDto {
     pub points: f64,
     pub evidence: Option<EvidenceReadingDto>,

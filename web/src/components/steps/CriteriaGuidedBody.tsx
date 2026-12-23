@@ -1,4 +1,3 @@
-import { groupCriteria } from '../../lib/criteria';
 import type { CachedFinding, PrefetchCategory } from '../../lib/prefetch';
 import type { CaseFile, Criterion, Observation } from '../../lib/types';
 import type { RulesBundle, StepPlan } from '../../reviewEngine';
@@ -28,7 +27,10 @@ export function buildGuidedGroups(
       helper: step.helper,
     }));
   }
-  return groupCriteria(activeCriteria).map((entry) => ({ ...entry, helper: null }));
+  // Rules without a review path: one plain list, because the order is the rules' to give.
+  const codes = activeCriteria.map((c) => c.code);
+  const group = { id: 'all', label: 'All criteria', question: 'Which criteria does the evidence meet?', codes };
+  return activeCriteria.length > 0 ? [{ group, items: activeCriteria, helper: null }] : [];
 }
 
 interface CriteriaGuidedBodyProps {

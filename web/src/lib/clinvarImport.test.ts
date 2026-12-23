@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import initWasm, {
+import {
   assess_case_json,
   load_case_json,
   new_case_json,
@@ -150,12 +150,6 @@ describe('planClinVarImport', () => {
   });
 
   it('survives real WASM saveCase and loadCase round-trip without counting lab codes', async () => {
-    const fsModule: string = 'node:' + 'fs/promises';
-    const { readFile } = (await import(/* @vite-ignore */ fsModule)) as {
-      readFile: (path: string) => Promise<Uint8Array>;
-    };
-    const wasmBytes = await readFile('src/pkg/classivar_wasm_bg.wasm');
-    await initWasm({ module_or_path: wasmBytes });
     const fresh = JSON.parse(new_case_json('2026-12-21'));
     const plan = planClinVarImport(BRCA1_VCV17677_SUBMISSIONS, {
       existingRecords: fresh.records,

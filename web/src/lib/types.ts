@@ -3,29 +3,27 @@ export type {
   Assessment,
   AssessmentItem,
   CaseFile,
-  CaseReview,
   ClassKey,
   ClassMinPoints,
   Condition,
   Criterion,
-  CriterionGeneLevel,
-  CriterionGuide,
   GeneDecision,
+  GenomeBuild,
   Inheritance,
   Observation,
   Origin,
-  RecordSource,
   ReviewDecision,
-  RuleSetRef,
   SavedRecord,
+  Strength,
   VariantIdentity,
 } from '../engine';
+
+import type { GenomeBuild } from '../engine';
 
 export type StepId = 'variant' | 'condition' | 'evidence' | 'criteria' | 'result';
 export type CriteriaViewMode = 'suggested' | 'guided' | 'all';
 export type PictureMode = 'dial' | 'column' | 'track';
 export type ThemeMode = 'light' | 'dark';
-export type GenomeBuild = 'GRCh37' | 'GRCh38';
 
 export type LookupEndpoint =
   | 'registry'

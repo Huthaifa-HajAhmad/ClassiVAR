@@ -129,7 +129,7 @@ fn take_brackets(text: &str) -> Result<(String, Option<Build>), NotationProblem>
     }
 }
 
-fn is_symbol(text: &str) -> bool {
+pub(super) fn is_symbol(text: &str) -> bool {
     !text.is_empty()
         && text.len() <= 20
         && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')

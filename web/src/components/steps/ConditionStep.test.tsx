@@ -3,18 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLookupCache, performLookup } from '../../lib/api';
-import type { Assessment, CaseFile } from '../../lib/types';
+import type { CaseFile } from '../../lib/types';
 import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
+import { EMPTY_ASSESSMENT } from '../../test-fixtures/variantIntake';
 import { ConditionStep } from './ConditionStep';
-
-const EMPTY_ASSESSMENT: Assessment = {
-  status: 'UNVERIFIED rules v0.15.1-draft',
-  points: 0,
-  classification: null,
-  reasons: [],
-  items: [],
-  warnings: [],
-};
 
 function Harness({
   initial,

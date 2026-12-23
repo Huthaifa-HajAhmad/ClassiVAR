@@ -1,4 +1,4 @@
-import type { RecognizedNotation } from '../../lib/intake';
+import type { RecognizedNotation } from '../../engine';
 
 interface VariantNotationSummaryProps {
   notation: RecognizedNotation;

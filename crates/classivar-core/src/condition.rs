@@ -13,6 +13,7 @@ pub const MAX_CONDITION_CHARS: usize = 200;
 /// How a condition is inherited. The criteria that depend on it (PM3, BS2, BP2,
 /// the recessive rule of PS2, and population limits) read it from here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Inheritance {
     AutosomalDominant,
@@ -73,11 +74,13 @@ impl Inheritance {
 
 /// A condition: its name, its MONDO id when known, and its inheritance.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct Condition {
     pub name: String,
     /// For example `MONDO:0011450`. Two conditions with different ids differ.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub mondo: Option<String>,
     pub inheritance: Inheritance,
 }

@@ -1,5 +1,15 @@
 import { isObservationAlreadyKept } from './observationHelpers';
-import { buildOfAccession, recognizeVariantNotation } from './variantNotation';
+import {
+  MAX_GENE_SYMBOL_CHARS,
+  MAX_OBSERVATION_CHARS,
+  MAX_OBSERVATIONS,
+  MAX_RECORDS,
+  MAX_REVIEW_ENTRIES,
+  MAX_REVIEW_NAME_CHARS,
+  MAX_VARIANT_CHARS,
+} from '../generated/engine';
+import { isSingleSubstitutionGrch38, recognizeVariantNotation } from './variantNotation';
+export { isSingleSubstitutionGrch38 } from './variantNotation';
 export {
   formatLookupObservationFinding,
   isObservationAlreadyKept,
@@ -24,17 +34,19 @@ export {
   summarizeVariantEvidence,
   updateConditionWithDependencies,
 } from './variantDependencies';
+export {
+  MAX_VARIANT_CHARS,
+  MAX_CONDITION_CHARS,
+  MAX_OBSERVATION_CHARS,
+  MAX_LAB_CHARS,
+  MAX_GENE_SYMBOL_CHARS,
+  MAX_REVIEW_NAME_CHARS,
+  MAX_REVIEW_ENTRIES,
+  MAX_RECORDS,
+  MAX_OBSERVATIONS,
+} from '../generated/engine';
 export type { VariantEvidenceSummary } from './variantDependencies';
 
-export const MAX_VARIANT_CHARS = 300;
-export const MAX_CONDITION_CHARS = 200;
-export const MAX_OBSERVATION_CHARS = 2000;
-export const MAX_LAB_CHARS = 60;
-export const MAX_GENE_SYMBOL_CHARS = 20;
-export const MAX_REVIEW_NAME_CHARS = 80;
-export const MAX_REVIEW_ENTRIES = 300;
-export const MAX_RECORDS = 30;
-export const MAX_OBSERVATIONS = 100;
 
 export function todayUtcDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -47,17 +59,6 @@ export function isMondoId(value: string): boolean {
 export function isValidGeneSymbol(value: string): boolean {
   const trimmed = value.trim();
   return trimmed.length >= 1 && trimmed.length <= MAX_GENE_SYMBOL_CHARS && /^[A-Za-z0-9-]+$/.test(trimmed);
-}
-
-export function isSingleSubstitutionGrch38(value: string | null | undefined): boolean {
-  const trimmed = value?.trim() ?? '';
-  const match = trimmed.match(/^(NC_\d+\.\d+):g\.([1-9]\d*)([ACGT])>([ACGT])$/);
-  const accession = match?.[1];
-  return Boolean(match && accession && match[3] !== match[4] && buildOfAccession(accession) === 'GRCh38');
-}
-
-function isBareCoordinate(value: string): boolean {
-  return /^(?:chr)?(?:[1-9]|1\d|2[0-2]|X|Y|M|MT)[:\-\s]\d+/i.test(value.trim());
 }
 
 export function validateLookupQuery(
@@ -95,14 +96,7 @@ export function validateLookupQuery(
       return 'Choose GRCh37 or GRCh38 for the registry lookup.';
     }
     const parsed = recognizeVariantNotation(trimmed, build);
-    if (parsed.buildConflict) return parsed.buildConflict;
-    if (isBareCoordinate(trimmed) && !parsed.effectiveBuild) {
-      return 'Choose GRCh37 or GRCh38 before checking a bare coordinate.';
-    }
-    if (parsed.status === 'needs_build') {
-      return parsed.message ?? 'Choose GRCh37 or GRCh38 before checking a bare coordinate.';
-    }
-    if (parsed.status === 'problem' && parsed.message) return parsed.message;
+    if (parsed.status !== 'valid') return parsed.message ?? 'This variant description cannot be looked up yet.';
   }
   return null;
 }

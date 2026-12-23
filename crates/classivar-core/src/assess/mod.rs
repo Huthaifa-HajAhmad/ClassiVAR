@@ -26,6 +26,7 @@ pub use ba1_exception::TodayLimits;
 
 /// One criterion the curator applied, at the strength they chose.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(deny_unknown_fields)]
 pub struct Applied {
     pub code: String,
@@ -34,14 +35,17 @@ pub struct Applied {
     /// Kept in the case file so the reason for the strength is not lost. Old
     /// files have no field and load with `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub situation: Option<String>,
     /// The gene-level answer (PVS1: Abou Tayoun 2018, Table 1) that lowered the
     /// guide's strength, when the criterion has that question. Old files have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub gene_level: Option<String>,
     /// Why the curator chose this strength, in their own words or from a helper
     /// (for example "REVEL 0.95, Pejaver 2022"). Old files have no field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub reason: Option<String>,
 }
 

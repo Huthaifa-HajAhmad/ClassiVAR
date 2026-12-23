@@ -3,10 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assessment, CaseFile } from './lib/types';
 import { REAL_RYR1_CASE, SAMPLE_CRITERIA } from './test-fixtures/realCase';
+import { BUILTIN_CLASS_MIN_POINTS } from './test-fixtures/variantIntake';
 
 vi.mock('./pkg/classivar_wasm.js', async importOriginal => ({
   ...await importOriginal<typeof import('./pkg/classivar_wasm.js')>(),
   report_history_json: () => '[null,null]',
+  // These tests cover the screen when the engine cannot give its rule text or review plan.
+  rules_bundle_json: () => { throw new Error('no rule text in this test'); },
+  review_plan_json: () => { throw new Error('no review plan in this test'); },
 }));
 
 vi.mock('./engine', () => {
@@ -49,11 +53,12 @@ vi.mock('./engine', () => {
         reasons: ['PM2 and BA1 conflict and cannot both be applied.'],
         items,
         warnings: [],
+        classMinPoints: BUILTIN_CLASS_MIN_POINTS,
       };
     }
     const countedCount = items.filter((i) => i.counted).length;
     if (countedCount === 0) {
-      return { status: STATUS, points: 0, classification: null, reasons: [], items, warnings: [] };
+      return { status: STATUS, points: 0, classification: null, reasons: [], items, warnings: [], classMinPoints: BUILTIN_CLASS_MIN_POINTS };
     }
     let classification = 'Uncertain significance (VUS)';
     if (points >= 10) classification = 'Pathogenic';
@@ -67,6 +72,7 @@ vi.mock('./engine', () => {
       reasons: ['Scored from curator-selected criteria.'],
       items,
       warnings: file.gene_decision === 'not_established' ? ['Gene validity is doubtful.'] : [],
+      classMinPoints: BUILTIN_CLASS_MIN_POINTS,
     };
   }
 
@@ -80,11 +86,11 @@ vi.mock('./engine', () => {
       const today = caseFile.today.map((item) => {
         if (item.code === 'PP3' && item.strength === 'very_strong') {
           notes.push('PP3 lowered to Strong.');
-          return { code: item.code, strength: 'strong' };
+          return { code: item.code, strength: 'strong' as const };
         }
         if (item.code === 'PM2' && item.strength === 'moderate') {
           notes.push('PM2 lowered to Supporting.');
-          return { code: item.code, strength: 'supporting' };
+          return { code: item.code, strength: 'supporting' as const };
         }
         return item;
       });
@@ -243,7 +249,7 @@ describe('ClassiVAR App', () => {
 
     expect(screen.queryByText(/privacy notice/i)).toBeNull();
     await user.click(document.getElementById('btn-lookup-registry')!);
-    expect(await within(document.getElementById('lookup-card-registry')!).findByText(/Choose GRCh37 or GRCh38/i)).toBeInTheDocument();
+    expect(await within(document.getElementById('lookup-card-registry')!).findByText(/which genome build is this position on/i)).toBeInTheDocument();
 
     await user.click(document.getElementById('btn-build-GRCh38')!);
     await user.click(document.getElementById('btn-lookup-registry')!);
@@ -313,6 +319,7 @@ describe('ClassiVAR App', () => {
       reasons: ['No counted criteria applied yet.'],
       items: [],
       warnings: [],
+      classMinPoints: BUILTIN_CLASS_MIN_POINTS,
     });
     vi.mocked(assess).mockReturnValueOnce({
       status: 'UNVERIFIED rules v0.15.1-draft',
@@ -321,6 +328,7 @@ describe('ClassiVAR App', () => {
       reasons: ['No counted criteria applied yet.'],
       items: [],
       warnings: [],
+      classMinPoints: BUILTIN_CLASS_MIN_POINTS,
     });
 
     render(<App />);
