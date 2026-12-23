@@ -211,7 +211,8 @@ impl RuleSet {
     /// Compute the identifier reviewers record for this exact file on either platform.
     pub fn source_fingerprint(text: &str) -> String {
         use sha2::{Digest, Sha256};
-        format!("{:x}", Sha256::digest(text.replace("\r\n", "\n").as_bytes()))
+        let digest = Sha256::digest(text.replace("\r\n", "\n").as_bytes());
+        digest.iter().map(|byte| format!("{byte:02x}")).collect()
     }
 
     /// Read the companion file only when a rule file claims human review.

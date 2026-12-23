@@ -203,6 +203,15 @@ impl RuleSet {
 mod tests {
     use super::*;
 
+    /// Human approvals store this text, so another library version must give the same one.
+    /// The expected value is the published SHA-256 example for "abc".
+    #[test]
+    fn the_fingerprint_is_the_standard_sha256_in_lower_case_hex() {
+        let expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(RuleSet::source_fingerprint("abc"), expected);
+        assert_eq!(RuleSet::source_fingerprint("a\r\nb"), RuleSet::source_fingerprint("a\nb"));
+    }
+
     const SIGNOFFS: &str = include_str!("../../../../rules/review-signoff.toml");
 
     #[test]
