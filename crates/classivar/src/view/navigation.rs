@@ -21,7 +21,10 @@ impl Workbench {
                 return;
             }
         }
-        let handle = if self.handles.result_scroll.bounds().contains(&window.mouse_position()) {
+        // A pane that is not drawn keeps its last place, so ask first whether it is on the screen.
+        let over_result =
+            self.explanation_shown() && self.handles.result_scroll.bounds().contains(&window.mouse_position());
+        let handle = if over_result {
             &self.handles.result_scroll
         } else if self.stage.page.borrow().is_empty() {
             &self.handles.criteria_scroll
