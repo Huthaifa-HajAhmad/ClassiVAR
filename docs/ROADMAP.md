@@ -232,6 +232,7 @@ Measured on the last run on `main` before this change (run 44751696812, cache co
 - **Measured (run 44883177026, started by hand on the branch, cache cold because the jobs have new names):** the whole run took 10.8 min instead of 19.5. Per job, macOS / Windows: clippy 3.7 / 3.1 min, test 10.2 / 7.7 min, build 10.8 / 7.3 min; fmt 13 s and audit 22 s (it was 3.6 min). The slowest job sets the time: build on macOS.
 - **Not measured yet:** a warm-cache run. The first run of the new jobs on `main` is cold; the second is the first warm one. Put its numbers here.
 - **Left as it was:** macOS stays on the Intel runner (`macos-15-intel`). An Apple-silicon runner is faster but would test a different CPU than the one chosen on 2026-11-05.
+- **Mac jobs with no machine (2026-12-24):** Intel and Apple-silicon Mac jobs were both cancelled because GitHub had no free machine. `retry-unstarted.yml` restarts them. GitHub retires its Intel macOS runners in autumn 2027; before then, choose whether the Mac installer is for Apple silicon only or for Intel too, and move `ci.yml` and `release.yml`.
 
 ## Section redesign and hover cards (2026-11-20, third round)
 
