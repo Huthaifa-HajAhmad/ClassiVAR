@@ -40,11 +40,13 @@ jobs:
       - run: python3 scripts/check_quality.py sources reports
 
   # Each of these three runs on Windows and on macOS. They are separate jobs so they run at the same time.
+  # The Mac is an Apple silicon (arm64) one: GitHub has few Intel Macs, and jobs that waited
+  # for one were cancelled before they started.
   clippy:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -60,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -76,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
