@@ -193,11 +193,11 @@ Packages under MPL-2.0 keep their own licence on their own files:
 | glow | 0.17.0 | MIT OR Apache-2.0 OR Zlib |
 | glutin_wgl_sys | 0.6.1 | Apache-2.0 |
 | gpu-allocator | 0.28.0 | MIT OR Apache-2.0 |
-| gpui-base | 0.9.1 | Apache-2.0 |
-| gpui-component | 0.9.1 | Apache-2.0 |
-| gpui-component-macros | 0.9.1 | Apache-2.0 |
-| gpui-kit | 0.9.1 | Apache-2.0 |
-| gpui-kit-assets | 0.9.1 | Apache-2.0 |
+| gpui-base | 0.10.0 | Apache-2.0 |
+| gpui-component | 0.10.0 | Apache-2.0 |
+| gpui-component-macros | 0.10.0 | Apache-2.0 |
+| gpui-kit | 0.10.0 | Apache-2.0 |
+| gpui-kit-assets | 0.10.0 | Apache-2.0 |
 | gpui-pre | 0.3.12 | Apache-2.0 |
 | gpui-pre-apple | 0.3.12 | Apache-2.0 |
 | gpui-pre-collections | 0.3.12 | Apache-2.0 |
