@@ -5,7 +5,7 @@ This is the practical guide: how to build, test, change and review the app. The 
 ## Prerequisites
 
 - Rust **1.98.1** (pinned by `rust-toolchain.toml`; `rustup` installs it on the first `cargo` command).
-- Windows: Visual Studio C++ build tools, Windows SDK, CMake. macOS: Xcode command-line tools (CI has since compiled there on a `macos-15-intel` runner; a local developer setup has not been tried).
+- Windows: Visual Studio C++ build tools, Windows SDK, CMake. macOS: Xcode command-line tools (CI compiles and tests there on an Apple-silicon `macos-15` runner; a local developer setup has not been tried).
 - Network access for the first build (crates). The UI smoke test never calls the gene sources, so it runs offline; only `cargo test -p classivar-sources -- --ignored` and the weekly CI job use the network.
 
 ## First run

@@ -231,7 +231,8 @@ Measured on the last run on `main` before this change (run 44751696812, cache co
 - **Prebuilt `cargo-audit`.** Installed with a pinned release of `taiki-e/install-action` (checked against the download's checksum) instead of 3 minutes of compiling. This saves runner time, not wall time, because audit ran in parallel anyway.
 - **Measured (run 44883177026, started by hand on the branch, cache cold because the jobs have new names):** the whole run took 10.8 min instead of 19.5. Per job, macOS / Windows: clippy 3.7 / 3.1 min, test 10.2 / 7.7 min, build 10.8 / 7.3 min; fmt 13 s and audit 22 s (it was 3.6 min). The slowest job sets the time: build on macOS.
 - **Not measured yet:** a warm-cache run. The first run of the new jobs on `main` is cold; the second is the first warm one. Put its numbers here.
-- **Left as it was:** macOS stays on the Intel runner (`macos-15-intel`). An Apple-silicon runner is faster but would test a different CPU than the one chosen on 2026-11-05.
+- **Changed (2026-12-24):** the macOS checks in `ci.yml` now run on an Apple-silicon runner (`macos-15`). Jobs for the Intel runner were cancelled several times in one day because no machine was free, and GitHub retires its Intel macOS runners in autumn 2027. So CI no longer compiles or tests the Intel Mac program.
+- **Decision needed:** `release.yml` still checks and packages on `macos-15-intel`, so the Mac installer is Intel-only and a release can hit the same shortage. Choose whether the next release ships an Apple-silicon installer only, or an Intel one as well.
 
 ## Section redesign and hover cards (2026-11-20, third round)
 
