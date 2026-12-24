@@ -78,7 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -113,11 +113,11 @@ jobs:
           - os: windows-latest
             formats: nsis
             python: python
-          - os: macos-15-intel
+          - os: macos-15
             formats: app,dmg
             python: python3
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
       id-token: write
@@ -146,6 +146,46 @@ jobs:
           Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password | Out-Null
           Remove-Item $pfx
 
+      # Build both Apple silicon and Intel slices on macos-15 and combine them into
+      # one universal binary (target/universal-apple-darwin/release/classivar) so
+      # a single signed .app/.dmg runs natively on both Mac architectures.
+      - name: Build universal macOS binary
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          CC: clang
+          CXX: clang++
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build -p classivar --release --locked --target aarch64-apple-darwin
+          cargo build -p classivar --release --locked --target x86_64-apple-darwin
+          mkdir -p target/universal-apple-darwin/release
+          lipo -create \
+            target/aarch64-apple-darwin/release/classivar \
+            target/x86_64-apple-darwin/release/classivar \
+            -output target/universal-apple-darwin/release/classivar
+          archs=$(lipo -archs target/universal-apple-darwin/release/classivar)
+          echo "Universal binary architectures: $archs"
+          case " $archs " in
+            *" arm64 "*) ;;
+            *) echo "::error::universal binary is missing arm64 ($archs)"; exit 1 ;;
+          esac
+          case " $archs " in
+            *" x86_64 "*) ;;
+            *) echo "::error::universal binary is missing x86_64 ($archs)"; exit 1 ;;
+          esac
+          # Both slices are already built; skip before-packaging-command so cargo-packager
+          # does not compile a third single-architecture binary before bundling.
+          python3 -c '
+          from pathlib import Path
+          manifest = Path("crates/classivar/Cargo.toml")
+          lines = manifest.read_text(encoding="utf-8").splitlines(keepends=True)
+          kept = [line for line in lines if not line.startswith("before-packaging-command = ")]
+          assert len(kept) == len(lines) - 1, "expected one before-packaging-command line"
+          manifest.write_text("".join(kept), encoding="utf-8")
+          '
+
       # cargo-packager signs and notarizes only when `signing-identity` is in its
       # config, so the identity is added to the macOS table (the last table in the
       # file, which the check below insists on). cargo-packager imports the
@@ -173,7 +213,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: cargo packager -p classivar --release -f "${{ matrix.formats }}"
+        run: cargo packager -p classivar --release --target universal-apple-darwin -f "${{ matrix.formats }}"
 
       - name: Build the installers (signed, not notarized)
         if: runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true' && env.HAS_APPLE_NOTARY != 'true'
@@ -181,12 +221,17 @@ jobs:
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-        run: cargo packager -p classivar --release -f "${{ matrix.formats }}"
+        run: cargo packager -p classivar --release --target universal-apple-darwin -f "${{ matrix.formats }}"
 
       - name: Build the installers (unsigned)
         if: runner.os != 'macOS' || env.HAS_APPLE_CERT != 'true'
         shell: bash
-        run: cargo packager -p classivar --release -f "${{ matrix.formats }}"
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            cargo packager -p classivar --release --target universal-apple-darwin -f "${{ matrix.formats }}"
+          else
+            cargo packager -p classivar --release -f "${{ matrix.formats }}"
+          fi
 
       - name: Sign the Windows installer
         if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
@@ -214,12 +259,26 @@ jobs:
             else { Write-Host "$($file.Name): signature is valid." }
           }
 
-      - name: Check the macOS signature
+      - name: Check the macOS package and signature
         if: runner.os == 'macOS'
         shell: bash
         run: |
           app=$(find target/packages -maxdepth 2 -name '*.app' | head -1)
           [ -n "$app" ] || { echo "::error::no .app bundle was built"; exit 1; }
+          bin="$app/Contents/MacOS/classivar"
+          [ -f "$bin" ] || { echo "::error::missing executable $bin"; exit 1; }
+          archs=$(lipo -archs "$bin")
+          echo "$bin architectures: $archs"
+          case " $archs " in
+            *" arm64 "*) ;;
+            *) echo "::error::$bin is missing arm64 ($archs)"; exit 1 ;;
+          esac
+          case " $archs " in
+            *" x86_64 "*) ;;
+            *) echo "::error::$bin is missing x86_64 ($archs)"; exit 1 ;;
+          esac
+          dmg=$(find target/packages -maxdepth 1 -name '*_universal.dmg' | head -1)
+          [ -n "$dmg" ] || { echo "::error::no universal .dmg was built"; exit 1; }
           if [ "$HAS_APPLE_CERT" != "true" ]; then
             echo "::warning::$app is NOT signed or notarized: the Apple signing secrets are missing. macOS will block it until the user allows it."
             exit 0

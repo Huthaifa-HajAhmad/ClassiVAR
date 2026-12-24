@@ -6,8 +6,9 @@ How to build the installers and publish a release. The release notes are in
 ## What a release is
 
 - A Windows installer (`classivar_<version>_x64-setup.exe`, NSIS, installs for
-  the current user without administrator rights) and a macOS disk image
-  (`.dmg` holding `ClassiVAR.app`).
+  the current user without administrator rights) and a universal macOS disk image
+  (`ClassiVAR_<version>_universal.dmg` holding a universal `ClassiVAR.app` for
+  both Apple silicon and Intel Macs).
 - Both carry `LICENSE-MIT`, `LICENSE-APACHE`, `THIRD-PARTY-NOTICES.md` and
   `THIRD-PARTY-LICENSES.html`.
 - A `SHA256SUMS` file lists a SHA-256 checksum for each installer.
@@ -45,8 +46,13 @@ Once: `cargo install cargo-packager --locked` (and, for the licence texts,
 
 ```powershell
 cargo packager -p classivar --release -f nsis       # Windows, on Windows
-cargo packager -p classivar --release -f app,dmg    # macOS, on a Mac
+cargo packager -p classivar --release -f app,dmg    # macOS, on a Mac (host architecture only)
 ```
+
+For a universal macOS `.dmg` (matching `release.yml`), build both targets with
+`MACOSX_DEPLOYMENT_TARGET=11.0`, combine them with `lipo` into
+`target/universal-apple-darwin/release/classivar`, and run
+`cargo packager -p classivar --release --target universal-apple-darwin -f app,dmg`.
 
 The files land in `target/packages/`. The settings are under
 `[package.metadata.packager]` in `crates/classivar/Cargo.toml`; the icons are in
@@ -96,8 +102,11 @@ The `release` workflow has four stages. The Windows and macOS jobs run in parall
 2. **checks** runs the full merge gate on that commit: `scripts/check.ps1` on
    Windows and `scripts/check.sh` on macOS. A release cannot come from a tree that
    fails it.
-3. **package** (Windows, macOS) builds, signs and checks each installer, then
-   writes a SHA-256 line for each installer.
+3. **package** (Windows, macOS on `macos-15`) builds, signs and checks each
+   installer, then writes a SHA-256 line for each installer. On macOS it builds
+   both `aarch64-apple-darwin` and `x86_64-apple-darwin` (with
+   `MACOSX_DEPLOYMENT_TARGET=11.0`), combines them with `lipo`, packages a
+   universal `.app` and `.dmg`, and checks that both architectures are present.
 4. **publish** checks everything again, because a release may have been
    published while the installers were built. It checks each downloaded installer
    against its SHA-256 line, creates the draft (or refills an existing draft),
