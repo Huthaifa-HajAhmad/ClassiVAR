@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts/check.ps1
 sh scripts/check.sh
 ```
 
-Both scripts require Python 3.11+, Node.js 22.24+, the `wasm32-unknown-unknown` target, matching `wasm-bindgen-cli`, and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests, `scripts/check_quality.py`, the locked WebAssembly build and native-parity check, and the web test suite and production build. The quality check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. CI also runs `cargo audit` and `cargo machete crates`.
+Both scripts require Python 3.11+, Node.js 22.24+, the `wasm32-unknown-unknown` target, matching `wasm-bindgen-cli`, and the pinned Rust tools. They run formatting, Clippy on all targets, workspace tests, a debug build, Python tests, `scripts/check_quality.py`, `scripts/check_repo.py` (damaged text; a changed rule needs a new version and a line in the roadmap), the licence list (Windows only), the parser replay in `fuzz/`, the locked WebAssembly build and native-parity check, and the web test suite and production build. The quality check compares both generated reports with the tracked Markdown, checks production file sizes and runs Clippy on release code. New release warnings fail the check. The existing exceptions for function length and cognitive complexity (how hard control flow is to follow) have individual ceilings. They also run `cargo audit`, `cargo machete crates` and the browser tests when those tools are installed, and name each one they skip. CI always runs them. The rule check compares with `origin/main`, so fetch first. The Node version is in `.node-version`.
 
 Use `python scripts/check_quality.py reports` to check just the reports. Use `python scripts/check_quality.py sources release` for size and release checks. Run commands from the workspace root. See [Robustness checks](ROBUSTNESS.md) for parser tests and mutation testing.
 
@@ -113,12 +113,13 @@ It is Windows-only because it drives UI Automation. The paths it does **not** co
 
 | You want to change… | Edit |
 |---|---|
-| criterion wording, points, caps, class limits, exclusivity, PVS1 guide | `rules/acmg-amp-points.toml` |
+| criterion wording, points, caps, class limits, exclusivity, double-counting cautions, PVS1 guide | `rules/acmg-amp-points.toml` |
 | the shape of the rule file (types) | `crates/classivar-core/src/rules/` (`basics.rs`, `criterion.rs`, `tables.rs`) |
 | how rules are checked at load | `crates/classivar-core/src/rules/check*.rs` |
 | how a score or count is read against a table | `crates/classivar-core/src/rules/read.rs` |
 | scoring, conflicts, caps, warnings | `crates/classivar-core/src/assess/` (`mod.rs`, `item.rs`, `pairs.rs`) |
-| the 2015 combining table | `crates/classivar-core/src/assess/classic.rs` |
+| the rows of the 2015 combining table | `rules/acmg-amp-points.toml` (`[[combining_table]]`) |
+| how the table is read and explained | `crates/classivar-core/src/combining_table.rs`, `combining_table/explain.rs` |
 | reported-variant comparison and verdict | `crates/classivar-core/src/reevaluate.rs` |
 | saved-case JSON and version checks | `crates/classivar-core/src/case.rs` |
 | ClinGen/G2P/PanelApp access | `crates/classivar-sources/src/` |

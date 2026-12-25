@@ -335,7 +335,7 @@ fn a_case_survives_saving_and_opening() {
     let case = sample();
     let back = CaseFile::from_json(&case.to_json(), rules()).unwrap();
     assert_eq!(back, case);
-    assert!(!back.saved_with_other_rules(rules()));
+    assert_eq!(back.rule_match(rules()), RuleMatch::Same);
 }
 
 #[test]
@@ -544,7 +544,41 @@ fn an_old_case_with_pvs1_but_no_situation_still_opens() {
 fn a_case_saved_with_other_rules_says_so() {
     let mut case = sample();
     case.rule_set.version = "0.0.1".into();
-    assert!(case.saved_with_other_rules(rules()));
+    assert_eq!(case.rule_match(rules()), RuleMatch::OtherVersion);
+    assert!(case.rule_set.note(&rules().reference()).unwrap().contains("v0.0.1"));
+}
+
+#[test]
+fn a_changed_rule_file_with_the_same_version_is_noticed() {
+    let text = include_str!("../../../../rules/acmg-amp-points.toml");
+    let changed = text.replacen("likely_pathogenic = 6", "likely_pathogenic = 5", 1);
+    assert_ne!(text, changed, "the rule file still has the limit this test changes");
+    let other = RuleSet::parse(&changed).unwrap();
+    let case = CaseFile::from_json(&sample().to_json(), &other).unwrap();
+    assert_eq!(case.rule_match(&other), RuleMatch::ContentDiffers);
+    assert!(case.rule_set.note(&other.reference()).unwrap().contains("not identical"));
+}
+
+#[test]
+fn a_case_without_a_fingerprint_opens_and_says_it_is_unknown() {
+    let mut case = sample();
+    case.rule_set.sha256 = None;
+    let text = case.to_json();
+    assert!(!text.contains("sha256"), "an absent fingerprint is not written");
+    let opened = CaseFile::from_json(&text, rules()).unwrap();
+    assert_eq!(opened.rule_match(rules()), RuleMatch::Unproven);
+    assert!(opened.rule_set.note(&rules().reference()).unwrap().contains("fingerprint unknown"));
+}
+
+#[test]
+fn a_damaged_fingerprint_is_refused() {
+    let good = rules().reference().sha256.unwrap();
+    for bad in ["", "abc", &good.to_uppercase(), &good.replacen(|_: char| true, "g", 1)] {
+        let mut case = sample();
+        case.rule_set.sha256 = Some(bad.to_string());
+        let error = CaseFile::from_json(&case.to_json(), rules()).unwrap_err();
+        assert!(error.to_string().contains("fingerprint"), "{bad}: {error}");
+    }
 }
 
 #[test]

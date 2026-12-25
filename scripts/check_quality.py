@@ -9,7 +9,7 @@ import sys
 # Existing files and functions can shrink. Remove each exception when it meets the limit.
 FILES = {}
 FUNCTIONS = {
-    ("case.rs", "check", 50): 57,
+    ("case.rs", "check", 50): 53,
     ("view.rs", "new", 50): 63,
     ("view/panels/criterion_row.rs", "criterion_row", 50): 55,
     ("view/panels/focus.rs", "focus_page", 50): 55,

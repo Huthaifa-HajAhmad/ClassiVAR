@@ -4,7 +4,7 @@ use super::{Reason, Rescored, Verdict};
 use crate::assess::Assessment;
 use crate::condition::ConditionMatch;
 use crate::model::Class;
-use crate::rules::RuleSet;
+use crate::rules::{RuleMatch, RuleSet};
 
 /// Why there is no verdict even though every record has a class.
 pub fn no_verdict_hint(today: &Assessment, has_records: bool) -> &'static str {
@@ -43,6 +43,10 @@ pub fn reason_text(reason: &Reason, there: &str, rules: &RuleSet) -> String {
             from.label(),
             to.label(),
             citation_of(source)
+        ),
+        Reason::RuleSetChanged { from, to } if from.compare(to) == RuleMatch::ContentDiffers => format!(
+            "{there} was made with rules {} v{}. The rule file here has the same version but is not identical.",
+            from.id, from.version
         ),
         Reason::RuleSetChanged { from, to } => {
             format!("{there} was made with rules {} v{}. Here the rules are {} v{}.", from.id, from.version, to.id, to.version)

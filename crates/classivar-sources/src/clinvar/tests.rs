@@ -173,3 +173,8 @@ fn live_a_known_variation_has_submissions_and_an_unknown_one_is_none() {
     assert!(v.submissions.len() > 50);
     assert!(lookup_variation(999_999_999).unwrap().value.is_none());
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(VCV17677, |body| parse_variation(body).is_ok());
+}
