@@ -77,7 +77,7 @@ export function validateLookupQuery(
       ? null
       : 'ClinVar lookup requires a numeric variation ID (for example, 65979).';
   }
-  if (endpoint === 'gnomad' || endpoint === 'protvar' || endpoint === 'myvariant' || endpoint === 'vep') {
+  if (endpoint === 'gnomad' || endpoint === 'protvar' || endpoint === 'vep') {
     return isSingleSubstitutionGrch38(trimmed)
       ? null
       : 'This lookup requires a GRCh38 nuclear single-nucleotide substitution (for example, NC_000019.10:g.38500636C>T).';

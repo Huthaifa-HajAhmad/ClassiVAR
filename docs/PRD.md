@@ -1,6 +1,6 @@
 # Product Requirements: ClassiVAR
 
-Working title. Status: draft v0.1, 2026-11-03. Owner: the user (physician, MSc Genomic Medicine).
+Status: draft, updated 2026-12-25.
 Background and decisions: see `docs/design/design-brief.md`.
 
 ## 1. Summary
@@ -25,13 +25,14 @@ Reading a paper does not show how evidence adds up. Seeing it does.
 1. **Primary:** the owner, learning curation while doing it.
 2. **Later:** colleagues on the owner's team (Windows and macOS), after a qualified reviewer has checked the content.
 
+> **Changed 2026-12-25:** the browser app is the main product. It keeps the rule "no account, no server storage of cases". The desktop app stays supported.
+
 ## 4. Goals
 
 - Show any classification as a visual breakdown: evidence blocks, points scale, class.
 - Support two curation paths: new variant, and reported variant.
 - Teach on the spot: a rule, its source and an example, one click away.
-- Practice on solved cases using the same screen as real work.
-- Check gene facts automatically (OMIM, DECIPHER, PanelApp, ClinGen), with manual override.
+- Check gene facts in public sources (ClinGen, Gene2Phenotype, PanelApp), with manual override.
 - Keep rules in data files with sources, so updates are data changes.
 - Be polished enough to present from, and to share with a team.
 
@@ -40,7 +41,7 @@ Reading a paper does not show how evidence adds up. Seeing it does.
 - Not a validated clinical reporting system.
 - Does not store patient names or identifiers.
 - Does not replace the curator's judgment or silently classify.
-- No accounts, server, or shared database in the first versions.
+- No accounts and no server storage of cases in the first versions. The lookup service sees only a public identifier.
 
 ## 6. Safety principles (anti-goals made concrete)
 
@@ -55,19 +56,19 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 
 ## 7. Functional requirements
 
-| ID | Requirement | Phase |
+| ID | Requirement | State on 2026-12-25 |
 |---|---|---|
-| F1 | Load a rule set from a data file; reject rules without a source | MVP |
-| F2 | Apply criteria with adjustable strength; compute points and class | MVP |
-| F3 | Also show the ACMG/AMP 2015 combining-table class and flag disagreement | MVP |
-| F4 | Points scale, evidence lanes, "what would change it", warnings | MVP |
-| F5 | On-demand plain-language rule, note and source per criterion | MVP |
-| F6 | Reported-variant view: record what each lab used, compare with today | MVP |
-| F7 | Gene checks: gene-disease validity, existing gene-specific rule set; manual override | MVP |
+| F1 | Load a rule set from a data file; reject rules without a source | Built |
+| F2 | Apply criteria with adjustable strength; compute points and class | Built |
+| F3 | Also show the ACMG/AMP 2015 combining-table class and flag disagreement | Built on the desktop; the browser is next |
+| F4 | Points scale, evidence lanes, "what would change it", warnings | Built |
+| F5 | On-demand plain-language rule, note and source per criterion | Built |
+| F6 | Reported-variant view: record what each lab used, compare with today | Built |
+| F7 | Gene checks: gene-disease validity, existing gene-specific rule set; manual override | Built |
 | F8 | Practice shelf | Not built; dropped 2026-11-22 |
-| F9 | Import a ClinVar record | MVP |
+| F9 | Import a ClinVar record | Built |
 | F10 | Gene-specific rule sets (ClinGen expert panels) layered over generic rules | v2 |
-| F11 | Fetch population and prediction data | v2 |
+| F11 | Fetch population and prediction data | Built: gnomAD, ProtVar, VEP (browser); MyVariant.info, VEP (desktop). Values are still text |
 | F12 | Saved re-check list with rule-set version and date | v2 |
 | F13 | Slide and PDF export | v2 |
 | F14 | VUS sub-tiers with official numeric ranges | when published |
@@ -75,7 +76,7 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 ## 8. Non-functional requirements
 
 - **Correctness over speed.** The scoring is covered by automated tests, including the 2015 table rows.
-- **Privacy.** Local files only; no accounts, server or shared database. Check variant sends only the parsed variant description or identifier to the ClinGen Allele Registry. Import sends only the checked numeric variation ID to NCBI ClinVar. Gene checks query public sources by gene symbol, ClinGen CSpec also by gene symbol, or download a reference file. Case notes, lab history, conditions and evidence stay local. Local-only does not mean a case is non-sensitive: do not put patient names, patient identifiers, or sensitive free-text details in variant, condition, reason, source, or record fields.
+- **Privacy.** Cases stay in local files; no accounts and no stored cases on a server. In the browser, lookups go through the ClassiVAR lookup service, which receives the identifier only. Check variant sends only the parsed variant description or identifier to the ClinGen Allele Registry. Import sends only the checked numeric variation ID to NCBI ClinVar. Gene checks query public sources by gene symbol, ClinGen CSpec also by gene symbol, or download a reference file. Case notes, lab history, conditions and evidence stay local. Local-only does not mean a case is non-sensitive: do not put patient names, patient identifiers, or sensitive free-text details in variant, condition, reason, source, or record fields.
 - **Offline.** Everything except lookups works without internet.
 - **Platforms.** Windows and macOS. Linux later.
 - **Accessibility.** Color is never the only clue. Keyboard use and visible focus. Light and dark themes.
@@ -85,9 +86,8 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 
 - **VUS sub-tier numbers:** both source papers (Bennett 2025, Mighton 2026) describe the tiers in words only. Point ranges will come with the revised ACMG standards (SVCv4.0, not yet published). The rule file has the slots; they stay empty until then.
 - **OMIM data-service key:** requested by the owner, pending.
-- **Content review:** the owner will have a qualified reviewer check the rules and lessons before team use.
-- **Rule content from memory:** all criteria text, the points table, and the ClinGen refinements are drafted from memory and flagged unverified. The 2015 combining-table rows are covered by tests but still need source checking.
-- **Practice case source:** needs a legal source (for example, published ClinGen examples).
+- **Content review:** a qualified reviewer checks the rules before anyone else relies on them.
+- **Rule content:** each entry names its source, and two audits compared the entries with those sources (`docs/review/RULE-AUDIT-2026-12-02.md`). A qualified human has not signed them off.
 - **SVCv4.0:** will probably change more than the VUS tiers. The engine must be able to hold two rule-set versions.
 
 ## 10. Success criteria

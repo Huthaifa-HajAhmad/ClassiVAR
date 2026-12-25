@@ -4,7 +4,7 @@ Working notes for AI agents and new contributors. Humans: `docs/DEVELOPING.md` h
 
 ## What this is
 
-ClassiVAR explains ACMG/AMP variant classifications. It is a Windows/macOS desktop app and a browser app (`web/`) on the same Rust engine. It adds up the criteria a curator chooses and explains the class. Version 1.0.0; release steps in `docs/RELEASE.md`. It does **not** decide criteria, and it is **not** a clinical reporting system.
+ClassiVAR explains ACMG/AMP variant classifications. It is a browser app (`web/`, the main product) and a Windows/macOS desktop app on the same Rust engine. New features go to the browser first; the desktop app gets fixes. It adds up the criteria a curator chooses and explains the class. Version 1.0.0; release steps in `docs/RELEASE.md`. It does **not** decide criteria, and it is **not** a clinical reporting system.
 
 Non-negotiables:
 
@@ -58,7 +58,7 @@ crates/classivar/            GPUI app: main.rs, view.rs (Workbench state), view/
                              view/guided.rs + view/panels/guided/ (page.rs, facts.rs, row.rs, strip.rs), helpers/apply.rs: the guided review (rule-file steps, optional fact questions and sourced hints, decisions, progress, Replace/Keep/Reconsider for helper readings); view/ui_tests/guided.rs and guided_keys.rs (keyboard) test it
                              view/ui_tests/window.rs: tests that draw the real window in GPUI's test platform (see "Verify a UI change"); view/ui_tests/case.rs: the variant, condition, ClinVar, PVS1 gene-level and note paths; view/ui_tests/keys.rs: the same window with real key events (Tab, Enter, Escape)
                              dev_reload.rs, view/reload.rs: #[cfg(debug_assertions)] live reload for assets/classivar-theme.json (with WCAG contrast warnings) and --rules; view/ui_tests/dev.rs: headless tests for live reload and --open
-docs/                        ROADMAP.md is the current status; ARCHITECTURE.md is the map; AUDIT is historical; design/prototype/ (tokens.css, starter.html, README.md) is the HTML/CSS prototype kit
+docs/                        ROADMAP.md is the current status and plan (keep it short); history/ is the old work log; ARCHITECTURE.md is the map; AUDIT is historical; design/prototype/ (tokens.css, starter.html, README.md) is the HTML/CSS prototype kit
 ```
 
 Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, `classic_class`, `conflicts`, `both_sides_met`) → `Reevaluation`/`Verdict` → `CaseFile`.
@@ -106,7 +106,8 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 - Theme preference: `%APPDATA%\ClassiVAR\settings.txt` (`theme=dark|light`).
 - A case saved under other rules says so on open; per-record rule sets are intentionally not saved.
 - Live source tests hit real services; run them separately, not in the merge gate.
-- CI (`.github/workflows/`) runs the merge gate on Windows and macOS plus `cargo audit`; the first fully green run is linked in `README.md`. It has run with the headless window tests and passed on Windows and macOS (run URL in `docs/ROADMAP.md`, Phase E item 7). The Windows UI smoke test is not part of CI: run it yourself after a UI change.
+- CI (`.github/workflows/`) runs the merge gate on Windows and macOS, the browser tests and `cargo audit`. The Windows UI smoke test is not part of CI: run it yourself after a desktop UI change.
+- In a second checkout, set `CARGO_TARGET_DIR` to the first one's `target` folder: the desktop dependencies take about 6 GB and several minutes to build again.
 - Do not commit unless the user asks.
 - Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py`. Remove each exception when the code meets the limit. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
 - Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. After a scripted edit, search for `â€` and `Â`.
@@ -115,7 +116,8 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 
 Update, in the same change:
 
-- `docs/ROADMAP.md`: what is done, what is next, and any decision the user must make.
+- `docs/ROADMAP.md`: tick or change the step, list a clinical rule change with its source and test, and name any decision the user must make. Details of finished work go in the pull request, not here.
+- `CHANGELOG.md`: what a user of the app notices.
 - `docs/ARCHITECTURE.md`: layout, data flow, known problems. Do not write test counts: they go stale, and the test run prints them.
 - `docs/MVP.md` and `docs/design/design-brief.md` only if scope or the design claim changed.
 - `docs/design/prototype/tokens.css` (and the inline fallback block in `starter.html`) when colours or layout tokens change in `assets/classivar-theme.json`, `design.rs` or `look.rs`.
