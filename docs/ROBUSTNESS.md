@@ -19,7 +19,7 @@ hand from `.github/workflows/robustness.yml`, on Linux.
 | `fuzz/tests/replay.rs` | Stable-Rust replay: runs the seeds, then 2,000 / 300 / 5,000 random edits of them. Runs on Windows and Linux. |
 | `crates/classivar-sources/src/damaged.rs` | Random edits of recorded source answers. One test per reader, part of `cargo test`. They are not libFuzzer targets, because the fuzz package would then have to build the network code. |
 | `fuzz/corpus/` | Committed seeds: the RYR1 case from the two ClinGen expert panels in `view/real_case.rs` and nine variant texts. The rule file is not copied here; the replay and CI read the real `rules/acmg-amp-points.toml`. |
-| `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, and the mutation run. |
+| `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, new random seeds, and the mutation run. |
 
 ## Commands
 
@@ -70,8 +70,8 @@ and sanitizer flags need nightly.
   for `FUZZ_SECONDS` (300 by default; set `fuzz_seconds` when starting by hand). A
   crash is saved in `fuzz/artifacts/` and uploaded as an artifact. The inputs it found
   are kept in the GitHub cache for the next run.
-- **new-seeds**: the property tests and the damaged-answer tests with a new random seed
-  and more rounds. To repeat a failure, set `CLASSIVAR_TEST_SEED` (and
+- **new-seeds**: the property tests and the damaged-answer tests with a new random seed.
+  The damaged-answer tests and the "more evidence" property also run more rounds. To repeat a failure, set `CLASSIVAR_TEST_SEED` (and
   `CLASSIVAR_TEST_ROUNDS`) to the numbers in the log.
 - **mutants** (eight parts, in parallel): runs `cargo-mutants` 27.1.0 on the files in
   `.cargo/mutants.toml`. A change that no test notices fails the job. The reports are
@@ -81,8 +81,8 @@ and sanitizer flags need nightly.
 The fuzz step names the target `x86_64-unknown-linux-gnu`. The ready-made `cargo-fuzz`
 otherwise picks the musl target, which is not installed and cannot build libFuzzer here.
 
-Pins: actions are pinned to commit SHAs (`checkout` v7.0.1, `install-action`
-v2.90.6, `upload-artifact` v7.0.2). Tools are pinned to versions: `cargo-fuzz`
+Pins: actions are pinned to commit SHAs (`checkout` v7.0.1, `cache` v6.1.0,
+`install-action` v2.91.5, `upload-artifact` v7.0.2). Tools are pinned to versions: `cargo-fuzz`
 0.13.2, `cargo-mutants` 27.1.0, `libfuzzer-sys` 0.4.13, nightly `2026-12-10`.
 
 ## Reproducing a crash
@@ -99,4 +99,4 @@ The normal core test suite checks all 320 combinations of the five candidate cla
 
 ## Scope
 
-The replay runs independently of the main merge checks. The mutation run covers the scoring, carry-forward and next-question code, not the whole engine. Rerun the replay and rebuild the fuzz targets with `--locked` whenever a parser dependency changes. Never add patient records to the corpus or upload them as crash examples.
+The replay runs independently of the main merge checks. The mutation run covers the files listed in `.cargo/mutants.toml` (scoring, carry-forward, next question, dates, conditions, report comparison and the population and rule-table readers), not the whole engine. Rerun the replay and rebuild the fuzz targets with `--locked` whenever a parser dependency changes. Never add patient records to the corpus or upload them as crash examples.

@@ -115,7 +115,7 @@ mod tests {
         for real in ["2023-02-28", "2024-02-29", "2000-02-29"] {
             assert!(is_calendar_date(real), "{real}");
         }
-        for made_up in ["2023-02-29", "2024-02-30", "1900-02-29", "2024-02-00"] {
+        for made_up in ["2023-02-29", "2024-02-30", "1900-02-29", "2024-02-00", "0000-02-01"] {
             assert!(!is_calendar_date(made_up), "{made_up}");
         }
     }

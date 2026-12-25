@@ -106,6 +106,8 @@ fn only_a_move_from_the_2015_strength_to_todays_strength_is_a_rule_change() {
     let changed = |code: &str, from, to| vec![Reason::StrengthChanged { code: code.into(), from, to }];
     // PP3 ends at its rule strength, but the rules never gave it another one.
     assert_eq!(reasons("PP3", Moderate, Supporting), changed("PP3", Moderate, Supporting));
+    // PM2 ends at today's strength, but did not start at its 2015 strength.
+    assert_eq!(reasons("PM2", Strong, Supporting), changed("PM2", Strong, Supporting));
     // PM2 starts at its 2015 strength, but does not end at today's.
     assert_eq!(reasons("PM2", Moderate, Strong), changed("PM2", Moderate, Strong));
 }

@@ -162,7 +162,7 @@ mod tests {
     fn a_damaged_mondo_id_proves_nothing() {
         let named = |mondo| condition("Cystic fibrosis", Some(mondo));
         let other = condition("Mucoviscidosis", Some("MONDO:0009061"));
-        for damaged in ["MONDO:1", "OMIM:219700", "MONDO:000906x", ""] {
+        for damaged in ["MONDO:1", "ORPHA:0009061", "MONDO:000906x", ""] {
             assert_eq!(Condition::compare(Some(&named(damaged)), Some(&other)), ConditionMatch::Unknown, "{damaged:?}");
         }
         // The same name still settles it, whatever the ids say.

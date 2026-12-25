@@ -6,13 +6,17 @@ use classivar_core::{
     Applied, AssessError, CaseFile, Class, Counting, Criterion, Direction, GeneDecision, RuleSet, Strength, TodayLimits,
 };
 
+fn setting(name: &str, otherwise: u64) -> u64 {
+    let value = std::env::var(name).map_or(otherwise, |text| text.parse().expect("a whole number"));
+    println!("{name}={value}");
+    value
+}
+
 struct Rng(u64);
 
 impl Rng {
     fn new(test: u64) -> Self {
-        let extra = std::env::var("CLASSIVAR_TEST_SEED").map_or(0, |text| text.parse().expect("the seed is a number"));
-        println!("CLASSIVAR_TEST_SEED={extra}");
-        Self(test ^ extra)
+        Self(test ^ setting("CLASSIVAR_TEST_SEED", 0))
     }
 
     fn next_u64(&mut self) -> u64 {
@@ -102,7 +106,7 @@ fn more_evidence_for_one_side_never_moves_the_class_to_the_other() {
     let rules = RuleSet::builtin().unwrap();
     let mut rng = Rng::new(0x5ca1_ab1e_0dd5_eed5);
     let mut compared = 0;
-    for case_idx in 0..5_000 {
+    for case_idx in 0..setting("CLASSIVAR_TEST_ROUNDS", 5_000) {
         let mut applied = sample_applied(rules, &mut rng, 7, false);
         let before = rules.assess(&applied).unwrap().class();
         let unused: Vec<_> = rules.criteria.iter().filter(|c| applied.iter().all(|a| a.code != c.code)).collect();
