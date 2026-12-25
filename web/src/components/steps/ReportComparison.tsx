@@ -15,6 +15,10 @@ export function ReportComparison({ file, status, commit }: ReportComparisonProps
   if (!result.ok) return <p className="notice warning" role="alert">Cannot compare reports. {result.error}</p>;
   const { comparable, verdict, changes, note } = result.value;
 
+  // A saved choice may name a report for another condition. The engine skips it, so the list does too.
+  const saved = file.comparison_record;
+  const chosen = saved !== undefined && saved !== null && comparable.includes(saved) ? saved : '';
+
   const choose = (value: string) => {
     const next = { ...file };
     if (value === '') delete next.comparison_record;
@@ -31,12 +35,12 @@ export function ReportComparison({ file, status, commit }: ReportComparisonProps
       {comparable.length > 1 ? (
         <label className="explain-choice" htmlFor="comparison-report">
           Compare with
-          <select id="comparison-report" className="input" value={file.comparison_record ?? ''}
+          <select id="comparison-report" className="input" value={chosen}
             onChange={event => choose(event.target.value)}>
             <option value="">Latest report</option>
             {comparable.map(index => {
               const record = file.records[index];
-              return record && <option key={index} value={index}>{record.label} · {record.year}</option>;
+              return record && <option key={index} value={index}>{record.label} · {record.year ?? 'Date unknown'}</option>;
             })}
           </select>
         </label>
@@ -45,7 +49,8 @@ export function ReportComparison({ file, status, commit }: ReportComparisonProps
         <>
           <p className="t-body"><strong><span aria-hidden="true">{verdict.symbol} </span>{verdict.title}</strong></p>
           <p className="t-body">{verdict.detail}</p>
-          {verdict.caution ? <p className="notice warning">{verdict.caution}</p> : null}
+          <p className="t-caption">This is a candidate for you to review, not a decision.</p>
+          {verdict.caution ? <p className="notice warning" role="note">{verdict.caution}</p> : null}
         </>
       ) : null}
       {changes.length ? (
@@ -53,6 +58,7 @@ export function ReportComparison({ file, status, commit }: ReportComparisonProps
           {changes.map(change => <li key={change} className="t-body">{change}</li>)}
         </ul>
       ) : null}
+      {verdict && !changes.length && !note ? <p className="t-caption">No differences from this report.</p> : null}
       {note ? <p className="t-caption">{note}</p> : null}
     </section>
   );

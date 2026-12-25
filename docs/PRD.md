@@ -78,7 +78,7 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 - **Correctness over speed.** The scoring is covered by automated tests, including the 2015 table rows.
 - **Privacy.** Cases stay in local files; no accounts and no stored cases on a server. In the browser, lookups go through the ClassiVAR lookup service, which receives the identifier only. Check variant sends only the parsed variant description or identifier to the ClinGen Allele Registry. Import sends only the checked numeric variation ID to NCBI ClinVar. Gene checks query public sources by gene symbol, ClinGen CSpec also by gene symbol, or download a reference file. Case notes, lab history, conditions and evidence stay local. Local-only does not mean a case is non-sensitive: do not put patient names, patient identifiers, or sensitive free-text details in variant, condition, reason, source, or record fields.
 - **Offline.** Everything except lookups works without internet.
-- **Platforms.** Windows and macOS. Linux later.
+- **Platforms.** A current web browser. The desktop app runs on Windows and macOS.
 - **Accessibility.** Color is never the only clue. Keyboard use and visible focus. Light and dark themes.
 - **Readable code and data.** A reviewer who is not a programmer can read and edit a rule file.
 

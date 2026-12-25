@@ -32,4 +32,8 @@
 }
 .table-line.met { border-left-color: var(--foreground); background: var(--muted); }
 .table-note { grid-column: 1 / -1; }
-@media print { .explain-choice { display: none; } }
+@media print {
+  .explain-choice { display: none; }
+  /* Print the closed groups of the table too. */
+  #combining-table details::details-content { content-visibility: visible; block-size: auto; }
+}

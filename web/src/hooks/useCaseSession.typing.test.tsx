@@ -71,6 +71,19 @@ describe('undo after typing', () => {
     expect(file(hook).gene).toBe('RYR');
   });
 
+  it('keeps the first text after the rules change as its own step', async () => {
+    const hook = await startedSession();
+    type(hook, typeGene, 'RYR');
+    act(() => {
+      hook.current.commitCase({ ...file(hook), gene: 'RYR1', rule_set: { ...file(hook).rule_set } });
+    });
+    act(() => {
+      hook.current.commitCase(typeGene(file(hook), 'RYR12'));
+    });
+    act(() => hook.current.undo?.());
+    expect(file(hook).gene).toBe('RYR1');
+  });
+
   it('never merges typing with a choice made in between', async () => {
     const hook = await startedSession();
     type(hook, typeCondition, 'Malignant');

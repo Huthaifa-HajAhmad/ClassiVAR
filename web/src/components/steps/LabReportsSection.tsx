@@ -66,8 +66,8 @@ export function LabReportsSection({
   function handleAddRecord(e: React.FormEvent) {
     e.preventDefault();
     if (!labName.trim() || atRecordLimit) return;
-    const yearNum = Number.parseInt(labYear, 10);
-    if (labYear.trim() && !(yearNum >= MIN_YEAR && yearNum <= MAX_YEAR)) {
+    const yearNum = Number(labYear);
+    if (labYear.trim() && !(Number.isInteger(yearNum) && yearNum >= MIN_YEAR && yearNum <= MAX_YEAR)) {
       onFeedback(`Enter a report year between ${MIN_YEAR} and ${MAX_YEAR}, or leave it empty if it is unknown.`);
       return;
     }

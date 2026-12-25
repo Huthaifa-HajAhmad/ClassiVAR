@@ -239,6 +239,11 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     expect(onFeedback).toHaveBeenCalledWith(expect.stringContaining('Enter a report year between'));
 
     await user.clear(year);
+    await user.type(year, '1995.7');
+    fireEvent.submit(year.closest('form')!);
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.clear(year);
     await user.type(year, '1995');
     fireEvent.submit(year.closest('form')!);
     expect(onChange.mock.calls[0]?.[0].records[0]?.year).toBe(1995);
