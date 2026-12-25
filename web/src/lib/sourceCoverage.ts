@@ -29,8 +29,8 @@ export const SOURCE_COVERAGE: readonly SourceCoverageEntry[] = [
     categoryLabel: 'Population',
     name: 'gnomAD v4.1 (exomes & genomes via GraphQL)',
     status: 'available',
-    summary: 'Live GRCh38 lookup returning AC, AN, AF, homozygote counts, FAF95 popmax, or explicit absence.',
-    limitations: 'Single-base changes, and insertions, deletions and duplications of at most 49 bases. Combined changes (delins) and larger variants need an external check. Verify site coverage before applying PM2.',
+    summary: 'Live GRCh38 lookup returning AC, AN, AF, homozygote counts, hemizygote counts on X and Y, FAF95 popmax, or explicit absence.',
+    limitations: 'Single-base changes, and insertions, deletions and duplications of at most 49 bases. Combined changes (delins) and larger variants need an external check. The two regions that X and Y share are listed under X only. Verify site coverage before applying PM2.',
   },
   {
     id: 'all-of-us',

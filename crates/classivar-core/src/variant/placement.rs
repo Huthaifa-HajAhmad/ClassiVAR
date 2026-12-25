@@ -47,6 +47,11 @@ impl Placed {
         self.chromosome
     }
 
+    /// The position in `id`. For an insertion or deletion, the shared base in front.
+    pub fn position(&self) -> u64 {
+        self.position
+    }
+
     /// The name gnomAD uses.
     pub fn id(&self) -> String {
         format!("{}-{}-{}-{}", self.chromosome, self.position, self.reference, self.alternate)

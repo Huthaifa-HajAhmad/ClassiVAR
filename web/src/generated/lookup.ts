@@ -28,6 +28,25 @@ observed: number,
  */
 tested: number, };
 
+export type GroupHemizygotes = { 
+/**
+ * The source's own id, for example `afr` in gnomAD.
+ */
+id: string, count: number, };
+
+/**
+ * Hemizygotes: people with one copy of a chromosome, usually males, who carry the allele on it.
+ */
+export type HemizygoteCounts = { 
+/**
+ * None when the source gave no count. That is not the same as 0.
+ */
+total: number | null, 
+/**
+ * The groups with at least one such person. Empty when the source left out a group's count.
+ */
+groups: Array<GroupHemizygotes>, };
+
 /**
  * One allele in a population dataset, group by group.
  */
@@ -43,7 +62,12 @@ filtering_group: string | null,
 /**
  * Quality warnings of the source, in its own words. Empty when the record passed.
  */
-quality_warnings: Array<string>, };
+quality_warnings: Array<string>, 
+/**
+ * People who carry the allele on their only X or Y chromosome. None where people
+ * normally have two copies: on the other chromosomes and in the two regions X and Y share.
+ */
+hemizygotes: HemizygoteCounts | null, };
 
 /**
  * How well a source says the gene-disease link is supported.

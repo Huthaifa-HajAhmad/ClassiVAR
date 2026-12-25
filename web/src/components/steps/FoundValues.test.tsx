@@ -18,6 +18,7 @@ const RYR1_GROUPS: PopulationCounts = {
   filtering_frequency: null,
   filtering_group: null,
   quality_warnings: [],
+  hemizygotes: null,
 };
 
 function finding(patch: Partial<CachedFinding>): CachedFinding {
@@ -92,13 +93,45 @@ describe('Values found by a lookup', () => {
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/gnomAD/);
   });
 
+  it('shows who carries an X or Y variant on the only copy, and applies nothing', () => {
+    const hemizygotes = { total: 5488, groups: [{ id: 'afr', count: 4812 }, { id: 'nfe', count: 676 }] };
+    show('population', [finding({ population: { ...RYR1_GROUPS, hemizygotes } })]);
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent('Hemizygotes: 5,488.');
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent('By gnomAD group: afr 4,812, nfe 676.');
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no group', { total: 5488, groups: [] }, 'By gnomAD group: not given.'],
+    ['groups without a total', { total: null, groups: [{ id: 'afr', count: 2 }] }, 'By gnomAD group: afr 2.'],
+  ])('says what gnomAD gave: %s', (_, hemizygotes, text) => {
+    // Only a founder group was tested, so there is no frequency to copy. The count still shows.
+    const groups = [{ id: 'asj', observed: 1, tested: 29606 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups, hemizygotes } })]);
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent(text);
+  });
+
+  it('never writes a missing hemizygote count as 0, and shows none where people have two copies', () => {
+    const missing = { ...RYR1_GROUPS, hemizygotes: { total: null, groups: [] } };
+    const { unmount } = render(<Panel helperKey="population" findings={[finding({ population: missing })]} />);
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent(/not given by gnomAD.*does not mean 0/);
+    unmount();
+    const zero = { ...RYR1_GROUPS, hemizygotes: { total: 0, groups: [] } };
+    const second = render(<Panel helperKey="population" findings={[finding({ population: zero })]} />);
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent('Hemizygotes: 0.');
+    expect(box('helper-pop-hemizygotes')).not.toHaveTextContent(/By gnomAD group/);
+    second.unmount();
+    show('population', [finding({ population: RYR1_GROUPS })]);
+    expect(box('helper-pop-hemizygotes')).toBeNull();
+  });
+
   it('says when a founder group carries the variant, a small group is higher or the record has a warning', () => {
     const groups = [
       { id: 'eas', observed: 0, tested: 40000 },
       { id: 'amr', observed: 3, tested: 1000 },
       { id: 'asj', observed: 7, tested: 29606 },
     ];
-    show('population', [finding({ population: { groups, filtering_frequency: 0.0001, filtering_group: 'nfe', quality_warnings: ['AC0'] } })]);
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups, filtering_frequency: 0.0001, filtering_group: 'nfe', quality_warnings: ['AC0'] } })]);
     expect(screen.getByText(/also seen 7 times/i)).toBeInTheDocument();
     expect(screen.getByText(/The variant is not absent/)).toBeInTheDocument();
     expect(screen.getByText(/from gnomAD's group nfe/)).toBeInTheDocument();
