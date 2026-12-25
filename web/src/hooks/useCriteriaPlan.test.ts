@@ -24,7 +24,7 @@ const visible = (view: Partial<CriteriaWorkspaceState>) => plan(view).visibleCri
 describe('useCriteriaPlan', () => {
   it('searches the code, the title and the description, without regard to case', () => {
     expect(visible({ viewMode: 'all', filter: ' pvs1 ' })).toEqual(['PVS1']);
-    expect(visible({ viewMode: 'all', filter: 'CO-SEGREGATION' })).toEqual(['PP1']);
+    expect(visible({ viewMode: 'all', filter: 'LOSS-OF-FUNCTION' })).toEqual(['PVS1']);
     expect(visible({ viewMode: 'all', filter: 'population databases' })).toEqual(['PM2']);
     expect(visible({ viewMode: 'all', filter: 'nothing like this' })).toEqual([]);
     expect(visible({ viewMode: 'all', filter: '  ' })).toEqual(SAMPLE_CRITERIA.map((c) => c.code));
