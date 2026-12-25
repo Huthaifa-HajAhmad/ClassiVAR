@@ -11,7 +11,7 @@ export const REAL_RYR1_CASE: CaseFile = {
   format: 2,
   app_version: '1.0.0',
   saved_on: '2026-12-14',
-  rule_set: { id: 'acmg-amp-points', version: '0.16.0-draft' },
+  rule_set: { id: 'acmg-amp-points', version: '0.17.0-draft' },
   variant: 'NM_000540.3(RYR1):c.7354C>T',
   gene: 'RYR1',
   gene_decision: 'established',

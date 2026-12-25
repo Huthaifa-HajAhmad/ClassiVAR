@@ -14,7 +14,7 @@ vi.mock('./pkg/classivar_wasm.js', async importOriginal => ({
 }));
 
 vi.mock('./engine', () => {
-  const STATUS = 'UNVERIFIED rules v0.16.0-draft';
+  const STATUS = 'UNVERIFIED rules v0.17.0-draft';
   const WEIGHTS: Record<string, number> = {
     supporting: 1,
     moderate: 2,
@@ -26,7 +26,7 @@ vi.mock('./engine', () => {
     format: 2,
     app_version: '1.0.0',
     saved_on: '2026-12-21',
-    rule_set: { id: 'acmg-amp-points', version: '0.16.0-draft' },
+    rule_set: { id: 'acmg-amp-points', version: '0.17.0-draft' },
     variant: '',
     gene: '',
     gene_decision: 'not_decided',
@@ -178,17 +178,17 @@ describe('ClassiVAR App', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    expect(await screen.findByText('UNVERIFIED rules v0.16.0-draft')).toBeInTheDocument();
-    expect(within(document.querySelector('header.topbar')!).getByText('UNVERIFIED rules v0.16.0-draft')).toBeInTheDocument();
+    expect(await screen.findByText('UNVERIFIED rules v0.17.0-draft')).toBeInTheDocument();
+    expect(within(document.querySelector('header.topbar')!).getByText('UNVERIFIED rules v0.17.0-draft')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /classify a variant/i })).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/variant coordinate/i), REAL_RYR1_CASE.variant);
     await user.click(screen.getByRole('button', { name: /^start$/i }));
 
     expect(screen.getByRole('heading', { name: /which variant are you reviewing/i })).toBeInTheDocument();
-    expect(within(document.querySelector('header.topbar')!).queryByText('UNVERIFIED rules v0.16.0-draft')).toBeNull();
+    expect(within(document.querySelector('header.topbar')!).queryByText('UNVERIFIED rules v0.17.0-draft')).toBeNull();
     expect(within(document.querySelector('header.topbar')!).getByRole('button', { name: /undo/i })).toBeInTheDocument();
-    expect(screen.getAllByText('UNVERIFIED rules v0.16.0-draft').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('UNVERIFIED rules v0.17.0-draft').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText('No class yet').length).toBeGreaterThanOrEqual(2);
   });
 
@@ -313,7 +313,7 @@ describe('ClassiVAR App', () => {
   it('shows No class yet when empty assessment includes reasons from WASM engine', async () => {
     const user = userEvent.setup();
     vi.mocked(assess).mockReturnValueOnce({
-      status: 'UNVERIFIED rules v0.16.0-draft',
+      status: 'UNVERIFIED rules v0.17.0-draft',
       points: 0,
       classification: null,
       reasons: ['No counted criteria applied yet.'],
@@ -322,7 +322,7 @@ describe('ClassiVAR App', () => {
       classMinPoints: BUILTIN_CLASS_MIN_POINTS,
     });
     vi.mocked(assess).mockReturnValueOnce({
-      status: 'UNVERIFIED rules v0.16.0-draft',
+      status: 'UNVERIFIED rules v0.17.0-draft',
       points: 0,
       classification: null,
       reasons: ['No counted criteria applied yet.'],

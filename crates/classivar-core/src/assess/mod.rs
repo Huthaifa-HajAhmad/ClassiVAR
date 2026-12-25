@@ -20,7 +20,6 @@ use crate::combining_table::{self, Counts, TableRow};
 use crate::model::{Class, Direction, Strength};
 use crate::rules::{RuleSet, RuleSetRef};
 use classic::classic_class;
-use pairs::double_counting_warnings;
 
 pub use ba1_exception::TodayLimits;
 
@@ -242,7 +241,7 @@ impl RuleSet {
             items.push(item);
             warnings.extend(notes);
         }
-        warnings.extend(double_counting_warnings(&items));
+        warnings.extend(self.double_counting_warnings(&items));
         Ok((items, warnings, seen))
     }
 

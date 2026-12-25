@@ -1140,3 +1140,75 @@ date = "2026-12-13"
 verdict = "matches source, reading noted"
 checked_against = "ClinGen, https://www.clinicalgenome.org/site/assets/files/3460/ba1_exception_list_07_30_2018.pdf"
 note = "The published link still serves the July 2018 table. All nine gene, ClinVar and Allele Registry identifiers match. This does not establish completeness for every disease or a general BS1 exclusion."
+
+[[signoff]]
+item = "double_counted:PVS1/PP3"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PVS1/PS3"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PS1/PM5"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PS2/PM6"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PP4/PS4"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:doubtful_gene_link"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:stand_alone_benign"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:stand_alone_benign_conflict"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:both_sides_met"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."

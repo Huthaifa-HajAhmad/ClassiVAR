@@ -5,7 +5,7 @@ import { REAL_RYR1_CASE } from './realCase';
 export const BUILTIN_CLASS_MIN_POINTS: ClassMinPoints = { pathogenic: 10, likelyPathogenic: 6, vus: 0, likelyBenign: -6 };
 
 export const EMPTY_ASSESSMENT: Assessment = {
-  status: 'UNVERIFIED rules v0.16.0-draft',
+  status: 'UNVERIFIED rules v0.17.0-draft',
   points: 0,
   classification: null,
   reasons: [],
@@ -18,7 +18,7 @@ export const EMPTY_CASE: CaseFile = {
   format: 2,
   app_version: '1.0.0',
   saved_on: '2026-12-21',
-  rule_set: { id: 'acmg-amp-points', version: '0.16.0-draft' },
+  rule_set: { id: 'acmg-amp-points', version: '0.17.0-draft' },
   variant: '',
   gene: '',
   gene_decision: 'not_decided',

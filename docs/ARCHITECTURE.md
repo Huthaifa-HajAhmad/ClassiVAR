@@ -128,10 +128,10 @@ ClassiVAR/
 │  │     ├─ model.rs       Strength, Direction, Category, Class
 │  │     ├─ rules/         RuleSet: load + check the TOML (also when read through serde)
 │  │     │  ├─ mod.rs, basics.rs, criterion.rs, tables.rs   the rule file as types
-│  │     │  ├─ check.rs, check_combining.rs, check_predictors.rs, check_locus.rs, check_tables.rs   the load-time checks, one file per table family
+│  │     │  ├─ check.rs, check_combining.rs, check_safety.rs, check_predictors.rs, check_locus.rs, check_tables.rs   the load-time checks, one file per table family
 │  │     │  ├─ read.rs     a score, assay result or patient count read against a table
 │  │     │  └─ tests/      grouped by table (predictors, functional, locus, de novo, tables, general)
-│  │     ├─ assess/        scoring: mod.rs (the steps), item.rs (one criterion), pairs.rs (conflicts, caps, double counting), classic.rs (2015 table class), tests/
+│  │     ├─ assess/        scoring: mod.rs (the steps), item.rs (one criterion), pairs.rs (finds the conflicts, caps and double counting the rule file lists), classic.rs (2015 table class), tests/
 │  │     ├─ combining_table.rs  what a row of the 2015 combining table is (the rows are in the rule file); says which rows the evidence meets and what a row still needs
 │  │     ├─ case.rs        the saved-case file: JSON, versioned, checked once on opening; optional identity, condition, and per-record condition and ClinVar source
 │  │     ├─ condition.rs   a condition (name, MONDO id, inheritance) and how a record's condition compares with the case's

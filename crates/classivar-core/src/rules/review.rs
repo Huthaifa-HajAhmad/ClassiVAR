@@ -51,6 +51,11 @@ pub fn parse_signoffs(text: &str) -> Result<Vec<Signoff>, String> {
     toml::from_str::<SignoffFile>(text).map(|file| file.signoff).map_err(|e| e.to_string())
 }
 
+/// Tells the reviewer that the source does not state the entry itself.
+fn choice_note(program_choice: bool) -> &'static str {
+    if program_choice { "This program's own choice. " } else { "" }
+}
+
 impl RuleSet {
     /// Every entry a reviewer signs off, in the rule file's order of topics.
     pub fn review_items(&self) -> Vec<ReviewItem> {
@@ -92,6 +97,12 @@ impl RuleSet {
             }
         }
         items.extend(self.exclusive_pairs.iter().map(|x| item(format!("exclusive:{}/{}", x.a, x.b), x.reason.clone())));
+        items.extend(self.double_counted_pairs.iter().map(|x| {
+            item(format!("double_counted:{}/{}", x.a, x.b), format!("{}{}", choice_note(x.program_choice), x.reason))
+        }));
+        items.extend(self.safety_rules.iter().map(|x| {
+            item(format!("safety_rule:{}", x.id.name()), format!("{}{}", choice_note(x.program_choice), x.text))
+        }));
         items.extend(
             self.combination_caps
                 .iter()

@@ -6,6 +6,10 @@ use super::MAX_POINTS;
 pub enum RuleError {
     #[error("guided review path: {0}")]
     BadPath(String),
+    #[error("double-counted pair {0}: it needs two different criteria that exist, a reason, and to appear once")]
+    BadDoubleCountedPair(String),
+    #[error("safety rule {id}: {problem}")]
+    BadSafetyRule { id: &'static str, problem: &'static str },
     #[error("the 2015 combining table: {0}")]
     BadCombiningTable(String),
     #[error("could not read the rule file: {0}")]
