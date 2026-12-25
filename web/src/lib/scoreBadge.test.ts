@@ -10,6 +10,7 @@ describe('badgeForItem', () => {
   it('colors calibrated REVEL, AlphaMissense and SpliceAI scores using PP3/BP4 bands', () => {
     expect(scored('revel', 0.828)).toEqual({ label: 'PP3 Moderate', cls: 'panel-red' });
     expect(scored('revel', 0.405)).toEqual({ label: '0.405 · Indeterminate', cls: 'panel-amber' });
+    expect(scored('spliceai', 0.19999)?.label).toBe('Δ 0.19999 · Indeterminate');
     expect(scored('revel', 0.12)).toEqual({ label: 'BP4 Moderate', cls: 'panel-green' });
     expect(scored('alphamissense', 0.8583)).toEqual({ label: 'PP3 Supporting', cls: 'panel-red' });
     expect(scored('spliceai', 0.25)).toEqual({ label: 'Δ 0.25 · PP3 Supporting', cls: 'panel-red' });

@@ -126,7 +126,9 @@ fn format_subset(label: &str, s: Subset) -> Result<Finding, SourceError> {
         (None, _) => String::new(),
     };
     let text = format!("{} of {} alleles{af_text}{hom_text}{faf_text}{filter_note}", s.ac, s.an);
-    Ok(Finding::new(label, text, af.map(|value| Measure::Frequency { value })))
+    // gnomAD may leave the frequency out. The two counts still give it.
+    let value = af.unwrap_or(s.ac as f64 / s.an as f64);
+    Ok(Finding::new(label, text, Some(Measure::Frequency { value })))
 }
 
 fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
@@ -138,13 +140,15 @@ fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
         out.push(format_subset("gnomAD v4.1 genomes", ge)?);
     }
     for pred in variant.in_silico_predictors {
-        let (source, tool) = match pred.id.as_str() {
-            "revel_max" => ("REVEL (gnomAD v4.1)", Tool::Revel),
-            "spliceai_ds_max" => ("SpliceAI (gnomAD v4.1)", Tool::SpliceAi),
-            "pangolin_largest_ds" => ("Pangolin (gnomAD v4.1)", Tool::Pangolin),
+        let (source, tool, range) = match pred.id.as_str() {
+            "revel_max" => ("REVEL (gnomAD v4.1)", Tool::Revel, 0.0..=1.0),
+            "spliceai_ds_max" => ("SpliceAI (gnomAD v4.1)", Tool::SpliceAi, 0.0..=1.0),
+            // Pangolin is negative when the variant weakens a splice site.
+            "pangolin_largest_ds" => ("Pangolin (gnomAD v4.1)", Tool::Pangolin, -1.0..=1.0),
             _ => continue,
         };
-        let value = score_from_text(&pred.value, "gnomAD")?;
+        let value = score_from_text(&pred.value, range)
+            .ok_or_else(|| SourceError::Unexpected(format!("{source}: '{}' is not a possible score", pred.value)))?;
         let text = format!("Computational prediction · score {}", pred.value);
         out.push(Finding::new(source, text, Some(Measure::Score { tool, value })));
     }

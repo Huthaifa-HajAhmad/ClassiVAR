@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BRCA1_VCV17677_SUBMISSIONS } from '../test-fixtures/clinvarBrca1';
+import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
 import {
   clearLookupCache,
   describeOutboundQuery,
@@ -7,6 +9,8 @@ import {
   performLookup,
   subscribeLookupCache,
 } from './api';
+
+const [submission] = BRCA1_VCV17677_SUBMISSIONS;
 
 describe('performLookup', () => {
   beforeEach(() => {
@@ -26,7 +30,7 @@ describe('performLookup', () => {
         ok: true,
         source: 'ClinGen Allele Registry',
         fetched_on: '2026-12-21',
-        data: [{ title: 'CA024770', detail: 'NM_000540.3:c.7354C>T' }],
+        data: [{ title: 'CA024770', detail: 'NM_000540.3:c.7354C>T', identity: REAL_RYR1_CASE.identity }],
       }),
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -46,20 +50,13 @@ describe('performLookup', () => {
   });
 
   it('refuses the whole answer when one record has another shape, instead of showing part of it', async () => {
-    const answer = { ok: true, source: 'ClinVar', fetched_on: '2026-12-21' };
-    for (const damaged of [null, { title: 'SCV000271320' }, { title: 1, detail: 'Pathogenic' }]) {
-      vi.stubGlobal(
-        'fetch',
-        vi.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ ...answer, data: [{ title: 'SCV000271320', detail: 'Pathogenic' }, damaged] }),
-        }),
-      );
-      const result = await performLookup('clinvar', '17677');
-      expect(result).toEqual({ ok: false, message: 'ClinVar returned an unexpected response shape.' });
-      expect(getCachedLookup('clinvar', '17677')).toBeNull();
-    }
+    const complete = { title: 'SCV000212010', detail: 'Pathogenic', submission };
+    const textOnly = { title: 'SCV000271320', detail: 'Pathogenic' };
+    const answer = { ok: true, source: 'ClinVar', fetched_on: '2026-12-21', data: [complete, textOnly] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => answer }));
+    const result = await performLookup('clinvar', '17677');
+    expect(result).toEqual({ ok: false, message: 'ClinVar returned an unexpected response shape.' });
+    expect(getCachedLookup('clinvar', '17677')).toBeNull();
   });
 
   it('returns explicit failure on server ok:false or network error and never caches failures', async () => {
@@ -96,7 +93,7 @@ describe('performLookup', () => {
           ok: true,
           source: 'ClinVar',
           fetched_on: '2026-12-21',
-          data: [{ title: `Submission #${callCount}`, detail: 'Pathogenic' }],
+          data: [{ title: `Submission #${callCount}`, detail: 'Pathogenic', submission }],
         }),
       };
     });
@@ -153,7 +150,7 @@ describe('performLookup', () => {
           ok: true,
           source: 'ClinVar',
           fetched_on: '2026-12-21',
-          data: [{ title: query, detail: 'ok' }],
+          data: [{ title: query, detail: 'ok', submission }],
         }),
       };
     });

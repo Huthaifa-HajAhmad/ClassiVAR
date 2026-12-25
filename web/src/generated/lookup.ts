@@ -21,7 +21,7 @@ export type Support = "high" | "some" | "low" | "unknown";
  */
 export type GeneLink = { 
 /**
- * For example `MONDO:0100150`.
+ * A MONDO id, for example `MONDO:0100150`.
  */
 disease_id: string | null, inheritance: Inheritance, 
 /**

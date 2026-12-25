@@ -142,6 +142,8 @@ fn a_clingen_rating_is_sent_in_words_and_as_values() {
     let unmapped = sent(&genes::clingen_row(curation("Unmapped disorder", "", "AD", "Limited")));
     assert!(unmapped["gene_link"]["disease_id"].is_null());
     assert_eq!(unmapped["gene_link"]["suggested_decision"], "not_established");
+    let other_id = sent(&genes::clingen_row(curation("Unmapped disorder", "OMIM:145600", "AD", "Limited")));
+    assert!(other_id["gene_link"]["disease_id"].is_null(), "only a MONDO id can become the case's condition id");
     assert!(!unmapped["detail"].as_str().unwrap().contains("·  ·"));
 }
 
