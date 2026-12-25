@@ -313,7 +313,7 @@ mod tests {
                 preferences: Preferences { theme: theme_mode, ..Default::default() },
                 ..Default::default()
             });
-            theme::install(theme_mode, cx);
+            theme::install(theme_mode, cx).unwrap();
         });
         let rules = RuleSet::builtin().unwrap();
         let (handle, workbench) = cx

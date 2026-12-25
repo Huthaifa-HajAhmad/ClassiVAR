@@ -6,8 +6,9 @@ crash the parser (a panic) or break the round trip (a saved case that does not
 open again the same way). They also check whether the tests notice when the
 scoring code is changed.
 
-These checks are not part of the merge gate (`ci.yml`). They run weekly and by
-hand from `.github/workflows/robustness.yml`, on Linux.
+The replay is part of the merge gate (`ci.yml`). The long random runs and the
+mutation run are not: they run weekly and by hand from
+`.github/workflows/robustness.yml`, on Linux.
 
 ## What is here
 

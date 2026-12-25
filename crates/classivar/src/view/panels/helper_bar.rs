@@ -9,8 +9,9 @@ use classivar_core::rules::helper_criteria;
 use super::*;
 
 /// The criteria an evidence helper owns, read from the core crate's shared table.
+/// A test compares the two lists, so a helper is never missing from the table.
 fn owned_codes(key: &'static str) -> &'static [&'static str] {
-    helper_criteria(key).unwrap_or_else(|| panic!("helper '{key}' is missing from HELPER_CRITERIA"))
+    helper_criteria(key).unwrap_or_default()
 }
 
 /// One helper: how it is named on screen and how it opens, closes and draws.

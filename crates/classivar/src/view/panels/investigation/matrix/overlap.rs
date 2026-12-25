@@ -78,9 +78,6 @@ impl CrossLabOverlap {
         rules: &RuleSet,
     ) -> Option<Self> {
         let condition = Condition::compare(left.condition.as_ref(), right.condition.as_ref());
-        if condition == ConditionMatch::Different {
-            return None;
-        }
         let condition_line = match condition {
             ConditionMatch::Same => format!("Same condition · {}", condition_summary(left.condition.as_ref())),
             ConditionMatch::Unknown => format!(
@@ -88,7 +85,7 @@ impl CrossLabOverlap {
                 condition_summary(left.condition.as_ref()),
                 condition_summary(right.condition.as_ref())
             ),
-            ConditionMatch::Different => unreachable!(),
+            ConditionMatch::Different => return None,
         };
         let titles = (format!("{} · {}", left.label, left.year), format!("{} · {}", right.label, right.year));
         Some(Self {

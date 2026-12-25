@@ -85,7 +85,8 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 - Saved case files contain variant, gene and lab history. `*.classivar.json` is git-ignored; keep it that way. `CaseFile::from_json` caps field lengths and the record count. The variant, lab-name and year limits are public constants in `case.rs` that the app types against, so there is one number to change. The gene symbol shape is `classivar_sources::is_gene_symbol`.
 - The browser shows what the engine says. No points, class limits, predictor limits or lists of criteria in `web/src`: ask `rulesBundle`, `reviewPlan`, `readPredictor` or `assess`. `web/src/lib/noClinicalNumbers.test.ts` fails on a copy. A rule both apps need goes in `classivar-core`, once.
 - Never edit `web/src/generated/engine.ts` by hand; `check_quality.py reports` fails when it is stale.
-- `classivar-core`, `-sources`, `-wasm` and `-api` refuse `unsafe`, `unwrap`, `expect` and `panic!` outside tests.
+- Every crate refuses `unsafe`, and `unwrap`, `expect` and `panic!` outside tests. A new crate needs `[lints] workspace = true` and the `cfg_attr` line at the top of its root file.
+- A changed rule needs a new rule version, named in `docs/ROADMAP.md`; `scripts/check_repo.py` fails otherwise.
 - Layering: nothing under `view/` outside tests names `ureq`, `std::net`, `toml::` or `RuleSet::parse`; `view/layering.rs` fails the gate if it does. Fetch through `classivar-sources`; read rule files only in `rule_file.rs`/`main.rs`.
 - Keep dev helpers out of release builds: `--open`, `--theme`, `dev_reload.rs` and `view/reload.rs` stay gated behind `#[cfg(debug_assertions)]`. Release builds accept only `--rules` and run no file watchers.
 - No user-overridable runtime UI shell: keep the production UI in tested Rust/GPUI rather than a runtime script layer, so `UNVERIFIED` status, withheld classes, WCAG contrast and `accessibility_label`/`aria_label` hooks remain compile-time and test-enforced.
@@ -110,7 +111,7 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 - In a second checkout, set `CARGO_TARGET_DIR` to the first one's `target` folder: the desktop dependencies take about 6 GB and several minutes to build again.
 - Do not commit unless the user asks.
 - Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py`. Remove each exception when the code meets the limit. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
-- Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. After a scripted edit, search for `â€` and `Â`.
+- Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. `scripts/check_repo.py text` finds the damage.
 
 ## When you change behaviour
 

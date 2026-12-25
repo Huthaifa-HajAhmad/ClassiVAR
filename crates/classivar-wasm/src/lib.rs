@@ -1,6 +1,5 @@
 //! WebAssembly adapter over `classivar-core`.
 
-#![forbid(unsafe_code)]
 // A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
