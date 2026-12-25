@@ -15,6 +15,7 @@ async fn rejects_invalid_queries_before_contacting_sources() {
         ("clingen", json!({"query":"RYR1","records":[]})),
         ("g2p", json!({"query":"not a gene"})),
         ("protvar", json!({"query":"NC_000017.10:g.41209082dup"})),
+        ("protvar", json!({"query":"NC_000017.11:g.43057065dup"})),
         ("protvar", json!({"query":"NC_000019.10:g.38500636c>t"})),
         ("protvar", json!({"query":"NC_012920.1:g.10A>G"})),
         ("protvar", json!({"query":"NC_000019.9:g.38991276C>T"})),
@@ -22,6 +23,9 @@ async fn rejects_invalid_queries_before_contacting_sources() {
         ("gnomad", json!({"query":"NC_000019.10:g.38500636c>t"})),
         ("gnomad", json!({"query":"NC_012920.1:g.10A>G"})),
         ("gnomad", json!({"query":"NC_000019.9:g.38991276C>T"})),
+        ("gnomad", json!({"query":"NC_000017.10:g.41209082dup"})),
+        ("gnomad", json!({"query":"NC_000001.11:g.100_101delinsTT"})),
+        ("vep", json!({"query":"NC_000001.11:g.101_150del"})),
         ("vep", json!({"query":"CA024770"})),
         ("other", json!({"query":"RYR1"})),
     ] {

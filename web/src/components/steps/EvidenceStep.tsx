@@ -44,7 +44,7 @@ const VARIANT_SOURCES = [
   {
     endpoint: 'vep',
     buttonLabel: 'Check REVEL & SpliceAI',
-    emptyText: 'Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 SNV.',
+    emptyText: 'Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 change.',
   },
 ] as const;
 

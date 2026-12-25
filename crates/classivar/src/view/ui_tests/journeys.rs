@@ -37,7 +37,7 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
     view.update_in(cx, |this, window, cx| {
         this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
         assert!(this.variant_needs_build(cx));
-        assert!(this.checked_substitution(cx).is_none());
+        assert!(this.checked_change(cx).is_none());
         this.variant.build = Some(Build::GRCh38);
         this.start_registry_lookup(
             INPUT.into(),
@@ -62,7 +62,7 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
     click(cx, "find-evidence");
     assert!(cx.debug_bounds("fetch-gnomad").is_some());
     view.update_in(cx, |this, _, cx| {
-        assert_eq!(this.checked_substitution(cx).unwrap().position(), 38500636);
+        assert_eq!(this.checked_change(cx).unwrap().to_string(), "chr19:g.38500636C>T");
         this.fetch_public(
             Provider::GnomAd,
             |_| {
@@ -146,14 +146,42 @@ fn a_found_score_stays_hidden_until_one_prediction_tool_is_chosen(cx: &mut TestA
     cx.run_until_parked();
     draw(cx);
     assert!(cx.debug_bounds("hidden-gnomad-0").is_some() && cx.debug_bounds("hidden-gnomad-1").is_some());
-    assert!(cx.debug_bounds("keep-gnomad-0").is_none(), "keeping a hidden score would show it");
+    let kept = ["keep-gnomad-0", "keep-gnomad-1"];
+    assert!(kept.iter().all(|id| cx.debug_bounds(id).is_none()), "keeping a hidden score would show it");
+    assert!(cx.debug_bounds("predictor-tool-missing").is_none());
+    view.update_in(cx, |this, _, cx| {
+        this.review.prediction_tool = Some("tool-of-other-rules".into());
+        cx.notify();
+    });
+    draw(cx);
+    assert!(cx.debug_bounds("hidden-gnomad-0").is_some(), "these rules have no limits for the saved tool");
+    assert!(cx.debug_bounds("predictor-tool-missing").is_some());
     click(cx, "predictor-tool-revel");
-    assert!(cx.debug_bounds("hidden-gnomad-0").is_none() && cx.debug_bounds("keep-gnomad-0").is_some());
+    assert!(cx.debug_bounds("hidden-gnomad-0").is_none() && kept.iter().all(|id| cx.debug_bounds(id).is_some()));
     assert!(cx.debug_bounds("predictor-tool-revel").is_none(), "the question is answered");
     view.read_with(cx, |this, _| {
         assert_eq!(this.review.prediction_tool.as_deref(), Some("revel"));
         assert!(this.today.is_empty(), "a choice applies nothing");
     });
+}
+
+#[gpui::test]
+fn a_small_duplication_is_asked_about_everywhere_but_at_protvar(cx: &mut TestAppContext) {
+    let (view, cx) = super::guided::guided(cx, ThemeMode::Light);
+    click(cx, "step-evidence");
+    let look = |hgvs: &str, cx: &mut gpui::VisualTestContext| {
+        view.update_in(cx, |this, window, cx| {
+            this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
+            this.variant.checked_text = Some(INPUT.into());
+            this.variant.identity = Some(VariantIdentity { grch38: Some(hgvs.into()), ..ryr1() });
+        });
+        draw(cx);
+        ["fetch-gnomad", "fetch-ensembl", "fetch-protvar", "protvar-not-covered"]
+            .map(|id| cx.debug_bounds(id).is_some())
+    };
+    assert_eq!(look("NC_000017.11:g.43057065dup", cx), [true, true, false, true]);
+    assert_eq!(look("NC_000019.10:g.38500636C>T", cx), [true, true, true, false]);
+    assert_eq!(look("NC_000017.11:g.43000000_43090000del", cx), [false; 4], "too large for these sources");
 }
 
 #[gpui::test]

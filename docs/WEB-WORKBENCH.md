@@ -92,9 +92,11 @@ The local lookup service returned 103 structured submissions for the public BRCA
 | --- | --- | --- |
 | Allele Registry and [MANE](https://trace.ncbi.nlm.nih.gov/refseq/MANE/) | Registry transcript and protein when returned | No local MANE download or independent transcript selection. |
 | ClinGen, G2P, PanelApp and CSpec | Gene validity, panels and specifications | Check provider rate limits before sharing a server. |
-| Ensembl VEP | REVEL, SpliceAI and PubMed links | Single substitutions on GRCh38 only. Review upstream terms before redistribution. |
+| [gnomAD](https://gnomad.broadinstitute.org/) v4.1 | Frequencies and counts for each group, REVEL, SpliceAI and Pangolin | GRCh38: single-base changes, and insertions, deletions and duplications of at most 49 bases. Review the terms of each score. |
+| [ProtVar](https://www.ebi.ac.uk/ProtVar/) | AlphaMissense, CADD, popEVE, EVE and ESM-1v | Single-base changes on GRCh38 only. Review the terms of each score. |
+| Ensembl VEP | REVEL, SpliceAI and PubMed links | The same changes as gnomAD. Its sequence service also gives the genome bases that place an insertion or deletion. Review upstream terms before redistribution. |
 | [CADD](https://cadd.bihealth.org/download) | When returned through ProtVar | Commercial use requires a licence. Confirm the proposed use before deployment. |
-| [REVEL](https://sites.google.com/site/revelgenomics/downloads) and [SpliceAI models](https://github.com/Illumina/SpliceAI/blob/master/spliceai/models/LICENSE) | No automatic retrieval | Non-commercial restrictions apply. No approval for redistribution assumed. |
+| [REVEL](https://sites.google.com/site/revelgenomics/downloads) and [SpliceAI models](https://github.com/Illumina/SpliceAI/blob/master/spliceai/models/LICENSE) | The models and full score files are not downloaded; single scores come from gnomAD and Ensembl VEP | Non-commercial restrictions apply. No approval for redistribution assumed. |
 | ClinVar and [PubMed](https://ncbiinsights.ncbi.nlm.nih.gov/2017/11/02/new-api-keys-for-the-e-utilities/) | Submission citations and links, VEP references | No abstract ingestion. Budget NCBI requests across visitors and arrange a key before exceeding the unkeyed limit. |
 
 ### 2026-12-21 recovery and interpretation

@@ -1,14 +1,13 @@
 import type { Measure, PopulationCounts, Tool } from '../generated/lookup';
 import { getCachedLookup, getLookupFailure, lookupCacheKey, performLookup } from './api';
-import { isSingleSubstitutionGrch38, isValidGeneSymbol } from './caseHelpers';
+import { isValidGeneSymbol } from './caseHelpers';
 import {
   geneLookupSuggestions,
   type ConditionSuggestion,
   type InheritanceSuggestion,
 } from './intake';
+import { variantSourcesFor } from './variantNotation';
 import type { CaseFile, LookupEndpoint, VariantIdentity } from './types';
-
-export { isSingleSubstitutionGrch38 };
 
 const GENE_PREFETCH_ENDPOINTS: readonly LookupEndpoint[] = [
   'clingen',
@@ -50,6 +49,11 @@ export function subscribePrefetchState(listener: () => void): () => void {
   };
 }
 
+function variantTargets(grch38: string | null | undefined): PrefetchTarget[] {
+  const query = grch38?.trim() ?? '';
+  return variantSourcesFor(query).map((endpoint) => ({ endpoint, query }));
+}
+
 function targetsForIdentity(identity: VariantIdentity | null | undefined): PrefetchTarget[] {
   if (!identity) return [];
   const targets: PrefetchTarget[] = [];
@@ -59,12 +63,7 @@ function targetsForIdentity(identity: VariantIdentity | null | undefined): Prefe
       targets.push({ endpoint, query: gene });
     }
   }
-  if (identity.grch38 && isSingleSubstitutionGrch38(identity.grch38)) {
-    const hgvs = identity.grch38.trim();
-    targets.push({ endpoint: 'gnomad', query: hgvs });
-    targets.push({ endpoint: 'protvar', query: hgvs });
-    targets.push({ endpoint: 'vep', query: hgvs });
-  }
+  targets.push(...variantTargets(identity.grch38));
   if (typeof identity.clinvar_variation === 'number' && Number.isInteger(identity.clinvar_variation) && identity.clinvar_variation > 0) {
     targets.push({ endpoint: 'clinvar', query: String(identity.clinvar_variation) });
   }
@@ -150,10 +149,8 @@ function collectVariantFindings(
   hgvs: string | null | undefined,
   byCategory: Record<PrefetchCategory, CachedFinding[]>,
 ): void {
-  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return;
-  const query = hgvs.trim();
   const scoredByGnomad = new Set<Tool>();
-  for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
+  for (const { endpoint, query } of variantTargets(hgvs)) {
     const cached = getCachedLookup(endpoint, query);
     for (const { title, detail, measure, population, pmids = [] } of cached?.response.data ?? []) {
       if (!cached || !measure) continue;

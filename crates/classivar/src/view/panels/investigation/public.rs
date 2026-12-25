@@ -1,14 +1,14 @@
 //! Public annotations are shown for the checked allele, never the case text or patient details.
 use super::*;
 use crate::view::investigation::Provider;
-use classivar_core::variant::Substitution;
+use classivar_core::variant::SmallChange;
 use classivar_sources::Finding;
 
 impl Workbench {
     pub(super) fn public_sources(&self, cx: &mut Context<Self>) -> Div {
-        let Some(allele) = self.checked_substitution(cx) else {
+        let Some(allele) = self.checked_change(cx) else {
             let label = if self.variant_identity_is_current(cx) {
-                "Public annotations need a single-base change on GRCh38"
+                "Public sources need one changed base, or an insertion, deletion or duplication of at most 49 bases, on GRCh38"
             } else {
                 "Check a variant to look up public evidence"
             };
@@ -22,24 +22,27 @@ impl Workbench {
                     })),
             );
         };
-        let mut panel = crate::look::form_section("Public sources", true, cx)
+        let panel = crate::look::form_section("Public sources", true, cx)
             .child(crate::look::caption(cx).child(format!("GRCh38 · {allele}")));
         let mut actions = div().flex().flex_wrap().gap_2();
         let mut results = div().flex().flex_col().gap_2();
-        for provider in Provider::ALL {
+        for provider in Provider::ALL.into_iter().filter(|provider| provider.covers(&allele)) {
             let state = self.investigation.searches.get(&provider).filter(|s| s.allele == allele).map(|s| &s.results);
             actions = actions.child(self.provider_button(provider, state, cx));
             if let Some(reply) = state {
-                results = results.child(self.provider_results(provider, allele, reply, cx));
+                results = results.child(self.provider_results(provider, &allele, reply, cx));
             }
         }
-        panel = panel.child(actions).children(self.tool_before_scores(allele, cx)).child(results);
-        panel
+        if !Provider::ProtVar.covers(&allele) {
+            let note = "ProtVar covers single-base changes only, so it is not asked about this variant.";
+            actions = actions.child(tagged("protvar-not-covered".into(), reading(note)));
+        }
+        panel.child(actions).children(self.tool_before_scores(&allele, cx)).child(results)
     }
 
     /// The choice of one prediction tool, shown while a found score waits for it.
-    fn tool_before_scores(&self, allele: Substitution, cx: &mut Context<Self>) -> Option<Div> {
-        let searches = self.investigation.searches.values().filter(|search| search.allele == allele);
+    fn tool_before_scores(&self, allele: &SmallChange, cx: &mut Context<Self>) -> Option<Div> {
+        let searches = self.investigation.searches.values().filter(|search| &search.allele == allele);
         let waits = searches.into_iter().any(|search| match &search.results {
             Lookup::Done(data) => data.value.iter().any(|finding| self.hides_score(finding)),
             _ => false,
@@ -68,7 +71,7 @@ impl Workbench {
     fn provider_results(
         &self,
         provider: Provider,
-        allele: Substitution,
+        allele: &SmallChange,
         state: &Lookup<Vec<Finding>>,
         cx: &mut Context<Self>,
     ) -> Div {

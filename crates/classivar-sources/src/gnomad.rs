@@ -1,9 +1,9 @@
-//! gnomAD v4.1 (`gnomad_r4`) GraphQL lookup for one exact GRCh38 genomic substitution.
+//! gnomAD v4.1 (`gnomad_r4`) GraphQL lookup for one exact small GRCh38 change.
 //! Reports exome/genome AC/AN/AF/homozygotes/FAF95, both together with a count for each group, and REVEL/SpliceAI/Pangolin predictors.
 use crate::finding::score_from_text;
 use crate::{Finding, Measure, PopulationCounts, SourceError, Tool};
 use classivar_core::rules::GroupCount;
-use classivar_core::variant::Substitution;
+use classivar_core::variant::{Placed, SmallChange};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -11,11 +11,12 @@ const ENDPOINT: &str = "https://gnomad.broadinstitute.org/api";
 const MAX_BYTES: u64 = 512 * 1024;
 const QUERY: &str = "query($v:String!){variant(variantId:$v,dataset:gnomad_r4){variant_id joint{ac an homozygote_count filters faf95{popmax popmax_population} populations{id ac an}} exome{ac an af homozygote_count filters faf95{popmax popmax_population}} genome{ac an af homozygote_count filters faf95{popmax popmax_population}} in_silico_predictors{id value flags}}}";
 
-pub fn lookup(allele: Substitution) -> Result<Vec<Finding>, SourceError> {
-    let id = format!("{}-{}-{}-{}", allele.chromosome(), allele.position(), allele.reference(), allele.alternate());
+pub fn lookup(change: &SmallChange) -> Result<Vec<Finding>, SourceError> {
+    let allele = crate::place::locate(change)?.placed;
+    let id = allele.id();
     let body = json!({ "query": QUERY, "variables": { "v": id } }).to_string();
     let reply = crate::post_json(ENDPOINT, &body, "application/json", MAX_BYTES)?;
-    read_reply(reply.status, &reply.body, allele)
+    read_reply(reply.status, &reply.body, &allele)
 }
 
 #[derive(Deserialize)]
@@ -78,13 +79,12 @@ struct Predictor {
     value: String,
 }
 
-fn read_reply(status: u16, body: &str, allele: Substitution) -> Result<Vec<Finding>, SourceError> {
+fn read_reply(status: u16, body: &str, allele: &Placed) -> Result<Vec<Finding>, SourceError> {
     if status != 200 {
         return Err(SourceError::Status(status));
     }
     let reply: GraphQlReply = serde_json::from_str(body).map_err(|e| SourceError::Unexpected(e.to_string()))?;
-    let expected =
-        format!("{}-{}-{}-{}", allele.chromosome(), allele.position(), allele.reference(), allele.alternate());
+    let expected = allele.id();
     let data = reply.data.ok_or_else(|| SourceError::Unexpected("gnomAD reply omitted data".into()))?;
     let Some(variant) = data.variant else {
         if !reply.errors.is_empty() && reply.errors.iter().all(|e| e.message == "Variant not found") {

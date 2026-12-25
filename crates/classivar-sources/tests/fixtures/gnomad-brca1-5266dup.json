@@ -1,0 +1,41 @@
+{
+ "data": {
+  "variant": {
+   "variant_id": "17-43057062-T-TG",
+   "joint": {
+    "ac": 109,
+    "an": 1613912
+   },
+   "exome": {
+    "ac": 101,
+    "an": 1461732
+   },
+   "genome": {
+    "ac": 8,
+    "an": 152180
+   },
+   "in_silico_predictors": [
+    {
+     "id": "cadd",
+     "value": "33.0",
+     "flags": []
+    },
+    {
+     "id": "spliceai_ds_max",
+     "value": "0.00",
+     "flags": []
+    },
+    {
+     "id": "pangolin_largest_ds",
+     "value": "0.00",
+     "flags": []
+    },
+    {
+     "id": "phylop",
+     "value": "-1.67",
+     "flags": []
+    }
+   ]
+  }
+ }
+}

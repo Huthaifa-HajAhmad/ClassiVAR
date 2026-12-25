@@ -25,6 +25,7 @@ pub mod gnomad;
 #[cfg(not(feature = "recorded"))]
 mod http;
 pub mod panelapp;
+mod place;
 pub mod protvar;
 #[cfg(feature = "recorded")]
 mod recorded;
