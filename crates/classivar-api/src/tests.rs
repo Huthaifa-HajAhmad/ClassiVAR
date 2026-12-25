@@ -11,7 +11,6 @@ async fn rejects_invalid_queries_before_contacting_sources() {
         ("clinvar", json!({"query":"0"})),
         ("clingen", json!({"query":"RYR1","records":[]})),
         ("g2p", json!({"query":"not a gene"})),
-        ("myvariant", json!({"query":"NC_000017.10:g.41209082dup"})),
         ("protvar", json!({"query":"NC_000017.10:g.41209082dup"})),
         ("protvar", json!({"query":"NC_000019.10:g.38500636c>t"})),
         ("protvar", json!({"query":"NC_012920.1:g.10A>G"})),

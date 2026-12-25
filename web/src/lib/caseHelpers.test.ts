@@ -42,8 +42,8 @@ describe('caseHelpers', () => {
     expect(validateLookupQuery('clingen', 'SMAD9_A')).toMatch(/gene symbol/i);
     expect(validateLookupQuery('clingen', 'GENE.1')).toMatch(/gene symbol/i);
     expect(validateLookupQuery('clingen', 'A'.repeat(21))).toMatch(/gene symbol/i);
-    expect(validateLookupQuery('myvariant', 'NC_000019.10:g.38500636C>T')).toBeNull();
-    expect(validateLookupQuery('myvariant', 'NM_000540.3:c.7354C>T')).toMatch(/NC_/i);
+    expect(validateLookupQuery('gnomad', 'NC_000019.10:g.38500636C>T')).toBeNull();
+    expect(validateLookupQuery('gnomad', 'NM_000540.3:c.7354C>T')).toMatch(/NC_/i);
     expect(validateLookupQuery('vep', 'NC_000019.10:g.38500636C>T')).toBeNull();
     expect(validateLookupQuery('vep', '19-38500636-C-T')).toMatch(/NC_/i);
   });
@@ -181,7 +181,7 @@ describe('caseHelpers', () => {
   });
 
   it('enforces nuclear GRCh38 single-nucleotide substitution rules for gnomad and protvar', () => {
-    for (const endpoint of ['gnomad', 'protvar', 'myvariant', 'vep'] as const) {
+    for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
       expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636C>T')).toBeNull();
       expect(validateLookupQuery(endpoint, 'NC_000017.11:g.43057065dup')).toMatch(/single-nucleotide/i);
       expect(validateLookupQuery(endpoint, 'NC_000019.9:g.38991276C>T')).toMatch(/GRCh38/i);

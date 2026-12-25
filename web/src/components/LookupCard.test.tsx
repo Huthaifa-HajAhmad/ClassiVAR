@@ -24,7 +24,7 @@ describe('LookupCard', () => {
         status: 200,
         json: async () => ({
           ok: true,
-          source: 'MyVariant.info',
+          source: 'gnomAD v4.1',
           fetched_on: '2026-12-21',
           data: [{ title: `CADD · run ${count}`, detail: 'PHRED 22.6' }],
         }),
@@ -33,15 +33,15 @@ describe('LookupCard', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     // Pre-populate exact query in memory cache (e.g. from background retrieval).
-    await performLookup('myvariant', 'NC_000019.10:g.38500636C>T');
+    await performLookup('gnomad', 'NC_000019.10:g.38500636C>T');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     render(
       <LookupCard
-        id="myvariant"
-        endpoint="myvariant"
+        id="gnomad"
+        endpoint="gnomad"
         query="NC_000019.10:g.38500636C>T"
-        buttonLabel="Check MyVariant.info"
+        buttonLabel="Check gnomAD v4.1"
         emptyText="No annotations."
         actionLabel="Keep"
         disabledActionLabel="Kept"
@@ -57,8 +57,8 @@ describe('LookupCard', () => {
     expect(screen.queryByText(/Privacy notice:/i)).toBeNull();
     expect(screen.getByRole('button', { name: /^kept$/i })).toBeDisabled();
     // Once results are loaded, show only Refresh (no duplicate side-by-side Check button).
-    expect(document.getElementById('btn-refresh-myvariant')).toBeInTheDocument();
-    expect(document.getElementById('btn-lookup-myvariant')).toBeNull();
+    expect(document.getElementById('btn-refresh-gnomad')).toBeInTheDocument();
+    expect(document.getElementById('btn-lookup-gnomad')).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     // Explicit Refresh bypasses cache and updates result.

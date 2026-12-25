@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The browser app downloads about 830 KB less: an unused font is gone. The lookup service no longer offers MyVariant.info, which the browser had stopped using.
 - Earlier reports keep their date back to 1950. Before, a report from 1995 reopened as 2000 without a note, an exact date before 2000 made the file unreadable, and older ClinVar evaluation dates became "Date unknown". A saved year outside 1950 to 2100 is now refused with its number, never changed.
 - When a case opens and the only fitting PVS1 guide answer was filled in, the app says so.
 - An SPDI insertion with an empty deleted part, such as `NC_000017.11:43057062::G`, can be looked up. An SPDI that gives only a deleted length asks for the bases.

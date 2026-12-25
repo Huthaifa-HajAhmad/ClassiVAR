@@ -6,12 +6,12 @@ The [benign regression tests](../../crates/classivar-core/tests/erepo_benign.rs)
 
 | Allele | Panel | Recorded evidence | Net points | Final class and extended table |
 |---|---|---|---:|---|
-| CA180669 | Hearing Loss | PM3, PP1, PP4, BA1 | ?4 | Benign |
-| CA200650 | ACADVL | BA1, PP4 | ?7 | Benign |
-| CA245507 | Limb Girdle Muscular Dystrophy | PP3, BA1 | ?7 | Benign |
-| CA8337646 | ACADVL | BP4, BA1, PP4_Moderate | ?7 | Benign |
+| CA180669 | Hearing Loss | PM3, PP1, PP4, BA1 | −4 | Benign |
+| CA200650 | ACADVL | BA1, PP4 | −7 | Benign |
+| CA245507 | Limb Girdle Muscular Dystrophy | PP3, BA1 | −7 | Benign |
+| CA8337646 | ACADVL | BP4, BA1, PP4_Moderate | −7 | Benign |
 
-All four trigger a warning for mixed evidence. None matches an allele in the July 2018 BA1 list. The pathogenic evidence in each record falls below six points and meets no pathogenic table row. BA1 then stands alone. This explains why CA180669 receives Benign even though ?4 points alone would give Likely benign. Neither method matches the panel on these four records.
+All four trigger a warning for mixed evidence. None matches an allele in the July 2018 BA1 list. The pathogenic evidence in each record falls below six points and meets no pathogenic table row. BA1 then stands alone. This explains why CA180669 receives Benign even though −4 points alone would give Likely benign. Neither method matches the panel on these four records.
 
 Among the 388 Likely benign results, 256 have only one Supporting benign criterion. The app now names it in the comparison card. The alternative table gives uncertain significance for all 256 and 67 more, Likely benign for 63, and Benign for CA000456 and CA020488. The combined benchmark counts only the 323 table matches as agreements among these 388 differences.
 

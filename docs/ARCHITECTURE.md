@@ -23,7 +23,7 @@ The browser sends a JSON request to `POST /api/v1/{provider}` with a `query` and
 | `registry` | Variant notation or identifier. A bare position requires the chosen build. |
 | `clinvar` | Numeric ClinVar variation identifier |
 | `clingen`, `g2p`, `cspec`, `panelapp-uk`, `panelapp-au` | Gene symbol |
-| `myvariant`, `protvar`, `gnomad`, `vep` | GRCh38 chromosome accession with a single substitution |
+| `protvar`, `gnomad`, `vep` | GRCh38 chromosome accession with a single substitution |
 
 Success returns the source, retrieval date and a list of findings. Each registry match includes the full identity for the curator to select. ClinVar results include structured submissions. The browser caches results in memory by provider, query and build. Selected reports keep their source fields within desktop limits. Import reports any shortening. Only curator-entered reconstruction changes earlier criteria. Errors carry a message and no findings array.
 
@@ -75,7 +75,7 @@ The companion test `classivar-core/tests/erepo_benign.rs` covers the four Benign
 
 The main action in `panels/welcome.rs` opens case details before the first question. The classification guide in `panels/primer.rs` uses the same scale and rule status as the result. Its open state belongs to the layout and closes on Back or Escape. A guided row opens the criterion page before counting. The strength guide tracks the gene answer, variant answer and decision using the existing outcome function. The observation editor changes links independently of the assessment.
 
-`view/ui_tests/first_review.rs` exercises these paths in the desktop test window. The prototype is `docs/design/prototype/first-review.html`. Font defaults come from `settings/preferences.rs`. On Windows the app uses Segoe UI and Consolas, and on macOS it uses the system interface face and Menlo. Explicit font choices override those defaults. Display names in Settings can differ from the stable labels saved in the preference file. Each section resets its own fields. The Layout preview uses the workbench width calculation for a 1240 px window. Each settings page has its own scroll position.
+`view/ui_tests/first_review.rs` exercises these paths in the desktop test window. Font defaults come from `settings/preferences.rs`. On Windows the app uses Segoe UI and Consolas, and on macOS it uses the system interface face and Menlo. Explicit font choices override those defaults. Display names in Settings can differ from the stable labels saved in the preference file. Each section resets its own fields. The Layout preview uses the workbench width calculation for a 1240 px window. Each settings page has its own scroll position.
 
 `case/review.rs` owns the saved exclusions, deferrals and fact answers, and the public limits on them (`MAX_REVIEW_ENTRIES`, `MAX_REVIEW_NAME_CHARS`, `MAX_REVIEW_ANSWER_CHARS`). `CaseFile::check` validates them where a saved file is read, and refuses a criterion that is both counted and excluded or deferred. `CaseReview::set_aside(&RuleSet)` names the entries the rules in use cannot read (unknown criteria, unknown facts, unlisted answers); they stay in the file. `case/progress.rs` derives one `ReviewState` per criterion from today's evidence and the decisions, and counts `Progress` (reviewed, of which deferred, and total) per step and overall. Reference-only PP5/BP6 and set-aside entries are left out.
 
@@ -186,7 +186,7 @@ ClassiVAR/
    ├─ MVP.md
    ├─ ARCHITECTURE.md      this file
    ├─ DEVELOPING.md        build, test, UI smoke, recipes and debugging
-   ├─ ROADMAP.md           what is built and what is next
+   ├─ ROADMAP.md           what is true today, what is next; history/ holds the old work log
    ├─ AUDIT-2026-11-04.md  the audit
    └─ design/
       ├─ design-brief.md   the design (draft), with decisions and open items
@@ -281,7 +281,7 @@ Windows installer and a macOS app bundle, each built and run on its own platform
 
 ## Implementation plan
 
-The phases are now in `docs/ROADMAP.md`. This list is kept for history.
+The current plan is in `docs/ROADMAP.md`. This list is kept for history.
 
 1. **Done:** project, rules engine, rule file, first screen, reported-variant engine and view, four gene checks (M0 to M4 first slices). The sources crate exists as `crates/classivar-sources`: blocking lookups, each returning `Fetched<T>` (source and UTC date) or a `SourceError`. The screen runs them on a background thread and ignores answers that arrive late.
 2. Add automated UI tests, a keyboard pass and a macOS build. Dark mode is built (a top-bar switch, saved between runs) with theme-aware class colours; a hand pass in the real window on 2026-11-04 found it readable.

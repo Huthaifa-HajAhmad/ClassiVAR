@@ -35,7 +35,6 @@ export type LookupEndpoint =
   | 'cspec'
   | 'gnomad'
   | 'protvar'
-  | 'myvariant'
   | 'vep';
 
 export interface LookupRequest {

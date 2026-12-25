@@ -4,13 +4,13 @@
 
 The first browser release is a public research workbench that needs no account. A curator can review a variant, choose evidence and exchange case files with the desktop app. The browser runs the Rust engine locally. Only an explicit lookup sends an identifier to the lookup service. Shared laboratory workspaces, accounts and server storage of cases are a later phase.
 
-The desktop app remains the reference for checking the browser workflow. The desktop feature list below does not imply that every feature is available in the browser.
+The browser app is the main product since 2026-12-25. The list below describes the desktop app; the browser gaps are in step 2 of the [roadmap](ROADMAP.md).
 
 The workbench lets a curator investigate a reported classification or start with a genomic coordinate. The curator records observations, judges the evidence and explains an independent interpretation.
 
 The opening screen offers both workflows, direct criterion entry, an explanation of classification and opening a saved case. Guided review shows the rule before the curator applies it. (A fictional demo case was offered until 2026-11-22; it was removed when the app became an explanation tool.)
 
-A checked GRCh38 single-base substitution can be sent to MyVariant.info or Ensembl VEP at the curator's request. The curator can keep findings with their sources, compare citations across reports and inspect how one unresolved question might affect an existing class.
+A checked GRCh38 single-base substitution can be looked up at the curator's request: in gnomAD, ProtVar and Ensembl VEP from the browser, in MyVariant.info and Ensembl VEP from the desktop app. The curator can keep findings with their sources, compare citations across reports and inspect how one unresolved question might affect an existing class.
 
 ## In scope
 
@@ -31,7 +31,7 @@ ClassiVAR scores germline sequence variants with the ACMG/AMP 2015 criteria and 
 
 ## Out of scope for the MVP
 
-Population and prediction fetching, gene-specific rule overlays, the saved re-check list, slide and PDF export, shared cases, web build, VUS tier numbers, accounts.
+Gene-specific rule overlays, the saved re-check list, slide and PDF export, shared cases, VUS tier numbers, accounts.
 
 ## Lesson set for the MVP (dropped 2026-11-22, kept as history)
 

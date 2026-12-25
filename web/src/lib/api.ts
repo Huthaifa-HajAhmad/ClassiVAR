@@ -18,7 +18,6 @@ export const ENDPOINT_LABELS: Record<LookupEndpoint, string> = {
   cspec: 'ClinGen CSPEC',
   gnomad: 'gnomAD v4.1',
   protvar: 'EMBL-EBI ProtVar',
-  myvariant: 'MyVariant.info',
   vep: 'Ensembl VEP (REVEL, SpliceAI & PubMed)',
 };
 
@@ -32,7 +31,6 @@ const ENDPOINT_VALUE_TYPES: Record<LookupEndpoint, string> = {
   cspec: 'gene symbol',
   gnomad: 'GRCh38 NC_ genomic HGVS',
   protvar: 'GRCh38 NC_ genomic HGVS',
-  myvariant: 'GRCh38 NC_ genomic HGVS',
   vep: 'GRCh38 NC_ genomic HGVS',
 };
 

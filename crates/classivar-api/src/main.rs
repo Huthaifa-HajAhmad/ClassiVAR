@@ -8,7 +8,7 @@ use axum::extract::{DefaultBodyLimit, Path, rejection::JsonRejection};
 use axum::http::{HeaderName, StatusCode, header::CACHE_CONTROL};
 use axum::{Json, Router, routing::post};
 use classivar_core::variant::{self, Build, Substitution};
-use classivar_sources::{Fetched, SourceError, allele_registry, clinvar, gnomad, myvariant, protvar, vep};
+use classivar_sources::{Fetched, SourceError, allele_registry, clinvar, gnomad, protvar, vep};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
@@ -91,7 +91,7 @@ fn lookup(provider: &str, query: &str, build: Option<Build>) -> Results {
     match provider {
         "registry" => registry(query, build),
         "clinvar" => reports(query),
-        "vep" | "myvariant" | "protvar" | "gnomad" => annotations(provider, query),
+        "vep" | "protvar" | "gnomad" => annotations(provider, query),
         _ => genes::search(provider, query),
     }
 }
@@ -187,7 +187,6 @@ fn annotations(provider: &str, query: &str) -> Results {
     let allele = Substitution::from_grch38(query)
         .ok_or_else(|| Failure::Invalid("Use a single substitution on a GRCh38 chromosome accession.".into()))?;
     let (source, mut findings) = match provider {
-        "myvariant" => ("MyVariant.info", myvariant::lookup(allele)?),
         "protvar" => ("EMBL-EBI ProtVar", protvar::lookup(allele)?),
         "gnomad" => ("gnomAD v4.1", gnomad::lookup(allele)?),
         _ => ("Ensembl VEP", vep::lookup(allele)?),
