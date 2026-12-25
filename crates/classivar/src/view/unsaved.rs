@@ -38,6 +38,7 @@ impl Workbench {
     /// first elsewhere, but here the curator has just asked to leave).
     pub(super) fn close_requested(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !self.would_lose_work(cx) {
+            self.discard_copy(cx);
             return true;
         }
         if self.confirm.is_some() {
@@ -51,7 +52,7 @@ impl Workbench {
     /// Would closing the window now throw work away? A case that was saved or
     /// opened is compared with its file. A case never saved holds work as soon
     /// as it holds any data.
-    fn would_lose_work(&self, cx: &App) -> bool {
+    pub(super) fn would_lose_work(&self, cx: &App) -> bool {
         match self.saved_case {
             Some(_) => self.has_unsaved_changes(cx),
             None => self.has_case_data(cx),

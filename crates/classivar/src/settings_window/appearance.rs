@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, TextSize};
+use crate::settings::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, RecoveryCopy, TextSize};
 use gpui_kit::component::ThemeMode;
 
 impl SettingsWindow {
@@ -61,6 +61,39 @@ impl SettingsWindow {
             .child(row("Evidence panel", width, cx))
             .child(row("Chart", picture, cx))
             .child(layout_preview(p, cx))
+    }
+
+    pub(super) fn recovery(&self, cx: &mut Context<Self>) -> Div {
+        let p = settings::current(cx);
+        let choice = self.choices(
+            "recovery-copy",
+            RecoveryCopy::ALL,
+            p.recovery,
+            RecoveryCopy::label,
+            |p, v| p.recovery = v,
+            cx,
+        );
+        let place = crate::view::recovery::copy_path(cx)
+            .map_or_else(|| "No configuration folder is available.".to_string(), |path| path.display().to_string());
+        let text = |words: String| crate::look::body().text_color(cx.theme().muted_foreground).child(words);
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(crate::look::title().child("Recovery"))
+            .child(row("Keep a recovery copy of unsaved work", choice, cx))
+            .child(text(
+                "While a case has unsaved changes, ClassiVAR writes a copy every few seconds. \
+                 After a crash it offers to restore that copy. Saving, clearing or closing the case deletes it, \
+                 and so does turning this off."
+                    .into(),
+            ))
+            .child(text(
+                "The copy holds the whole case: variant, gene, condition, lab reports and your notes. \
+                 It is not encrypted. Anyone who can read your files on this computer can read it."
+                    .into(),
+            ))
+            .child(text(format!("Place: {place}")))
     }
 
     fn choices<T: Copy + PartialEq + 'static>(

@@ -1,5 +1,5 @@
 use super::{Section, SettingsWindow};
-use crate::settings::{self, Appearance, Density, Preferences, TextSize};
+use crate::settings::{self, Appearance, Density, Preferences, RecoveryCopy, TextSize};
 use classivar_core::RuleSet;
 use gpui::{TestAppContext, VisualTestContext};
 use gpui_kit::component::{ActiveTheme, ThemeMode};
@@ -103,7 +103,8 @@ fn keyboard_changes_the_theme_and_escape_closes_settings(cx: &mut TestAppContext
     let handle = cx.windows()[0];
     let vcx = VisualTestContext::from_window(handle, cx).into_mut();
     draw(vcx);
-    for _ in 0..6 {
+    // Five section tabs come first, then Light and Dark.
+    for _ in 0..Section::ALL.len() + 2 {
         vcx.simulate_keystrokes("tab");
         draw(vcx);
     }
@@ -172,6 +173,7 @@ fn resetting_one_section_preserves_the_other_and_help_has_no_reset(cx: &mut Test
         picture: settings::Picture::Track,
         density: Density::Compact,
         panel_width: settings::PanelWidth::Wide,
+        recovery: RecoveryCopy::On,
     };
     for section in Section::ALL {
         view.update_in(vcx, |view, window, cx| {
@@ -185,6 +187,7 @@ fn resetting_one_section_preserves_the_other_and_help_has_no_reset(cx: &mut Test
                 picture: custom.picture,
                 density: custom.density,
                 panel_width: custom.panel_width,
+                recovery: custom.recovery,
                 ..Default::default()
             },
             Section::Layout => Preferences {
@@ -192,6 +195,7 @@ fn resetting_one_section_preserves_the_other_and_help_has_no_reset(cx: &mut Test
                 interface_font: custom.interface_font,
                 number_font: custom.number_font,
                 text_size: custom.text_size,
+                recovery: custom.recovery,
                 ..Default::default()
             },
             _ => {

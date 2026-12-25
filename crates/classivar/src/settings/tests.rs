@@ -1,4 +1,4 @@
-use super::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, Preferences, TextSize};
+use super::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, Preferences, RecoveryCopy, TextSize};
 use gpui_kit::component::ThemeMode;
 
 #[test]
@@ -34,6 +34,7 @@ fn preferences_round_trip_without_losing_unrelated_keys() {
         text_size: TextSize::Largest,
         density: Density::Spacious,
         panel_width: PanelWidth::Wide,
+        recovery: RecoveryCopy::On,
     };
     let text = settings.to_text("future=value\ntheme=light\ntheme=dark\n");
     assert_eq!(Preferences::parse(&text), settings);

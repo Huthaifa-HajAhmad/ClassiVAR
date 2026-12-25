@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The desktop app can keep a recovery copy of unsaved work (Settings, Recovery). It is off by default, because the copy holds the whole case and is not encrypted. After a crash the app offers to restore or delete the copy. Saving, clearing or closing the case deletes it.
 - Rules 0.15.2-draft, still UNVERIFIED: the population worksheet uses an expert panel's PM2 limit for every inheritance. Before, it ignored the limit for a dominant disease and said only that the variant was present. It also asks for a frequency when none is typed, and a frequency of 0 counts only when you confirm that the variant is absent.
 - The browser's Result step says why today's class differs from an earlier report, change by change. You choose the report, or leave it on the latest one. When the report lists no criteria, the page says that it cannot know what changed.
 - The browser shows the 2015 combining table with today's evidence marked: which rows are met, and what a row still needs. Both explanations use the same words as the desktop app.
