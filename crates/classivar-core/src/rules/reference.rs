@@ -57,7 +57,7 @@ impl RuleSetRef {
         match self.compare(now) {
             RuleMatch::Same => None,
             RuleMatch::Unproven => Some(format!(
-                "Rule fingerprint unknown: this case names rules {saved}, but it does not record which copy of that file was used."
+                "Rule fingerprint unknown: this case names rules {saved}, the version in use, but nothing proves that it was the same copy of the file."
             )),
             RuleMatch::ContentDiffers => Some(format!(
                 "This case was saved with rules {saved}. The rule file in use has the same version but is not identical, so classes may differ from what you saw."
