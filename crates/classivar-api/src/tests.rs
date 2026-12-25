@@ -1,7 +1,8 @@
 use super::*;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
-use classivar_sources::{clingen, g2p, panelapp};
+use classivar_core::rules::GroupCount;
+use classivar_sources::{PopulationCounts, clingen, g2p, panelapp};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -173,7 +174,13 @@ fn g2p_and_panelapp_rows_suggest_an_inheritance_but_never_a_gene_answer() {
 
 #[test]
 fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
-    let finding = |measure| Finding { source: "Ensembl VEP".into(), text: "text".into(), pmids: vec![], measure };
+    let finding = |measure| Finding {
+        source: "Ensembl VEP".into(),
+        text: "text".into(),
+        pmids: vec![],
+        measure,
+        population: None,
+    };
     let score = |tool| Some(Measure::Score { tool, value: 0.828 });
     assert!(shown_from_vep(&finding(score(Tool::Revel))));
     assert!(shown_from_vep(&finding(score(Tool::SpliceAi))));
@@ -183,4 +190,13 @@ fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
     assert!(!shown_from_vep(&finding(None)));
     let item = sent(&annotation(finding(score(Tool::Revel))));
     assert_eq!(item["measure"], json!({"kind": "score", "tool": "revel", "value": 0.828}));
+    assert!(item.get("population").is_none());
+    let counts = PopulationCounts {
+        groups: vec![GroupCount { id: "afr".into(), observed: 1, tested: 75_032 }],
+        filtering_frequency: None,
+        filtering_group: None,
+        quality_warnings: vec![],
+    };
+    let item = sent(&annotation(Finding { population: Some(counts), ..finding(None) }));
+    assert_eq!(item["population"]["groups"], json!([{"id": "afr", "observed": 1, "tested": 75_032}]));
 }

@@ -6,6 +6,8 @@ export interface PopulationInput {
   alleles: number | null;
   filtering_frequency: number | null;
   absent: boolean;
+  /** A lookup saw copies of the allele, so it cannot be absent. */
+  seen: boolean;
   inheritance: Inheritance | null;
   architecture: {
     prevalence: number;

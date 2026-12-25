@@ -13,7 +13,7 @@ use crate::rules_bundle::{build_rules_bundle, hint_dto};
 
 pub use crate::helpers::{
     read_de_novo, read_functional_controls, read_locus, read_non_segregation, read_oddspath, read_pm3, read_population,
-    read_predictor,
+    read_population_groups, read_predictor,
 };
 
 fn to_json<T: serde::Serialize>(value: &T) -> Result<String, String> {

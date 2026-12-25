@@ -3,7 +3,7 @@
 
 use classivar_core::variant::VariantIdentity;
 use classivar_core::{Class, Condition, GeneDecision, Inheritance};
-use classivar_sources::{Measure, Support};
+use classivar_sources::{Measure, PopulationCounts, Support};
 use serde::Serialize;
 
 /// A lookup that worked. An empty `data` means the source has no record.
@@ -49,6 +49,9 @@ pub struct LookupItem {
     /// From the variant annotation sources.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub measure: Option<Measure>,
+    /// From gnomAD, with a count for each group.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub population: Option<PopulationCounts>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pmids: Option<Vec<u64>>,
 }

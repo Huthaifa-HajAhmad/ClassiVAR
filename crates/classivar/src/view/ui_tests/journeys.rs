@@ -70,6 +70,7 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
                     text: "Population sample · 0 of 476 copies carried the alternate allele.".into(),
                     pmids: vec![],
                     measure: None,
+                    population: None,
                 }])
             },
             cx,

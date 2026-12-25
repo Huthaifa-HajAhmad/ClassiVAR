@@ -197,6 +197,7 @@ fn annotation(finding: Finding) -> LookupItem {
         title: finding.source,
         detail: finding.text,
         measure: finding.measure,
+        population: finding.population,
         pmids: Some(finding.pmids),
         ..LookupItem::default()
     }

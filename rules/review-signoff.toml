@@ -1364,3 +1364,11 @@ kind = "ai"
 date = "2026-12-25"
 verdict = "not checked"
 note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:population_group"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry, and it names no gnomAD v4 groups."

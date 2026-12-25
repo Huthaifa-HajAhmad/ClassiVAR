@@ -1,3 +1,4 @@
+import type { CachedFinding, PrefetchCategory } from '../../lib/prefetch';
 import type { Inheritance } from '../../lib/types';
 import type { HelperTables } from '../../reviewEngine';
 import { DeNovoHelperForm, Pm3HelperForm } from './HelperCaseCountForms';
@@ -15,6 +16,8 @@ interface HelperPanelProps {
   tables: HelperTables;
   defaultInheritance: Inheritance | null;
   ba1Exception: boolean;
+  /** What the lookups found. A worksheet offers its values; the curator copies them. */
+  found: Record<PrefetchCategory, CachedFinding[]>;
   actions: HelperActions;
 }
 
@@ -34,6 +37,7 @@ export function HelperPanel({
   tables,
   defaultInheritance,
   ba1Exception,
+  found,
   actions,
 }: HelperPanelProps) {
   const showLocus = helperKey === 'locus' || stepId === 'case-data' || stepId === 'segregation';
@@ -53,11 +57,12 @@ export function HelperPanel({
           tables={tables}
           defaultInheritance={defaultInheritance}
           ba1Exception={ba1Exception}
+          found={found.population}
           actions={actions}
         />
       ) : null}
       {helperKey === 'predictor' ? (
-        <PredictorHelperForm tables={tables} actions={actions} />
+        <PredictorHelperForm tables={tables} found={found.predictors} actions={actions} />
       ) : null}
       {helperKey === 'functional' ? (
         <FunctionalHelperForm tables={tables} actions={actions} />

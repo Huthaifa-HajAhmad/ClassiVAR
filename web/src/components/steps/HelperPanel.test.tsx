@@ -31,6 +31,7 @@ function renderHelper(
       tables={tables}
       defaultInheritance={defaultInheritance}
       ba1Exception={false}
+      found={{ population: [], predictors: [], 'variant-type': [] }}
       actions={makeActions()}
     />,
   );

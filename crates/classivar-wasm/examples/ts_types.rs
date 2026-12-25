@@ -40,6 +40,7 @@ fn main() {
     types!(cfg, SegregationKindDto, LocusTableDto, NonSegregationSituationDto, NonSegregationTableDto);
     types!(cfg, DeNovoPhenotypeDto, DeNovoTableDto, Pm3RowDto, Pm3TableDto, HelperTablesDto);
     types!(cfg, EvidenceReadingDto, PopulationFindingDto, PopulationResultDto, LocusChoiceDto, LocusReadingDto);
+    types!(cfg, rules::GroupFrequency, rules::ContinentalReading);
     types!(cfg, NonSegregationReadingDto, DeNovoReadingDto, Pm3ReadingDto);
     types!(cfg, VerdictDto, ReportComparisonDto, TableNeedDto, TableLineDto, TableGroupDto, CombiningTableDto);
     limits!(MAX_VARIANT_CHARS, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_GENE_SYMBOL_CHARS, MAX_REASON_CHARS);

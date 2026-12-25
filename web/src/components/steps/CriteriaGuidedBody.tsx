@@ -15,7 +15,7 @@ interface CriteriaGuidedBodyProps {
   decisions: Record<string, string>;
   stepPlan: StepPlan | undefined;
   observations: Observation[];
-  retrievedByCategory?: Record<PrefetchCategory, CachedFinding[]>;
+  retrievedByCategory: Record<PrefetchCategory, CachedFinding[]>;
   bundle: RulesBundle | null;
   caseFile: CaseFile;
   ba1Exception: boolean;
@@ -39,10 +39,8 @@ export function CriteriaGuidedBody({
 }: CriteriaGuidedBodyProps) {
   const currentGroup = grouped[safeIndex];
   const groupId = currentGroup?.group.id;
-  const retrievedFindings =
-    retrievedByCategory && (groupId === 'population' || groupId === 'variant-type' || groupId === 'predictors')
-      ? retrievedByCategory[groupId]
-      : [];
+  // Only some steps have a category of retrieved findings.
+  const retrievedFindings = retrievedByCategory[groupId as PrefetchCategory] ?? [];
 
   return (
     <>
@@ -92,6 +90,7 @@ export function CriteriaGuidedBody({
           tables={bundle.helpers}
           defaultInheritance={caseFile.condition?.inheritance ?? null}
           ba1Exception={ba1Exception}
+          found={retrievedByCategory}
           actions={helperActions}
         />
       ) : null}
