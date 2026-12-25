@@ -2,9 +2,12 @@
 
 Usage: python scripts/third_party_notices.py [--check]
 With --check nothing is written; the script fails when the file is out of date.
+Run both on Windows: cargo picks the packages that macros need for the computer it runs
+on, so other systems list a few different ones.
 The full licence texts are a separate file, see scripts/third-party-notices.ps1.
 """
 
+import difflib
 import json
 from pathlib import Path
 import subprocess
@@ -72,7 +75,8 @@ def main():
     if "--check" not in sys.argv:
         NOTICES.write_text(text, encoding="utf-8", newline="\n")
         print(f"Wrote {NOTICES}.")
-    elif NOTICES.read_text("utf-8") != text:
+    elif (written := NOTICES.read_text("utf-8")) != text:
+        print(*difflib.unified_diff(written.splitlines(), text.splitlines(), lineterm="", n=0), sep="\n")
         sys.exit(f"{NOTICES} is out of date. Run scripts/third-party-notices.ps1, which also updates the licence texts.")
 
 

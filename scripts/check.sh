@@ -9,7 +9,6 @@ cargo build --workspace --locked
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/check_quality.py
 python3 -B scripts/check_repo.py
-python3 -B scripts/third_party_notices.py --check
 cargo test --manifest-path fuzz/Cargo.toml --locked
 sh crates/classivar-wasm/build-wasm.sh
 node crates/classivar-wasm/tests/verify-wasm.mjs

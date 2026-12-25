@@ -41,7 +41,6 @@ jobs:
       # The rule-version check compares with main.
       - run: git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - run: python3 -B scripts/check_repo.py
-      - run: python3 -B scripts/third_party_notices.py --check
       # The parsers must refuse damaged input without a panic. The long random runs are weekly (robustness.yml).
       - run: rustfmt --edition 2024 --check fuzz/src/lib.rs fuzz/tests/replay.rs fuzz/fuzz_targets/*.rs
       - run: cargo clippy --manifest-path fuzz/Cargo.toml --all-targets --locked --features libfuzzer -- -D warnings
@@ -78,6 +77,9 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --workspace --locked
+      # The list is written on Windows. Cargo lists a few other packages on other systems.
+      - run: python -B scripts/third_party_notices.py --check
+        if: runner.os == 'Windows'
 
   # Builds and links the real program, which the test run does not do.
   build:
