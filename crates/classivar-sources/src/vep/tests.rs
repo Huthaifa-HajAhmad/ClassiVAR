@@ -170,3 +170,9 @@ fn extracts_revel_and_spliceai_and_rejects_out_of_range_scores() {
         .unwrap()["revel"] = serde_json::json!(1.5);
     assert!(read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).is_err());
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    let snv = change("1", 11_796_321, "G", "A");
+    crate::damaged::survives(RS1801133_A, |body| read(200, body, &snv).is_ok());
+}

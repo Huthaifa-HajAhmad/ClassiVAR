@@ -15,6 +15,8 @@ pub mod allele_registry;
 pub mod clingen;
 pub mod clinvar;
 pub mod cspec;
+#[cfg(test)]
+mod damaged;
 mod date;
 pub mod g2p;
 pub mod gnomad;

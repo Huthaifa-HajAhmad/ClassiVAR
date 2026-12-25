@@ -191,4 +191,9 @@ mod tests {
         let results = lookup(allele()).unwrap();
         assert!(results.iter().any(|f| !f.pmids.is_empty()));
     }
+
+    #[test]
+    fn damaged_answers_are_refused_or_read_without_a_panic() {
+        crate::damaged::survives(RESPONSE, |body| parse(body, allele()).is_ok());
+    }
 }

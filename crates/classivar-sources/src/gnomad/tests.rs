@@ -100,3 +100,8 @@ fn live_ryr1_gnomad_findings() {
     assert!(items.iter().any(|f| f.source == "gnomAD v4.1 exomes" && f.text.contains("alleles")), "{items:?}");
     assert!(items.iter().any(|f| f.source == "REVEL (gnomAD v4.1)"), "{items:?}");
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(RYR1_FIXTURE, |body| read_reply(200, body, ryr1()).is_ok());
+}

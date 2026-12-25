@@ -147,3 +147,8 @@ fn live_expert_panel_variants_resolve_and_their_hgvs_reads_back_to_the_same_alle
     assert!(alleles.len() >= 20, "the snapshot covers at least 20 panels");
     assert!(failures.is_empty(), "{} of {} failed:\n{}", failures.len(), alleles.len(), failures.join("\n"));
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(CA003404, |body| read_reply(200, body, "2026-11-21").is_ok());
+}

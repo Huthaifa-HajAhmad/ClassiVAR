@@ -104,3 +104,8 @@ fn live_ryr1_protvar_findings() {
     assert!(items.iter().any(|f| f.source == "AlphaMissense (ProtVar)" && f.text.contains("P21817")), "{items:?}");
     assert!(items.iter().any(|f| f.source == "CADD (ProtVar)" && f.text.contains("RYR1")), "{items:?}");
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(RYR1_FIXTURE, |body| read_reply(200, body, ryr1()).is_ok());
+}

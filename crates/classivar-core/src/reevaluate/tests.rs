@@ -99,6 +99,20 @@ fn a_strength_changed_by_the_curator_is_not_called_a_rule_change() {
 }
 
 #[test]
+fn only_a_move_from_the_2015_strength_to_todays_strength_is_a_rule_change() {
+    let reasons = |code: &str, from, to| {
+        rules().evidence_reasons(&record("Lab A", 2021, Class::Vus, &[(code, from)]), &applied(&[(code, to)]))
+    };
+    let changed = |code: &str, from, to| vec![Reason::StrengthChanged { code: code.into(), from, to }];
+    // PP3 ends at its rule strength, but the rules never gave it another one.
+    assert_eq!(reasons("PP3", Moderate, Supporting), changed("PP3", Moderate, Supporting));
+    // PM2 ends at today's strength, but did not start at its 2015 strength.
+    assert_eq!(reasons("PM2", Strong, Supporting), changed("PM2", Strong, Supporting));
+    // PM2 starts at its 2015 strength, but does not end at today's.
+    assert_eq!(reasons("PM2", Moderate, Strong), changed("PM2", Moderate, Strong));
+}
+
+#[test]
 fn no_verdict_without_records_or_without_todays_evidence() {
     assert_eq!(rules().reevaluate(&[], &applied(&[("PM2", Supporting)])).verdict, None);
     assert_eq!(rules().reevaluate(&sketch_records(), &[]).verdict, None);
