@@ -160,6 +160,7 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
             let more = record.pubmed.len().saturating_sub(MAX_PUBMED_IDS_WRITTEN);
             let more = if more > 0 { format!(" and {more} more") } else { String::new() };
             found.push(Finding {
+                population: None,
                 pmids: record.pubmed.iter().take(MAX_PUBMED_IDS_WRITTEN).copied().collect(),
                 measure: Some(Measure::Citations),
                 source: "PubMed (Ensembl VEP)".to_string(),

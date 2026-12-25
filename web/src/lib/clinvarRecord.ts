@@ -104,8 +104,9 @@ function isConditionLimited(original: Condition | null, kept: SavedRecord['condi
 }
 
 function isSourceLimited(original: Submission, kept: SavedRecord['source']): boolean {
+  if (!kept) return true;
   return (
-    kept?.accession !== original.accession.trim() ||
+    kept.accession !== original.accession.trim() ||
     kept.review_status !== original.review_status.trim() ||
     kept.last_evaluated !== trimmedOrNull(original.last_evaluated) ||
     kept.narrative !== original.narrative.trim() ||

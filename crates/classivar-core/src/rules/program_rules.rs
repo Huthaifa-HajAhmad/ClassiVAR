@@ -61,7 +61,9 @@ program_rule_ids!(SafetyRuleId {
 });
 
 program_rule_ids!(CalculationId {
-    /// The first five: see `population.rs`.
+    /// See `population_groups.rs`.
+    PopulationGroup = "population_group",
+    /// The next five: see `population.rs`.
     PopulationBa1 = "population_ba1",
     CredibleFrequencyDominant = "credible_frequency_dominant",
     CredibleFrequencyRecessive = "credible_frequency_recessive",

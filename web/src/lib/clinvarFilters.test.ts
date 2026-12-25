@@ -34,6 +34,21 @@ describe('filterClinVarSubmissions', () => {
     expect(shown({ statusFilter })).toEqual(expected);
   });
 
+  it.each([
+    ['same', ['same id']],
+    ['different', ['other id']],
+    ['unknown', ['other name', 'no condition']],
+  ] as const)('keeps the submissions whose condition is "%s"', (conditionFilter, expected) => {
+    const caseCondition = { name: 'Condition A', mondo: 'MONDO:0011450', inheritance: 'unknown' } as const;
+    const submissions: Submission[] = [
+      { ...base, accession: 'same id', condition: { ...caseCondition, name: 'Other words' } },
+      { ...base, accession: 'other id', condition: { ...caseCondition, mondo: 'MONDO:0015356' } },
+      { ...base, accession: 'other name', condition: { name: 'Condition B', inheritance: 'unknown' } },
+      { ...base, accession: 'no condition', condition: null },
+    ];
+    expect(shown({ conditionFilter, caseCondition }, submissions)).toEqual(expected);
+  });
+
   it('combines the filters', () => {
     expect(shown({ classFilter: 'classified', statusFilter: 'already_imported' })).toEqual(['vus']);
   });

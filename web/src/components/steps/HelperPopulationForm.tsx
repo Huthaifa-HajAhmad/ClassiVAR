@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import type { CachedFinding } from '../../lib/prefetch';
 import type { Inheritance } from '../../lib/types';
+import { copiesSeen, foundPopulation, originWhileUnchanged } from '../../lib/worksheetValues';
 import { readPopulation, type HelperTables } from '../../reviewEngine';
+import { FoundPopulationValues, type PopulationValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
-import { HelperReadingBar } from './HelperReadingBar';
 import {
   firstError,
   HelperInputError,
@@ -11,16 +13,20 @@ import {
   readSafely,
   SAFE_COUNT_MAX,
 } from './HelperValidation';
+import { NumberField } from './NumberField';
+import { PopulationResultList } from './PopulationResultList';
 
 export function PopulationHelperForm({
   tables,
   defaultInheritance,
   ba1Exception,
+  found,
   actions,
 }: {
   tables: HelperTables;
   defaultInheritance: Inheritance | null;
   ba1Exception: boolean;
+  found: readonly CachedFinding[];
   actions: HelperActions;
 }) {
   const [frequency, setFrequency] = useState('');
@@ -35,9 +41,20 @@ export function PopulationHelperForm({
   const [geneBa1, setGeneBa1] = useState('');
   const [geneBs1, setGeneBs1] = useState('');
   const [genePm2, setGenePm2] = useState('');
+  const [copied, setCopied] = useState<(PopulationValues & { absent: boolean }) | null>(null);
 
+  function useFound(values: PopulationValues) {
+    setFrequency(values.frequency);
+    setAlleles(values.alleles);
+    setFaf95(values.faf95);
+    setAbsent(false);
+    setCopied({ ...values, absent: false });
+  }
+  // A changed box or "Absent" is the curator's own answer, so the source is no longer named.
+  const origin = originWhileUnchanged(copied, { frequency, alleles, faf95, absent });
+
+  const inGnomad = useMemo(() => foundPopulation(found), [found]);
   const outcome = useMemo(() => {
-    if (!tables.population) return { result: null, error: null };
     const frac = (raw: string, label: string, example: string) =>
       parseOptionalNumber(raw, label, { min: 0, max: 1, example });
     const posFrac = (raw: string, label: string, example: string) =>
@@ -79,6 +96,7 @@ export function PopulationHelperForm({
           alleles: pAlleles.ok ? pAlleles.value : null,
           filtering_frequency: v(pFaf),
           absent,
+          seen: copiesSeen(found),
           inheritance,
           architecture,
           gene_ba1: v(pBa1),
@@ -90,11 +108,11 @@ export function PopulationHelperForm({
     );
     return safe.ok ? { result: safe.value, error: null } : { result: null, error: safe.error };
   }, [
-    tables.population,
     frequency,
     alleles,
     faf95,
     absent,
+    found,
     inheritance,
     prevalence,
     penetrance,
@@ -116,43 +134,30 @@ export function PopulationHelperForm({
           This variant is on ClinGen&apos;s BA1 exception list (July 2018). Do not apply BA1.
         </div>
       ) : null}
+      <FoundPopulationValues found={inGnomad} findings={found} onUse={useFound} />
       <div className="row" style={{ flexWrap: 'wrap', gap: '10px' }}>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Highest continental allele frequency
-          <input
-            id="helper-pop-af"
-            className="input"
-            type="number"
-            step="any"
-            value={frequency}
-            onChange={(e) => setFrequency(e.target.value)}
-            aria-label="Highest continental allele frequency"
-          />
-        </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Alleles tested in that group (allele number)
-          <input
-            id="helper-pop-alleles"
-            className="input"
-            type="number"
-            min="0"
-            value={alleles}
-            onChange={(e) => setAlleles(e.target.value)}
-            aria-label="Alleles tested in that group (allele number)"
-          />
-        </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Filtering AF (FAF95)
-          <input
-            id="helper-pop-faf95"
-            className="input"
-            type="number"
-            step="any"
-            value={faf95}
-            onChange={(e) => setFaf95(e.target.value)}
-            aria-label="Filtering allele frequency FAF95"
-          />
-        </label>
+        <NumberField
+          id="helper-pop-af"
+          label="Highest continental allele frequency"
+          step="any"
+          value={frequency}
+          onChange={setFrequency}
+        />
+        <NumberField
+          id="helper-pop-alleles"
+          label="Alleles tested in that group (allele number)"
+          min="0"
+          value={alleles}
+          onChange={setAlleles}
+        />
+        <NumberField
+          id="helper-pop-faf95"
+          label="Filtering AF (FAF95)"
+          spokenLabel="Filtering allele frequency FAF95"
+          step="any"
+          value={faf95}
+          onChange={setFaf95}
+        />
       </div>
       <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
         <input
@@ -236,38 +241,7 @@ export function PopulationHelperForm({
       {error ? (
         <HelperInputError id="helper-pop-error" message={error} />
       ) : result ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {result.maxCredibleFrequency !== null ? (
-            <span className="t-caption">
-              Max credible frequency: {result.maxCredibleFrequency.toExponential(3)}
-            </span>
-          ) : null}
-          {result.findings.map((finding) => (
-            <div
-              key={finding.code}
-              className="row"
-              style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}
-            >
-              <span className="t-caption">
-                <strong>{finding.code}:</strong> {finding.why}
-              </span>
-              {finding.reading ? (
-                <HelperReadingBar
-                  id={`btn-helper-pop-${finding.code}`}
-                  reading={finding.reading}
-                  reason={`Population helper: ${finding.why}`}
-                  rivals={actions.rivalsFor(finding.reading.code)}
-                  kept={actions.isKept(finding.reading.code)}
-                  onApply={actions.onApply}
-                  onReplace={actions.onReplace}
-                  onKeep={actions.onKeep}
-                  onReconsider={actions.onReconsider}
-                  primary={false}
-                />
-              ) : null}
-            </div>
-          ))}
-        </div>
+        <PopulationResultList result={result} origin={origin} actions={actions} />
       ) : null}
     </div>
   );

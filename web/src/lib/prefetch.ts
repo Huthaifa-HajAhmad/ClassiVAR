@@ -1,4 +1,4 @@
-import type { Measure, Tool } from '../generated/lookup';
+import type { Measure, PopulationCounts, Tool } from '../generated/lookup';
 import { getCachedLookup, getLookupFailure, lookupCacheKey, performLookup } from './api';
 import { isSingleSubstitutionGrch38, isValidGeneSymbol } from './caseHelpers';
 import {
@@ -27,6 +27,7 @@ export interface CachedFinding {
   title: string;
   detail: string;
   measure: Measure;
+  population?: PopulationCounts;
   pmids: string[];
 }
 
@@ -154,7 +155,7 @@ function collectVariantFindings(
   const scoredByGnomad = new Set<Tool>();
   for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
     const cached = getCachedLookup(endpoint, query);
-    for (const { title, detail, measure, pmids = [] } of cached?.response.data ?? []) {
+    for (const { title, detail, measure, population, pmids = [] } of cached?.response.data ?? []) {
       if (!cached || !measure) continue;
       if (measure.kind === 'score') {
         // Ensembl repeats scores that gnomAD already gave.
@@ -168,6 +169,7 @@ function collectVariantFindings(
         title,
         detail,
         measure,
+        population,
         pmids: pmids.map(String),
       });
     }

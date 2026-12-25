@@ -140,6 +140,7 @@ fn references(rsid: String, citations: Citations) -> Result<Finding, SourceError
     let list = pmids.iter().map(u64::to_string).collect::<Vec<_>>().join(", ");
     let shown = if total > 20 { format!("First 20 of {total} PMIDs") } else { "PMIDs".to_owned() };
     Ok(Finding {
+        population: None,
         source: format!("dbSNP · {rsid}"),
         text: format!("Publications linked to the site · {shown} {list}"),
         pmids,

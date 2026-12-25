@@ -4,6 +4,7 @@
 
 use std::ops::RangeInclusive;
 
+use classivar_core::rules::GroupCount;
 use serde::Serialize;
 
 /// One public annotation for the checked allele. A curator chooses which to keep.
@@ -14,11 +15,26 @@ pub struct Finding {
     pub pmids: Vec<u64>,
     /// The same fact as `text`, in typed form. None when the source gave only words.
     pub measure: Option<Measure>,
+    /// The counts of each group, from a source that gives them.
+    pub population: Option<PopulationCounts>,
+}
+
+/// One allele in a population dataset, group by group.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PopulationCounts {
+    pub groups: Vec<GroupCount>,
+    /// The highest filtering allele frequency (FAF95) of any group. None when the source gives none.
+    pub filtering_frequency: Option<f64>,
+    /// The group with that frequency, as the source names it.
+    pub filtering_group: Option<String>,
+    /// Quality warnings of the source, in its own words. Empty when the record passed.
+    pub quality_warnings: Vec<String>,
 }
 
 impl Finding {
     pub(crate) fn new(source: impl Into<String>, text: impl Into<String>, measure: Option<Measure>) -> Self {
-        Self { source: source.into(), text: text.into(), pmids: Vec::new(), measure }
+        Self { source: source.into(), text: text.into(), pmids: Vec::new(), measure, population: None }
     }
 }
 
