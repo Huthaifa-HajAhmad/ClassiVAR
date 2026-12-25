@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCriteriaPlan } from '../../hooks/useCriteriaPlan';
 import {
   useCachedStepContext,
   useCriteriaWorkspaceState,
@@ -7,19 +7,16 @@ import {
 } from '../../hooks/useCriteriaWorkspaceState';
 import {
   applyCriterionToCase,
-  detailToCriterion,
-  dropSettledKeeps,
-  formatProgressWords,
   removeCriterionFromCase,
   replaceWithReading,
   setFactAnswer,
   setReviewDecision,
 } from '../../lib/criteria';
 import type { Applied, Assessment, CaseFile, Criterion, ReviewDecision, StepId, Strength } from '../../lib/types';
-import { checkGuideStrength, tryReviewPlan, tryRulesBundle, type RulesBundle } from '../../reviewEngine';
-import { IconChevronRight } from '../Icons';
+import { checkGuideStrength, type RulesBundle } from '../../reviewEngine';
 import { PageFrame } from '../PageFrame';
-import { buildGuidedGroups, CriteriaGuidedBody } from './CriteriaGuidedBody';
+import { CriteriaGuidedBody } from './CriteriaGuidedBody';
+import { CriteriaFilter, CriteriaStepFooter, CriteriaViewSwitch, ReviewProgress } from './CriteriaStepParts';
 import { CriterionRow } from './CriterionRow';
 import { CustomRulesPanel } from './CustomRulesPanel';
 import { FactsCard } from './FactsCard';
@@ -47,55 +44,28 @@ export function CriteriaStep({
   const localUi = useCriteriaWorkspaceState();
   const ui = uiState ?? localUi.state;
   const actions = uiActions ?? localUi.actions;
-  const { viewMode, groupIndex, filter, factsOpen, keptProposals, customBundle, drafts } = ui;
+  const { viewMode, filter, factsOpen, drafts } = ui;
   const { setViewMode, setGroupIndex, setFilter, setFactsOpen, setKeptProposals, setCustomBundle } = actions;
   const stepContext = useCachedStepContext(caseFile);
 
-  const bundle = useMemo(() => customBundle ?? tryRulesBundle(), [customBundle]);
-  const activeCriteria = useMemo(
-    () => (customBundle ? customBundle.criteria.map(detailToCriterion) : criteriaList),
-    [customBundle, criteriaList],
-  );
-  const detailByCode = useMemo(
-    () => new Map((bundle?.criteria ?? []).map((d) => [d.code, d])),
-    [bundle],
-  );
-  const grouped = useMemo(() => buildGuidedGroups(bundle, activeCriteria), [bundle, activeCriteria]);
-  const safeIndex = Math.min(groupIndex, Math.max(0, grouped.length - 1));
-  const plan = useMemo(() => {
-    void bundle; // Recompute when the active rule bundle changes inside WASM.
-    return tryReviewPlan(caseFile, safeIndex);
-  }, [caseFile, safeIndex, bundle]);
-  const currentGroup = grouped[safeIndex];
-  const nextGroup = grouped[safeIndex + 1];
-  const nextSuggested = plan?.nextStep ?? null;
-  const appliedMap = useMemo(() => new Map(caseFile.today.map((item) => [item.code, item])), [caseFile.today]);
-  const assessedMap = useMemo(() => new Map(assessment.items.map((item) => [item.code, item])), [assessment.items]);
-  const countedTotal = useMemo(
-    () => assessment.items.filter((item) => item.counted).length,
-    [assessment.items],
-  );
+  const {
+    bundle,
+    activeCriteria,
+    detailByCode,
+    grouped,
+    safeIndex,
+    plan,
+    currentGroup,
+    nextGroup,
+    appliedMap,
+    assessedMap,
+    countedTotal,
+    rivalsMap,
+    effectiveKept,
+    stepObservations,
+    visibleCriteria,
+  } = useCriteriaPlan(caseFile, criteriaList, assessment, ui);
   const decisions = caseFile.review?.decisions ?? {};
-  const rivalsMap = useMemo(() => plan?.rivals ?? {}, [plan]);
-  const effectiveKept = useMemo(() => dropSettledKeeps(keptProposals, rivalsMap), [keptProposals, rivalsMap]);
-
-  const stepObservations = useMemo(() => {
-    if (!currentGroup) return [];
-    const codes = new Set(currentGroup.items.map((c) => c.code));
-    return (caseFile.review?.observations ?? []).filter((obs) => obs.codes.some((code) => codes.has(code)));
-  }, [caseFile.review?.observations, currentGroup]);
-
-  const visibleCriteria = useMemo(() => {
-    if (viewMode === 'guided') return currentGroup?.items ?? [];
-    const q = filter.trim().toLowerCase();
-    if (!q) return activeCriteria;
-    return activeCriteria.filter(
-      (c) =>
-        c.code.toLowerCase().includes(q) ||
-        c.title.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q),
-    );
-  }, [viewMode, currentGroup, activeCriteria, filter]);
 
   function clearKept(code: string) {
     setKeptProposals((prev) => {
@@ -159,52 +129,24 @@ export function CriteriaStep({
       assessment={assessment}
       onGoTo={onGoTo}
       tools={
-        <div className="seg" role="group" aria-label="Criteria view mode">
-          <button id="btn-criteria-suggested" type="button" aria-pressed={viewMode === 'suggested'} onClick={() => setViewMode('suggested')}>Suggested</button>
-          <button id="btn-criteria-guided" type="button" aria-pressed={viewMode === 'guided'} onClick={() => setViewMode('guided')}>Guided</button>
-          <button id="btn-criteria-all" type="button" aria-pressed={viewMode === 'all'} onClick={() => setViewMode('all')}>All criteria</button>
-        </div>
+        <CriteriaViewSwitch viewMode={viewMode} onChange={setViewMode} />
       }
       footerRight={
-        viewMode === 'guided' && nextGroup ? (
-          <>
-            <span className="t-caption t-figure">{safeIndex + 1} of {grouped.length}</span>
-            <button id="btn-next-group" type="button" className="btn primary" onClick={() => setGroupIndex(safeIndex + 1)}>
-              Next · {nextGroup.group.label}
-              <IconChevronRight size={15} />
-            </button>
-          </>
-        ) : (
-          <button id="btn-next-result" type="button" className="btn primary" onClick={() => onGoTo('result')}>
-            Continue to Result
-            <IconChevronRight size={15} />
-          </button>
-        )
+        <CriteriaStepFooter
+          next={viewMode === 'guided' ? nextGroup : undefined}
+          position={`${safeIndex + 1} of ${grouped.length}`}
+          onNextGroup={() => setGroupIndex(safeIndex + 1)}
+          onResult={() => onGoTo('result')}
+        />
       }
     >
       {plan ? (
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <span className="t-caption t-figure">
-            Review progress: {formatProgressWords(plan.totalProgress)} ({countedTotal} counted —
-            not confidence in a class)
-          </span>
-          {viewMode === 'guided' && nextSuggested && nextSuggested.index !== safeIndex ? (
-            <button id="btn-guided-next-suggested" type="button" className="btn quiet sm" onClick={() => setGroupIndex(nextSuggested.index)}>
-              Next suggested: {nextSuggested.name}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {plan?.ruleMismatch && plan.ruleMismatchMessage ? (
-        <div className="notice warning" role="alert">
-          {plan.ruleMismatchMessage}
-        </div>
-      ) : null}
-      {plan && plan.setAside.length > 0 ? (
-        <div className="notice" role="note">
-          Set aside from other rules (preserved, not counted): {plan.setAside.join(', ')}.
-        </div>
+        <ReviewProgress
+          plan={plan}
+          countedTotal={countedTotal}
+          suggestAfter={viewMode === 'guided' ? safeIndex : null}
+          onSelectGroup={setGroupIndex}
+        />
       ) : null}
 
       {viewMode !== 'all' && bundle ? (
@@ -243,20 +185,7 @@ export function CriteriaStep({
           onSelectGroup={setGroupIndex}
         />
       ) : (
-        <div className="field">
-          <label htmlFor="criteria-search" className="t-label">
-            Filter criteria
-          </label>
-          <input
-            id="criteria-search"
-            className="input"
-            type="search"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Search by code (e.g. PVS1) or description…"
-            aria-label="Filter criteria by code or description"
-          />
-        </div>
+        <CriteriaFilter value={filter} onChange={setFilter} />
       )}
 
       <div className="crit-list" style={viewMode === 'suggested' ? { display: 'none' } : undefined}>

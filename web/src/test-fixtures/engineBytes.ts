@@ -3,8 +3,10 @@
 const FS_MODULE: string = 'node:' + 'fs/promises';
 
 interface FileReader {
-  readFile(path: string): Promise<Uint8Array<ArrayBuffer>>;
-  readFile(path: string, encoding: string): Promise<string>;
+  readFile: {
+    (path: string): Promise<Uint8Array<ArrayBuffer>>;
+    (path: string, encoding: string): Promise<string>;
+  };
 }
 
 /** The compiled engine. */

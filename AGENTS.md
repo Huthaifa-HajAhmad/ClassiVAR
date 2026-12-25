@@ -87,6 +87,7 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 - The debug build once overflowed the 1 MB Windows stack. Keep render functions small; `build.rs` requests 16 MB as a second safety net.
 - Saved case files contain variant, gene and lab history. `*.classivar.json` is git-ignored; keep it that way. `CaseFile::from_json` caps field lengths and the record count. The variant, lab-name and year limits are public constants in `case.rs` that the app types against, so there is one number to change. The gene symbol shape is `classivar_sources::is_gene_symbol`.
 - The browser shows what the engine says. No points, class limits, predictor limits or lists of criteria in `web/src`: ask `rulesBundle`, `reviewPlan`, `readPredictor` or `assess`. `web/src/lib/noClinicalNumbers.test.ts` fails on a copy. A rule both apps need goes in `classivar-core`, once.
+- Imports in `web/src` point one way: components use hooks and `lib`, hooks use `lib`. Only `engine.ts`, `reviewEngine.ts` and `lib/variantNotation.ts` call the compiled engine. `npm run lint` checks both.
 - Never edit `web/src/generated/*.ts` by hand; `check_quality.py reports` fails when one is stale.
 - A number from a source reaches a screen as `Finding::measure`, never by searching the text.
 - `classivar-core`, `-sources`, `-wasm` and `-api` refuse `unsafe`, `unwrap`, `expect` and `panic!` outside tests.
@@ -113,7 +114,7 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 - CI (`.github/workflows/`) runs the merge gate on Windows and macOS, the browser tests and `cargo audit`. The Windows UI smoke test is not part of CI: run it yourself after a desktop UI change.
 - In a second checkout, set `CARGO_TARGET_DIR` to the first one's `target` folder: the desktop dependencies take about 6 GB and several minutes to build again.
 - Do not commit unless the user asks.
-- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py`. Remove each exception when the code meets the limit. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
+- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py` (Rust) and `web/eslint-suppressions.json` (browser app). Remove each exception when the code meets the limit; for the browser app, `npm --prefix web run lint -- --prune-suppressions` does it. Never add one for new code. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
 - Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. After a scripted edit, search for `â€` and `Â`.
 
 ## When you change behaviour
