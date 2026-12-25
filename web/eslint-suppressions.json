@@ -61,11 +61,6 @@
       "count": 1
     }
   },
-  "src/components/WorkspaceBody.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/WorkspaceContextBar.tsx": {
     "complexity": {
       "count": 1
@@ -299,16 +294,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/hooks/useCriteriaPlan.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/hooks/useCriteriaWorkspaceState.ts": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -33,16 +33,16 @@ export interface CriteriaWorkspaceActions {
   clearDraft: (code: string) => void;
 }
 
-export function useCriteriaWorkspaceState(options?: {
+interface ViewModeOwner {
   viewMode?: CriteriaViewMode;
   onChangeViewMode?: (mode: CriteriaViewMode) => void;
-}): {
-  state: CriteriaWorkspaceState;
-  actions: CriteriaWorkspaceActions;
-} {
-  const [localViewMode, setLocalViewMode] = useState<CriteriaViewMode>(options?.viewMode ?? 'guided');
-  const viewMode = options?.viewMode ?? localViewMode;
-  const onChangeViewMode = options?.onChangeViewMode;
+}
+
+/** The view of the criteria step: the owner's choice when it gives one, otherwise kept here. */
+function useViewMode(owner?: ViewModeOwner) {
+  const [localViewMode, setLocalViewMode] = useState<CriteriaViewMode>(owner?.viewMode ?? 'guided');
+  const viewMode = owner?.viewMode ?? localViewMode;
+  const onChangeViewMode = owner?.onChangeViewMode;
   const setViewMode = useCallback(
     (mode: CriteriaViewMode) => {
       setLocalViewMode(mode);
@@ -50,20 +50,12 @@ export function useCriteriaWorkspaceState(options?: {
     },
     [onChangeViewMode],
   );
-  const [groupIndex, setGroupIndex] = useState(0);
-  const [filter, setFilter] = useState('');
-  const [factsOpen, setFactsOpenState] = useState(false);
-  const [keptProposals, setKeptProposalsState] = useState<Set<string>>(() => new Set());
-  const [customBundle, setCustomBundle] = useState<RulesBundle | null>(null);
+  return { viewMode, setViewMode };
+}
+
+/** The unfinished input of each criterion editor, by criterion code. */
+function useCriterionDrafts() {
   const [drafts, setDrafts] = useState<Record<string, CriterionEditorDraft>>({});
-
-  const setFactsOpen = useCallback((updater: (prev: boolean) => boolean) => {
-    setFactsOpenState(updater);
-  }, []);
-
-  const setKeptProposals = useCallback((updater: (prev: Set<string>) => Set<string>) => {
-    setKeptProposalsState(updater);
-  }, []);
 
   const updateDraft = useCallback((code: string, patch: Partial<CriterionEditorDraft>) => {
     setDrafts((prev) => ({
@@ -79,6 +71,29 @@ export function useCriteriaWorkspaceState(options?: {
       delete next[code];
       return next;
     });
+  }, []);
+
+  return { drafts, updateDraft, clearDraft };
+}
+
+export function useCriteriaWorkspaceState(options?: ViewModeOwner): {
+  state: CriteriaWorkspaceState;
+  actions: CriteriaWorkspaceActions;
+} {
+  const { viewMode, setViewMode } = useViewMode(options);
+  const { drafts, updateDraft, clearDraft } = useCriterionDrafts();
+  const [groupIndex, setGroupIndex] = useState(0);
+  const [filter, setFilter] = useState('');
+  const [factsOpen, setFactsOpenState] = useState(false);
+  const [keptProposals, setKeptProposalsState] = useState<Set<string>>(() => new Set());
+  const [customBundle, setCustomBundle] = useState<RulesBundle | null>(null);
+
+  const setFactsOpen = useCallback((updater: (prev: boolean) => boolean) => {
+    setFactsOpenState(updater);
+  }, []);
+
+  const setKeptProposals = useCallback((updater: (prev: Set<string>) => Set<string>) => {
+    setKeptProposalsState(updater);
   }, []);
 
   return {

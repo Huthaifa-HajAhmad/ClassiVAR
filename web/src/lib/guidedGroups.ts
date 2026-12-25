@@ -1,5 +1,5 @@
 import type { RulesBundle } from '../reviewTypes';
-import type { Criterion } from './types';
+import type { Criterion, Observation } from './types';
 
 export interface GuidedEntry {
   group: { id: string; label: string; question: string; codes: readonly string[] };
@@ -25,4 +25,19 @@ export function buildGuidedGroups(
   const codes = activeCriteria.map((c) => c.code);
   const group = { id: 'all', label: 'All criteria', question: 'Which criteria does the evidence meet?', codes };
   return activeCriteria.length > 0 ? [{ group, items: activeCriteria, helper: null }] : [];
+}
+
+/** The criteria whose code, title or description contains the text; all of them for an empty search. */
+export function searchCriteria(criteria: Criterion[], text: string): Criterion[] {
+  const needle = text.trim().toLowerCase();
+  if (!needle) return criteria;
+  return criteria.filter(({ code, title, description }) =>
+    [code, title, description].some((part) => part.toLowerCase().includes(needle)),
+  );
+}
+
+/** The kept observations that name at least one of the criteria. */
+export function observationsForCriteria(observations: Observation[], criteria: Criterion[]): Observation[] {
+  const codes = new Set(criteria.map((c) => c.code));
+  return observations.filter((obs) => obs.codes.some((code) => codes.has(code)));
 }
