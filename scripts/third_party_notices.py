@@ -68,7 +68,7 @@ def notices(cargo, web):
 
 
 def main():
-    command = ["cargo", "tree", "--workspace", "--locked", "-e", "normal", "--target", "all",
+    command = ["cargo", "--color", "never", "tree", "--workspace", "--locked", "-e", "normal", "--target", "all",
                "--prefix", "none", "--format", "{p}|{l}"]
     tree = subprocess.check_output(command, encoding="utf-8")
     text = notices(cargo_packages(tree), web_packages(json.loads(WEB_LOCK.read_text("utf-8"))))
