@@ -6,8 +6,8 @@
 use axum::extract::{DefaultBodyLimit, Path, rejection::JsonRejection};
 use axum::http::{HeaderName, StatusCode, header::CACHE_CONTROL};
 use axum::{Json, Router, routing::post};
-use classivar_core::variant::{self, Build, Substitution};
-use classivar_sources::{Fetched, Finding, Measure, SourceError, Tool, allele_registry, clinvar, gnomad, protvar, vep};
+use classivar_core::variant::{self, Build, SmallChange};
+use classivar_sources::{Fetched, Finding, SourceError, allele_registry, clinvar, gnomad, protvar, vep};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Semaphore;
 
@@ -176,20 +176,23 @@ fn submission_detail(submission: &clinvar::ClinVarSubmission) -> String {
 }
 
 fn annotations(provider: &str, query: &str) -> Results {
-    let allele = Substitution::from_grch38(query)
-        .ok_or_else(|| Failure::Invalid("Use a single substitution on a GRCh38 chromosome accession.".into()))?;
-    let (source, findings) = match provider {
-        "protvar" => ("EMBL-EBI ProtVar", protvar::lookup(allele)?),
-        "gnomad" => ("gnomAD v4.1", gnomad::lookup(allele)?),
-        _ => ("Ensembl VEP", vep::lookup(allele)?.into_iter().filter(shown_from_vep).collect()),
+    let unsupported = || {
+        Failure::Invalid(
+            "Use one changed base, or an insertion, deletion or duplication of at most 49 bases, on a GRCh38 chromosome."
+                .into(),
+        )
+    };
+    let change = SmallChange::from_grch38(query).ok_or_else(unsupported)?;
+    let (source, findings) = match (provider, &change) {
+        ("protvar", SmallChange::Substitution(allele)) => ("EMBL-EBI ProtVar", protvar::lookup(*allele)?),
+        ("protvar", SmallChange::Indel(_)) => {
+            return Err(Failure::Invalid("ProtVar covers single-base changes only.".into()));
+        }
+        ("gnomad", _) => ("gnomAD v4.1", gnomad::lookup(&change)?),
+        _ => ("Ensembl VEP", vep::lookup(&change)?),
     };
     let value = findings.into_iter().map(annotation).collect();
     Ok(Fetched { source, fetched_on: classivar_sources::utc_today(), value })
-}
-
-/// The browser takes frequencies from gnomAD itself, and shows no SIFT or PolyPhen-2.
-fn shown_from_vep(finding: &Finding) -> bool {
-    matches!(finding.measure, Some(Measure::Score { tool: Tool::Revel | Tool::SpliceAi, .. } | Measure::Citations))
 }
 
 fn annotation(finding: Finding) -> LookupItem {

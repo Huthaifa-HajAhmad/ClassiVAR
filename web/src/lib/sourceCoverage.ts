@@ -29,8 +29,8 @@ export const SOURCE_COVERAGE: readonly SourceCoverageEntry[] = [
     categoryLabel: 'Population',
     name: 'gnomAD v4.1 (exomes & genomes via GraphQL)',
     status: 'available',
-    summary: 'Live GRCh38 SNV lookup returning AC, AN, AF, homozygote counts, FAF95 popmax, or explicit absence.',
-    limitations: 'GRCh38 SNVs only in this view. Verify site coverage before applying PM2.',
+    summary: 'Live GRCh38 lookup returning AC, AN, AF, homozygote counts, hemizygote counts on X and Y, FAF95 popmax, or explicit absence.',
+    limitations: 'Single-base changes, and insertions, deletions and duplications of at most 49 bases. Combined changes (delins) and larger variants need an external check. The two regions that X and Y share are listed under X only. Verify site coverage before applying PM2.',
   },
   {
     id: 'all-of-us',
@@ -74,8 +74,8 @@ export const SOURCE_COVERAGE: readonly SourceCoverageEntry[] = [
     categoryLabel: 'Consequence & MANE',
     name: 'MANE Select, REVEL, SpliceAI & PubMed (Allele Registry & Ensembl VEP)',
     status: 'partial',
-    summary: 'Allele Registry returns MANE Select transcript; Ensembl VEP returns REVEL, SpliceAI delta scores and dbSNP PubMed links (legacy SIFT/PolyPhen-2 retired from default web view).',
-    limitations: 'VEP lookup supports GRCh38 SNVs only; indels/structural variants require external checks.',
+    summary: 'Allele Registry returns MANE Select transcript; Ensembl VEP returns REVEL, SpliceAI delta scores and dbSNP PubMed links.',
+    limitations: 'Single-base changes, and insertions, deletions and duplications of at most 49 bases, on GRCh38. Combined changes (delins) and larger variants need an external check. REVEL covers single-base changes only.',
   },
   {
     id: 'gene-validity',

@@ -4,7 +4,7 @@
 
 use classivar_api::answer::{GeneLink, LookupFailed, LookupFound, LookupItem, Submission};
 use classivar_core::rules::GroupCount;
-use classivar_sources::{Measure, PopulationCounts, Support, Tool};
+use classivar_sources::{GroupHemizygotes, HemizygoteCounts, Measure, PopulationCounts, Support, Tool};
 use ts_rs::{Config, TS};
 
 fn print_type<T: TS>(cfg: &Config) {
@@ -21,6 +21,8 @@ fn main() {
     print_type::<Tool>(cfg);
     print_type::<Measure>(cfg);
     print_type::<GroupCount>(cfg);
+    print_type::<GroupHemizygotes>(cfg);
+    print_type::<HemizygoteCounts>(cfg);
     print_type::<PopulationCounts>(cfg);
     print_type::<Support>(cfg);
     print_type::<GeneLink>(cfg);
