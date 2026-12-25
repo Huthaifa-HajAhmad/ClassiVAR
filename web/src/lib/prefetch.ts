@@ -1,15 +1,14 @@
 import type { Measure, PopulationCounts, Tool } from '../generated/lookup';
 import { getCachedLookup, getLookupFailure, lookupCacheKey, performLookup } from './api';
-import { isSingleSubstitutionGrch38, isValidGeneSymbol } from './caseHelpers';
+import { isValidGeneSymbol } from './caseHelpers';
 import {
   geneLookupSuggestions,
   type ConditionSuggestion,
   type InheritanceSuggestion,
 } from './intake';
-import { GENE_ENDPOINTS, SUBSTITUTION_ENDPOINTS } from './lookupEndpoints';
+import { GENE_ENDPOINTS } from './lookupEndpoints';
+import { variantSourcesFor } from './variantNotation';
 import type { CaseFile, LookupEndpoint, VariantIdentity } from './types';
-
-export { isSingleSubstitutionGrch38 };
 
 export type PrefetchCategory = 'population' | 'variant-type' | 'predictors';
 
@@ -48,9 +47,9 @@ function geneTargets(symbol: string): PrefetchTarget[] {
   return isValidGeneSymbol(gene) ? GENE_ENDPOINTS.map((endpoint) => ({ endpoint, query: gene })) : [];
 }
 
-function substitutionTargets(hgvs: string | null): PrefetchTarget[] {
-  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return [];
-  return SUBSTITUTION_ENDPOINTS.map((endpoint) => ({ endpoint, query: hgvs.trim() }));
+function variantTargets(grch38: string | null | undefined): PrefetchTarget[] {
+  const query = grch38?.trim() ?? '';
+  return variantSourcesFor(query).map((endpoint) => ({ endpoint, query }));
 }
 
 function clinvarTargets(variation: number | null): PrefetchTarget[] {
@@ -62,7 +61,7 @@ function targetsForIdentity(identity: VariantIdentity | null | undefined): Prefe
   if (!identity) return [];
   return [
     ...geneTargets(identity.gene ?? ''),
-    ...substitutionTargets(identity.grch38),
+    ...variantTargets(identity.grch38),
     ...clinvarTargets(identity.clinvar_variation),
   ];
 }
@@ -159,8 +158,7 @@ function withoutRepeatedScores(findings: CachedFinding[]): CachedFinding[] {
 }
 
 function variantFindings(hgvs: string | null | undefined): CachedFinding[] {
-  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return [];
-  return withoutRepeatedScores(SUBSTITUTION_ENDPOINTS.flatMap((endpoint) => cachedFindings(endpoint, hgvs.trim())));
+  return withoutRepeatedScores(variantTargets(hgvs).flatMap(({ endpoint, query }) => cachedFindings(endpoint, query)));
 }
 
 export function readCachedStepContext(file: CaseFile): CachedStepContext {

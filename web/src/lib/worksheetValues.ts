@@ -1,5 +1,5 @@
 import type { ContinentalReading } from '../generated/engine';
-import type { Tool } from '../generated/lookup';
+import type { HemizygoteCounts, Tool } from '../generated/lookup';
 import { readPopulationGroups } from '../reviewEngine';
 import type { CachedFinding } from './prefetch';
 
@@ -17,6 +17,8 @@ export interface FoundPopulation {
   /** Some group carries the variant, also one that does not count for BA1. */
   seen: boolean;
   warnings: string[];
+  /** Null where people have two copies of the chromosome. */
+  hemizygotes: HemizygoteCounts | null;
 }
 
 /** A lookup saw at least one copy, in any group or in an overall frequency. The variant is then not absent. */
@@ -32,7 +34,7 @@ export function copiesSeen(findings: readonly CachedFinding[]): boolean {
 export function foundPopulation(findings: readonly CachedFinding[]): FoundPopulation | null {
   const finding = findings.find(({ population }) => population);
   if (!finding?.population) return null;
-  const { groups, filtering_frequency, filtering_group, quality_warnings } = finding.population;
+  const { groups, filtering_frequency, filtering_group, quality_warnings, hemizygotes } = finding.population;
   return {
     origin: originOf(finding),
     reading: readPopulationGroups(groups),
@@ -40,6 +42,7 @@ export function foundPopulation(findings: readonly CachedFinding[]): FoundPopula
     filteringGroup: filtering_group,
     seen: copiesSeen(findings),
     warnings: quality_warnings,
+    hemizygotes,
   };
 }
 

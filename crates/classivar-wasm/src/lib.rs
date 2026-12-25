@@ -169,9 +169,15 @@ pub fn recognize_variant_json(text: &str, selected_build: Option<String>) -> Res
     serde_json::to_string(&notation::recognize(text, selected)).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
-/// Is this a single-base change on a GRCh38 nuclear chromosome, the only form the
-/// frequency and prediction services are asked about?
+/// Is this a single-base change on a GRCh38 nuclear chromosome, the only form ProtVar covers?
 #[wasm_bindgen]
 pub fn is_grch38_substitution(hgvs: &str) -> bool {
     classivar_core::variant::Substitution::from_grch38(hgvs).is_some()
+}
+
+/// Is this a single-base change or a small insertion, deletion or duplication on a GRCh38
+/// nuclear chromosome, the forms gnomAD and Ensembl are asked about?
+#[wasm_bindgen]
+pub fn is_grch38_small_change(hgvs: &str) -> bool {
+    classivar_core::variant::SmallChange::from_grch38(hgvs).is_some()
 }

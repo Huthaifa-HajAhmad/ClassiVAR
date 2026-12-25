@@ -1,6 +1,7 @@
 import type { ContinentalReading, GroupFrequency } from '../../generated/engine';
 import type { CachedFinding } from '../../lib/prefetch';
 import { foundScores, type FoundPopulation } from '../../lib/worksheetValues';
+import { HemizygoteNote } from './HemizygoteNote';
 
 /** A retrieved value the curator may copy into the worksheet. Copying applies no criterion. */
 export interface PopulationValues {
@@ -59,15 +60,22 @@ function copiedFrom({ origin, filteringFrequency, filteringGroup, warnings }: Fo
   return `${origin}, highest group ${highest}${filtered}${warned}`;
 }
 
-export function FoundPopulationValues({
-  found,
-  findings,
-  onUse,
-}: {
+interface FoundPopulationProps {
   found: FoundPopulation | null;
   findings: readonly CachedFinding[];
   onUse: (values: PopulationValues) => void;
-}) {
+}
+
+export function FoundPopulationValues(props: FoundPopulationProps) {
+  return (
+    <>
+      <CopyablePopulation {...props} />
+      {props.found?.hemizygotes ? <HemizygoteNote counts={props.found.hemizygotes} /> : null}
+    </>
+  );
+}
+
+function CopyablePopulation({ found, findings, onUse }: FoundPopulationProps) {
   if (!found?.reading) {
     const text = nothingToCopy(found, findings);
     return text ? <p className="t-caption">{text}</p> : null;

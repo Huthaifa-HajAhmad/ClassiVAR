@@ -9,8 +9,8 @@ import {
   MAX_REVIEW_NAME_CHARS,
   MAX_VARIANT_CHARS,
 } from '../generated/engine';
-import { GENE_ENDPOINTS, SUBSTITUTION_ENDPOINTS } from './lookupEndpoints';
-import { isSingleSubstitutionGrch38, recognizeVariantNotation } from './variantNotation';
+import { GENE_ENDPOINTS } from './lookupEndpoints';
+import { recognizeVariantNotation, variantSourcesFor } from './variantNotation';
 export { isSingleSubstitutionGrch38 } from './variantNotation';
 export {
   formatLookupObservationFinding,
@@ -65,6 +65,15 @@ export function isValidGeneSymbol(value: string): boolean {
   return trimmed.length >= 1 && trimmed.length <= MAX_GENE_SYMBOL_CHARS && /^[A-Za-z0-9-]+$/.test(trimmed);
 }
 
+const SMALL_CHANGE =
+  'This lookup needs one changed base, or an insertion, deletion or duplication of at most 49 bases, on a GRCh38 chromosome (for example, NC_000017.11:g.43057065dup).';
+/** What a source needs, for the sources that are asked about the variant itself. */
+const VARIANT_FORMS: Partial<Record<LookupEndpoint, string>> = {
+  gnomad: SMALL_CHANGE,
+  vep: SMALL_CHANGE,
+  protvar: 'ProtVar covers single-base changes on a GRCh38 chromosome only (for example, NC_000019.10:g.38500636C>T).',
+};
+
 function registryQueryProblem(query: string, build?: GenomeBuild): string | null {
   if (build && build !== 'GRCh37' && build !== 'GRCh38') {
     return 'Choose GRCh37 or GRCh38 for the registry lookup.';
@@ -88,10 +97,10 @@ export function validateLookupQuery(
       ? null
       : 'ClinVar lookup requires a numeric variation ID (for example, 65979).';
   }
-  if (SUBSTITUTION_ENDPOINTS.includes(endpoint)) {
-    return isSingleSubstitutionGrch38(trimmed)
-      ? null
-      : 'This lookup requires a GRCh38 nuclear single-nucleotide substitution (for example, NC_000019.10:g.38500636C>T).';
+  const variantForm = VARIANT_FORMS[endpoint];
+  if (variantForm) {
+    const covered: readonly LookupEndpoint[] = variantSourcesFor(trimmed);
+    return covered.includes(endpoint) ? null : variantForm;
   }
   if (GENE_ENDPOINTS.includes(endpoint)) {
     return isValidGeneSymbol(trimmed)

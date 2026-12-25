@@ -3,16 +3,18 @@ import { compareConditions, validateLookupQuery } from './caseHelpers';
 import type { LookupEndpoint } from './types';
 
 const SUBSTITUTION = 'NC_000019.10:g.38500636C>T';
-const NEEDS_SUBSTITUTION =
-  'This lookup requires a GRCh38 nuclear single-nucleotide substitution (for example, NC_000019.10:g.38500636C>T).';
+const NEEDS_SMALL_CHANGE =
+  'This lookup needs one changed base, or an insertion, deletion or duplication of at most 49 bases, on a GRCh38 chromosome (for example, NC_000017.11:g.43057065dup).';
+const NEEDS_ONE_BASE =
+  'ProtVar covers single-base changes on a GRCh38 chromosome only (for example, NC_000019.10:g.38500636C>T).';
 const NEEDS_GENE = 'Enter a valid gene symbol (for example, RYR1 or BRCA1).';
 
 describe('validateLookupQuery', () => {
   it.each<[LookupEndpoint, string, string]>([
     ['clinvar', ' 65979 ', 'ClinVar lookup requires a numeric variation ID (for example, 65979).'],
-    ['gnomad', ` ${SUBSTITUTION} `, NEEDS_SUBSTITUTION],
-    ['protvar', SUBSTITUTION, NEEDS_SUBSTITUTION],
-    ['vep', SUBSTITUTION, NEEDS_SUBSTITUTION],
+    ['gnomad', ` ${SUBSTITUTION} `, NEEDS_SMALL_CHANGE],
+    ['protvar', SUBSTITUTION, NEEDS_ONE_BASE],
+    ['vep', SUBSTITUTION, NEEDS_SMALL_CHANGE],
     ['clingen', ' RYR1 ', NEEDS_GENE],
     ['g2p', 'RYR1', NEEDS_GENE],
     ['panelapp-uk', 'RYR1', NEEDS_GENE],

@@ -1,0 +1,184 @@
+{
+ "data": {
+  "variant": {
+   "variant_id": "X-154535277-T-C",
+   "flags": [],
+   "joint": {
+    "ac": 20668,
+    "an": 1210053,
+    "homozygote_count": 2270,
+    "hemizygote_count": 5488,
+    "filters": [],
+    "faf95": {
+     "popmax": 0.3149476999999998,
+     "popmax_population": "afr"
+    },
+    "populations": [
+     {
+      "id": "remaining",
+      "ac": 1035,
+      "an": 47608,
+      "hemizygote_count": 261
+     },
+     {
+      "id": "amr",
+      "ac": 997,
+      "an": 45858,
+      "hemizygote_count": 260
+     },
+     {
+      "id": "fin",
+      "ac": 0,
+      "an": 46741,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "ami",
+      "ac": 0,
+      "an": 679,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "eas",
+      "ac": 0,
+      "an": 33779,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "mid",
+      "ac": 50,
+      "an": 4345,
+      "hemizygote_count": 18
+     },
+     {
+      "id": "sas",
+      "ac": 35,
+      "an": 56853,
+      "hemizygote_count": 20
+     },
+     {
+      "id": "asj",
+      "ac": 1,
+      "an": 22035,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "afr",
+      "ac": 18190,
+      "an": 57053,
+      "hemizygote_count": 4812
+     },
+     {
+      "id": "nfe",
+      "ac": 360,
+      "an": 895102,
+      "hemizygote_count": 117
+     },
+     {
+      "id": "nfe_XX",
+      "ac": 243,
+      "an": 611626,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "nfe_XY",
+      "ac": 117,
+      "an": 283476,
+      "hemizygote_count": 117
+     },
+     {
+      "id": "",
+      "ac": 20668,
+      "an": 1210053,
+      "hemizygote_count": 5488
+     },
+     {
+      "id": "XX",
+      "ac": 15180,
+      "an": 812438,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "XY",
+      "ac": 5488,
+      "an": 397615,
+      "hemizygote_count": 5488
+     },
+     {
+      "id": "XX",
+      "ac": 15180,
+      "an": 812438,
+      "hemizygote_count": 0
+     },
+     {
+      "id": "XY",
+      "ac": 5488,
+      "an": 397615,
+      "hemizygote_count": 5488
+     }
+    ]
+   },
+   "exome": {
+    "ac": 10515,
+    "an": 1098138,
+    "af": 0.00957529927932555,
+    "homozygote_count": 1139,
+    "hemizygote_count": 2770,
+    "filters": [],
+    "faf95": {
+     "popmax": 0.31972589999999945,
+     "popmax_population": "afr"
+    }
+   },
+   "genome": {
+    "ac": 10153,
+    "an": 111915,
+    "af": 0.09072063619711387,
+    "homozygote_count": 1131,
+    "hemizygote_count": 2718,
+    "filters": [],
+    "faf95": {
+     "popmax": 0.3078564099999998,
+     "popmax_population": "afr"
+    }
+   },
+   "in_silico_predictors": [
+    {
+     "id": "cadd",
+     "value": "4.20",
+     "flags": []
+    },
+    {
+     "id": "revel_max",
+     "value": "0.274",
+     "flags": []
+    },
+    {
+     "id": "spliceai_ds_max",
+     "value": "0.00",
+     "flags": []
+    },
+    {
+     "id": "pangolin_largest_ds",
+     "value": "0.00",
+     "flags": []
+    },
+    {
+     "id": "phylop",
+     "value": "0.354",
+     "flags": []
+    },
+    {
+     "id": "sift_max",
+     "value": "0.380",
+     "flags": []
+    },
+    {
+     "id": "polyphen_max",
+     "value": "0.00",
+     "flags": []
+    }
+   ]
+  }
+ }
+}
