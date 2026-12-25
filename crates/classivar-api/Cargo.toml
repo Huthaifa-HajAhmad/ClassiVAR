@@ -24,6 +24,8 @@ tower = { version = "0.5", features = ["util"] }
 [features]
 # Only for the `lookup_types` example, which writes `web/src/generated/lookup.ts`.
 ts = ["dep:ts-rs", "classivar-sources/ts"]
+# For the browser test in `web/tests/e2e/service_test.py`: recorded answers, no network.
+recorded = ["classivar-sources/recorded"]
 
 [[example]]
 name = "lookup_types"

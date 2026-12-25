@@ -34,8 +34,9 @@ powershell -ExecutionPolicy Bypass -File crates/classivar-wasm/build-wasm.ps1   
 cargo run -p classivar-wasm --features ts --example ts_types > web/src/generated/engine.ts   # after changing a DTO or a saved-case type (use Git Bash: PowerShell writes a BOM)
 cargo run -p classivar-api --features ts --example lookup_types > web/src/generated/lookup.ts   # after changing what the lookup service sends (Git Bash)
 npm --prefix web run dev                               # browser app on port 5173; lookups also need: cargo run -p classivar-api
+python -B web/tests/e2e/run.py                          # the built web app in a real browser, also against the real lookup service with recorded answers (needs Playwright; headless)
+python scripts/record_lookups.py                       # refresh those answers from the live services (network)
 npm --prefix web test                                  # also: run lint, run unused, run typecheck, run build
-python -B web/tests/e2e/run.py                         # offline browser tests of the built app (needs Playwright; headless)
 cargo packager -p classivar --release -f nsis   # Windows installer in target/packages (needs cargo-packager)
 ```
 
