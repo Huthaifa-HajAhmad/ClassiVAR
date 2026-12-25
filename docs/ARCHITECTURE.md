@@ -10,7 +10,7 @@ The browser requests guided steps, prioritized questions, facts, strength limits
 
 ### One source for each rule
 
-The desktop and the browser call the same functions. `carry.rs` moves saved evidence onto today's rules, `case/next_step.rs` picks the next open question, `RuleSet::rivals` names criteria that cannot stand together and `variant::parse` reads a variant description. The browser receives the last one through `recognize_variant_json`.
+The desktop and the browser call the same functions. `combining_table/explain.rs` and `reevaluate/explain.rs` hold the words that explain a class, `carry.rs` moves saved evidence onto today's rules, `case/next_step.rs` picks the next open question, `RuleSet::rivals` names criteria that cannot stand together and `variant::parse` reads a variant description. The browser receives the last one through `recognize_variant_json`.
 
 `crates/classivar-wasm/examples/ts_types.rs` writes `web/src/generated/engine.ts` from the Rust types: the TypeScript types and the size limits. The merge gate fails when the file is stale. `web/src/lib/noClinicalNumbers.test.ts` fails when points, limits or criterion lists are copied into the web source, because a copy would ignore a changed or custom rule file.
 
@@ -137,7 +137,7 @@ ClassiVAR/
 │  │     ├─ condition.rs   a condition (name, MONDO id, inheritance) and how a record's condition compares with the case's
 │  │     ├─ variant/       notation.rs (what was typed), accessions.rs (builds and RefSeq chromosome accessions), query.rs (the Allele Registry question; VCF and SPDI to HGVS), identity.rs (the saved identity)
 │  │     ├─ benchmark.rs   expert-panel classifications scored from their own criteria; tests/erepo_benchmark.rs holds the floors on a dated snapshot (tests/data)
-│  │     └─ reevaluate.rs  reported variant: records vs today, reasons, verdict; records for another condition are never compared
+│  │     └─ reevaluate.rs  reported variant: records vs today, reasons, verdict; records for another condition are never compared (choose.rs picks the report, explain.rs words the answer)
 │  ├─ classivar-sources/   lookups: ClinGen, G2P, PanelApp, ClinGen Allele Registry, ClinVar (source + date, or a clear failure)
 │  │  └─ src/              lib.rs (shared HTTP rules), clingen.rs, g2p.rs, panelapp.rs, allele_registry.rs, clinvar.rs (VCV XML read with roxmltree); fixtures in tests/fixtures
 │  └─ classivar/           the desktop app (GPUI Kit)

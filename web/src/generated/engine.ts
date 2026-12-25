@@ -316,6 +316,55 @@ export type DeNovoReading = { points: number, evidence: EvidenceReading | null, 
 
 export type Pm3Reading = { points: number, evidence: EvidenceReading | null, };
 
+export type ComparisonVerdict = { symbol: string, title: string, detail: string, 
+/**
+ * Set when the report's condition is not confirmed to be the case's.
+ */
+caution: string | null, };
+
+/**
+ * Today compared with one earlier report. `note` says what is missing when there is no `verdict`.
+ */
+export type ReportComparison = { 
+/**
+ * Reports that may be compared, as places in the case's list: those not for another condition.
+ */
+comparable: Array<number>, 
+/**
+ * The report in use: the curator's choice, or the only one the dates allow to be the latest.
+ */
+compared: number | null, verdict: ComparisonVerdict | null, 
+/**
+ * What differs, one sentence each.
+ */
+changes: Array<string>, note: string | null, };
+
+export type TableNeed = { held: number, asked: number, };
+
+export type TableLine = { text: string, met: boolean, 
+/**
+ * Who added the row after 2015, and what a part-way row still needs.
+ */
+notes: Array<string>, 
+/**
+ * For each need of the row: how many criteria count towards it, and how many it asks for.
+ */
+needs: Array<TableNeed>, };
+
+/**
+ * The rows that give one class.
+ */
+export type TableGroup = { classKey: ClassKey, label: string, 
+/**
+ * How many of the rows are met.
+ */
+met: number, rows: Array<TableLine>, };
+
+/**
+ * The 2015 combining table with today's evidence marked.
+ */
+export type CombiningTable = { summary: string, groups: Array<TableGroup>, };
+
 export const MAX_VARIANT_CHARS = 300;
 export const MAX_CONDITION_CHARS = 200;
 export const MAX_LAB_CHARS = 60;

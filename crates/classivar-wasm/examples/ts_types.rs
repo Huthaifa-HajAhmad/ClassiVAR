@@ -7,7 +7,7 @@ use classivar_core::case::*;
 use classivar_core::variant::{Build, VariantIdentity};
 use classivar_core::*;
 use classivar_wasm::notation_dto::{RecognizedNotationDto, RecognizedStatus};
-use classivar_wasm::{dto::*, review_dto::*};
+use classivar_wasm::{compare_dto::*, dto::*, review_dto::*};
 use ts_rs::{Config, TS};
 
 macro_rules! types {
@@ -41,6 +41,7 @@ fn main() {
     types!(cfg, DeNovoPhenotypeDto, DeNovoTableDto, Pm3RowDto, Pm3TableDto, HelperTablesDto);
     types!(cfg, EvidenceReadingDto, PopulationFindingDto, PopulationResultDto, LocusChoiceDto, LocusReadingDto);
     types!(cfg, NonSegregationReadingDto, DeNovoReadingDto, Pm3ReadingDto);
+    types!(cfg, VerdictDto, ReportComparisonDto, TableNeedDto, TableLineDto, TableGroupDto, CombiningTableDto);
     limits!(MAX_VARIANT_CHARS, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_GENE_SYMBOL_CHARS, MAX_REASON_CHARS);
     limits!(MAX_OBSERVATION_CHARS, MAX_OBSERVATIONS, MAX_REVIEW_NAME_CHARS, MAX_REVIEW_ENTRIES, MAX_RECORDS);
     limits!(MAX_SOURCE_CHARS, MAX_NARRATIVE_CHARS, MAX_PUBMED_IDS, MAX_PUBMED_ID_CHARS, MIN_YEAR, MAX_YEAR);
