@@ -24,6 +24,12 @@ fn each_germline_submission_is_read_with_its_lab_date_class_and_review_status() 
 }
 
 #[test]
+fn an_evaluation_date_from_before_2000_is_kept() {
+    assert_eq!(super::last_evaluated("1994-10-07").as_deref(), Some("1994-10-07"));
+    assert_eq!(super::last_evaluated("1994-13-07"), None);
+}
+
+#[test]
 fn a_class_that_is_not_one_of_the_five_is_kept_as_text_only() {
     let v = variation();
     let gene_reviews = scv(&v, "SCV000086949");

@@ -53,7 +53,8 @@ try {
         exit $LASTEXITCODE
     }
 
-    $wasmPath = Join-Path $repoRoot "target\wasm32-unknown-unknown\$profileDir\classivar_wasm.wasm"
+    $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $repoRoot 'target' }
+    $wasmPath = Join-Path $targetDir "wasm32-unknown-unknown\$profileDir\classivar_wasm.wasm"
     if (-not (Test-Path $wasmPath)) {
         throw "Expected compiled wasm at $wasmPath"
     }

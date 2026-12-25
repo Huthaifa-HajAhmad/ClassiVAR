@@ -73,6 +73,7 @@ fn criterion_detail(rules: &RuleSet, c: &Criterion) -> CriterionDetailDto {
         title: c.title.clone(),
         description: c.summary.clone(),
         strengths: c.allowed_strengths().into_iter().map(strength_key).collect(),
+        recorded_strengths: c.recorded_strengths().into_iter().map(strength_key).collect(),
         default_strength: strength_key(c.strength),
         max_strength: c.max_strength.map(strength_key),
         original_strength: c.original_strength.map(strength_key),

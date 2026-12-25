@@ -186,13 +186,15 @@ impl Workbench {
         if self.records[i].source.is_some() {
             return div().child(crate::look::figure(14., cx).child(self.records[i].year.to_string()));
         }
-        let step = |id: String, glyph: &'static str, label: &'static str, change: i32, cx: &mut Context<Self>| {
+        let step = |id: String, glyph: &'static str, label: &'static str, change: i16, cx: &mut Context<Self>| {
             crate::look::quiet_button(id, glyph).accessibility_label(label).small().on_click(cx.listener(
                 move |this, _, _, cx| {
                     let year = &mut this.records[i].year;
-                    let next = (i32::from(year.known_year().unwrap_or(classivar_core::MIN_YEAR)) + change)
-                        .clamp(i32::from(classivar_core::MIN_YEAR), i32::from(classivar_core::MAX_YEAR));
-                    *year = ReportDate::year(next as u16);
+                    // The first press on an unknown date starts at this year; later presses step from there.
+                    let next = year
+                        .known_year()
+                        .map_or(classivar_sources::current_year(), |known| known.saturating_add_signed(change));
+                    *year = ReportDate::year(next);
                     cx.notify();
                 },
             ))

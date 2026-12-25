@@ -24,6 +24,10 @@ function matchNumber(detail: string, pattern: RegExp): { text: string; value: nu
   return text && Number.isFinite(value) ? { text, value } : null;
 }
 
+/** A number as the sources write it, also with an exponent (`1.0e-2` is 0.01). */
+const NUMBER = String.raw`(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)`;
+const AFTER_SCORE = new RegExp(String.raw`score\s+${NUMBER}`, 'i');
+
 /** The class of a calibrated score comes from the active rules, never from numbers in this file. */
 function badgeFromCalibrated(
   id: 'revel' | 'alphamissense' | 'spliceai',
@@ -47,24 +51,24 @@ function badgeFromCalibrated(
 
 /** Tools without a calibrated table in the rules: the score is shown without a colour that would suggest a class. */
 const REFERENCE_TOOLS = [
-  { tool: 'cadd', score: /(?:score|PHRED)\s+(-?\d+(?:\.\d+)?)/i, prefix: 'PHRED ' },
-  { tool: 'popeve', score: /score\s+(-?\d+(?:\.\d+)?)/i, prefix: '' },
-  { tool: 'esm-1v', score: /score\s+(-?\d+(?:\.\d+)?)/i, prefix: '' },
-  { tool: 'eve', score: /score\s+(-?\d+(?:\.\d+)?)/i, prefix: '' },
-  { tool: 'pangolin', score: /score\s+(-?\d+(?:\.\d+)?)/i, prefix: 'Δ ' },
+  { tool: 'cadd', score: new RegExp(String.raw`(?:score|PHRED)\s+${NUMBER}`, 'i'), prefix: 'PHRED ' },
+  { tool: 'popeve', score: AFTER_SCORE, prefix: '' },
+  { tool: 'esm-1v', score: AFTER_SCORE, prefix: '' },
+  { tool: 'eve', score: AFTER_SCORE, prefix: '' },
+  { tool: 'pangolin', score: AFTER_SCORE, prefix: 'Δ ' },
 ] as const;
 
 function predictorBadge(lowerTitle: string, detail: string): ScoreBadge | null {
   if (lowerTitle.startsWith('revel')) {
-    const n = matchNumber(detail, /score\s+(-?\d+(?:\.\d+)?)/i);
+    const n = matchNumber(detail, AFTER_SCORE);
     return n ? badgeFromCalibrated('revel', n) : null;
   }
   if (lowerTitle.startsWith('alphamissense')) {
-    const n = matchNumber(detail, /(?:score\s+|:\s*)(0(?:\.\d+)?|1(?:\.0+)?)/i);
+    const n = matchNumber(detail, new RegExp(String.raw`(?:score\s+|:\s*)${NUMBER}`, 'i'));
     return n ? badgeFromCalibrated('alphamissense', n) : null;
   }
   if (lowerTitle.startsWith('spliceai')) {
-    const n = matchNumber(detail, /(?:max delta|score)\s+(-?\d+(?:\.\d+)?)/i);
+    const n = matchNumber(detail, new RegExp(String.raw`(?:max delta|score)\s+${NUMBER}`, 'i'));
     return n ? badgeFromCalibrated('spliceai', n, 'Δ ') : null;
   }
   const reference = REFERENCE_TOOLS.find(({ tool }) => lowerTitle.startsWith(tool));

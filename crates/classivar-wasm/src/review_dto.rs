@@ -66,6 +66,9 @@ pub struct CriterionDetailDto {
     pub description: String,
     #[cfg_attr(feature = "ts", ts(as = "Vec<classivar_core::Strength>"))]
     pub strengths: Vec<String>,
+    #[serde(rename = "recordedStrengths")]
+    #[cfg_attr(feature = "ts", ts(as = "Vec<classivar_core::Strength>"))]
+    pub recorded_strengths: Vec<String>,
     pub points: BTreeMap<String, i32>,
     #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub default_strength: String,

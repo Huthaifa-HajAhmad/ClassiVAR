@@ -181,6 +181,7 @@ fn criterion_dto(c: &Criterion) -> CriterionDto {
         title: c.title.clone(),
         description: c.summary.clone(),
         strengths,
+        recorded_strengths: c.recorded_strengths().into_iter().map(strength_key).collect(),
         default_strength: strength_key(c.strength),
         discouraged: c.discouraged,
         guides,

@@ -42,7 +42,9 @@ function Reconstruction({ record, list, index, update }: {
       <label>Recorded strength<select className="input" value={strength}
         onChange={event => setStrength(event.target.value as Strength)}>
         <option value="">Choose strength</option>
-        {rule?.strengths.map(s => <option key={s} value={s}>{formatStrength(s)}</option>)}
+        {rule?.recordedStrengths.map(s => <option key={s} value={s}>
+          {formatStrength(s)}{rule.strengths.includes(s) ? '' : " (above today's limit)"}
+        </option>)}
       </select></label>
       <button className="btn sm" id={`add-prior-${index}`} disabled={!rule || !strength}
         onClick={() => {

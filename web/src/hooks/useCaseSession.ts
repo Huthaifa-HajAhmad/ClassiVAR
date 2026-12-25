@@ -5,6 +5,7 @@ import { criterionReviewCounts } from '../lib/criteria';
 import { downloadJsonFile, readFileText } from '../lib/fileIo';
 import { formatPoints, isAssessmentWithheld } from '../lib/format';
 import type { CaseStepFacts } from '../lib/steps';
+import { typedField, TYPING_PAUSE_MS } from '../lib/typedField';
 import type { Assessment, CaseFile, Criterion, StepId } from '../lib/types';
 
 export interface ActiveSession {
@@ -72,6 +73,8 @@ export function useCaseSession() {
   const past = useRef<ActiveSession[]>([]);
   const future = useRef<ActiveSession[]>([]);
   const saved = useRef<ActiveSession | null>(null);
+  /** The text box being typed in, and when its last keystroke came. */
+  const typing = useRef<{ field: string; at: number } | null>(null);
   const [generation, setGeneration] = useState(0);
   const [step, setStep] = useState<StepId>('variant');
   const [dirty, setDirty] = useState(false);
@@ -112,6 +115,7 @@ export function useCaseSession() {
   function replaceCase(next: ActiveSession, unsaved: boolean) {
     past.current = [];
     future.current = [];
+    typing.current = null;
     saved.current = unsaved ? null : next;
     setSession(next);
     setDirty(unsaved);
@@ -122,10 +126,20 @@ export function useCaseSession() {
     const target = from.pop();
     if (!target || !session) return;
     to.push(session);
+    typing.current = null;
     setSession(target);
     setDirty(target !== saved.current);
     setNotice(null);
     setGeneration(value => value + 1);
+  }
+
+  /** Is this edit the next keystroke in the same text box? Then undo keeps one step for the run. */
+  function continuesTyping(before: CaseFile, after: CaseFile): boolean {
+    const field = typedField(before, after);
+    const last = typing.current;
+    const now = Date.now();
+    typing.current = field ? { field, at: now } : null;
+    return field !== null && last?.field === field && now - last.at < TYPING_PAUSE_MS;
   }
 
   function commitCase(next: CaseFile): string | null {
@@ -135,7 +149,7 @@ export function useCaseSession() {
       if (session && next.rule_set !== session.caseFile.rule_set) {
         setCriteriaList(criteria());
         past.current = [];
-      } else if (session) {
+      } else if (session && !continuesTyping(session.caseFile, next)) {
         past.current = [...past.current.slice(-99), session];
       }
       future.current = [];
@@ -208,6 +222,7 @@ export function useCaseSession() {
       const nextAssessment = assess(clean);
       const filename = safeCaseFilename(clean);
       downloadJsonFile(filename, json);
+      typing.current = null;
       saved.current = { caseFile: clean, assessment: nextAssessment };
       setSession(saved.current);
       setDirty(false);

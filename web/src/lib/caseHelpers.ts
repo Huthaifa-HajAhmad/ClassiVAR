@@ -44,6 +44,8 @@ export {
   MAX_REVIEW_ENTRIES,
   MAX_RECORDS,
   MAX_OBSERVATIONS,
+  MAX_YEAR,
+  MIN_YEAR,
 } from '../generated/engine';
 export type { VariantEvidenceSummary } from './variantDependencies';
 

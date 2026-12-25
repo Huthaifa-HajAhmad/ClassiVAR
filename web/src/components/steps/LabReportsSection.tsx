@@ -6,6 +6,8 @@ import {
   MAX_LAB_CHARS,
   MAX_OBSERVATIONS,
   MAX_RECORDS,
+  MAX_YEAR,
+  MIN_YEAR,
   removeRecord,
 } from '../../lib/caseHelpers';
 import type { ClinVarImportPlan } from '../../lib/clinvarImport';
@@ -65,11 +67,14 @@ export function LabReportsSection({
     e.preventDefault();
     if (!labName.trim() || atRecordLimit) return;
     const yearNum = Number.parseInt(labYear, 10);
-    const validYear = Number.isFinite(yearNum) && yearNum >= 2000 && yearNum <= 2100 ? yearNum : null;
+    if (labYear.trim() && !(yearNum >= MIN_YEAR && yearNum <= MAX_YEAR)) {
+      onFeedback(`Enter a report year between ${MIN_YEAR} and ${MAX_YEAR}, or leave it empty if it is unknown.`);
+      return;
+    }
     try {
       const next = addRecord(caseFile, {
         label: labName.trim().slice(0, MAX_LAB_CHARS),
-        year: validYear,
+        year: labYear.trim() ? yearNum : null,
         class: labClass || null,
         condition: labCondition.trim()
           ? { name: labCondition.trim().slice(0, MAX_CONDITION_CHARS), inheritance: 'unknown' }
@@ -232,8 +237,8 @@ export function LabReportsSection({
                 id="lab-year-input"
                 className="input t-figure"
                 type="number"
-                min={2000}
-                max={2100}
+                min={MIN_YEAR}
+                max={MAX_YEAR}
                 value={labYear}
                 onChange={(e) => setLabYear(e.target.value)}
                 aria-label="Report year"

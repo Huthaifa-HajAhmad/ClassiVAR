@@ -71,6 +71,7 @@ export function detailToCriterion(detail: CriterionDetail): Criterion {
     title: detail.title,
     description: detail.description,
     strengths: detail.strengths,
+    recordedStrengths: detail.recordedStrengths,
     defaultStrength: detail.defaultStrength,
     discouraged: detail.discouraged,
     guides: detail.guides

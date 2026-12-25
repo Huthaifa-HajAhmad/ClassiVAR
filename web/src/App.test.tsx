@@ -119,11 +119,11 @@ describe('ClassiVAR App', () => {
     await user.type(input(), 'CA024770');
     expect(localStorage.getItem('classivar-recovery')).toBeNull();
     await user.click(screen.getByText('Undo'));
-    expect(input()).toHaveValue('CA02477');
+    expect(input()).toHaveValue('');
     await user.click(screen.getByText('Redo'));
     expect(input()).toHaveValue('CA024770');
     await user.click(screen.getByText('Undo'));
-    await user.type(input(), '0');
+    await user.type(input(), 'CA024770');
     expect(screen.getByText('Redo')).toBeDisabled();
     await user.click(screen.getByText('Keep recovery copy'));
     first.unmount();

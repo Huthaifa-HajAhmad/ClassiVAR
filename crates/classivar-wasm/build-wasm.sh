@@ -50,7 +50,7 @@ else
     cargo build --locked -p classivar-wasm --target wasm32-unknown-unknown
 fi
 
-WASM_PATH="$REPO_ROOT/target/wasm32-unknown-unknown/$PROFILE_DIR/classivar_wasm.wasm"
+WASM_PATH="${CARGO_TARGET_DIR:-$REPO_ROOT/target}/wasm32-unknown-unknown/$PROFILE_DIR/classivar_wasm.wasm"
 rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
 wasm-bindgen --target web --out-dir "$OUT_DIR" --out-name classivar_wasm "$WASM_PATH"

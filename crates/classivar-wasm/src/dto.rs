@@ -40,6 +40,10 @@ pub struct CriterionDto {
     pub description: String,
     #[cfg_attr(feature = "ts", ts(as = "Vec<classivar_core::Strength>"))]
     pub strengths: Vec<String>,
+    /// Every strength an earlier report may have recorded, also those above today's limit.
+    #[serde(rename = "recordedStrengths")]
+    #[cfg_attr(feature = "ts", ts(as = "Vec<classivar_core::Strength>"))]
+    pub recorded_strengths: Vec<String>,
     #[serde(rename = "defaultStrength")]
     #[cfg_attr(feature = "ts", ts(as = "classivar_core::Strength"))]
     pub default_strength: String,

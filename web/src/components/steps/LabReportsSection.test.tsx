@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLookupCache } from '../../lib/api';
@@ -220,5 +220,27 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     const toggles = document.querySelectorAll('#btn-toggle-manual-lab');
     await user.click(toggles[toggles.length - 1]!);
     expect(document.querySelectorAll('#btn-add-record')[1]).toBeDisabled();
+  });
+
+  it('keeps the year of a report from before 2000 and refuses an impossible year', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(next: CaseFile) => string | null>(() => null);
+    const onFeedback = vi.fn();
+    render(
+      <LabReportsSection caseFile={makeCase()} onChange={onChange} onKeepLookup={vi.fn()} onFeedback={onFeedback} />,
+    );
+    await user.click(document.getElementById('btn-toggle-manual-lab')!);
+    await user.type(document.getElementById('lab-name-input')!, 'Lab X');
+    const year = document.getElementById('lab-year-input')!;
+    await user.clear(year);
+    await user.type(year, '195');
+    fireEvent.submit(year.closest('form')!);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onFeedback).toHaveBeenCalledWith(expect.stringContaining('Enter a report year between'));
+
+    await user.clear(year);
+    await user.type(year, '1995');
+    fireEvent.submit(year.closest('form')!);
+    expect(onChange.mock.calls[0]?.[0].records[0]?.year).toBe(1995);
   });
 });

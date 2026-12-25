@@ -12,6 +12,12 @@ The first web release keeps case files and scoring on the user's device. A separ
 
 Before publishing, verify scoring and saved cases against the desktop build, review the workflow with curators and choose a host. The host must forward lookup requests to the service without recording case identifiers in request logs. Shared laboratory workspaces come later. The rules still require independent human review.
 
+### Full audit fixes (2026-12-25)
+
+- Six proven faults are fixed, each with a test that failed first: report dates before 2000, a rebuilt guide answer that was not announced, SPDI insertions, letter-by-letter Undo, strengths of earlier reports above today's limit, and scores written with an exponent. No clinical rule changed.
+- The WebAssembly build scripts honour `CARGO_TARGET_DIR`.
+- **Still open:** the gene-specific PM2 limit is ignored unless the inheritance is recessive. This is a clinical rule, so it needs a source first.
+
 ### Audit follow-up (2026-12-23)
 
 - **One copy of each rule.** Carry-forward, the next open question, rival criteria and the variant reader live in Rust and serve both apps. The desktop now also suggests a step with a kept observation before steps without one, as the browser did. TypeScript types and size limits are generated from Rust.
