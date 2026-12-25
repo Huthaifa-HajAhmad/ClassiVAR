@@ -12,7 +12,7 @@ function makeCase(overrides: Partial<CaseFile> = {}): CaseFile {
     format: 2,
     app_version: '1.0.0',
     saved_on: '2026-12-21',
-    rule_set: { id: 'acmg-amp-points', version: '0.17.0-draft' },
+    rule_set: { id: 'acmg-amp-points', version: '0.18.0-draft' },
     variant: 'NM_007294.4(BRCA1):c.5266dup',
     gene: 'BRCA1',
     gene_decision: 'established',
@@ -96,7 +96,7 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     expect(await screen.findByText('SCV000271320')).toBeInTheDocument();
     for (const sub of BRCA1_VCV17677_SUBMISSIONS) {
       const card = screen.getByText(sub.accession).closest('.cv-card');
-      expect(card).toHaveTextContent('UNVERIFIED rules v0.17.0-draft');
+      expect(card).toHaveTextContent('UNVERIFIED rules v0.18.0-draft');
     }
     expect(screen.getByText('SCV007449512')).toBeInTheDocument();
     expect(screen.getByText('SCV000086949')).toBeInTheDocument();

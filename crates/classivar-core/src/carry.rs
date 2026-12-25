@@ -3,7 +3,7 @@
 
 use crate::assess::Applied;
 use crate::model::Strength;
-use crate::rules::{Criterion, RuleSet};
+use crate::rules::RuleSet;
 
 /// One thing that changed when evidence moved onto today's rules.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,7 +43,7 @@ fn carry_one(rules: &RuleSet, applied: &Applied, changes: &mut Vec<Change>) -> O
         changes.push(Change::Dropped(code.clone()));
         return None;
     };
-    let Some(strength) = strength_today(rules, criterion, applied.strength) else {
+    let Some(strength) = rules.strongest_allowed(criterion, applied.strength) else {
         changes.push(Change::UnsupportedStrength { code: code.clone(), strength: applied.strength });
         return None;
     };
@@ -70,16 +70,6 @@ fn carry_one(rules: &RuleSet, applied: &Applied, changes: &mut Vec<Change>) -> O
     }
     let reason = applied.reason.clone().filter(|_| strength == applied.strength);
     Some(Applied { code: code.clone(), strength, situation, gene_level: level.map(str::to_string), reason })
-}
-
-/// The recorded strength when today's rules allow it, or else the strongest allowed one below it.
-fn strength_today(rules: &RuleSet, criterion: &Criterion, recorded: Strength) -> Option<Strength> {
-    let allowed = criterion.allowed_strengths();
-    if allowed.contains(&recorded) {
-        return Some(recorded);
-    }
-    let limit = rules.magnitude(recorded);
-    allowed.into_iter().filter(|s| rules.magnitude(*s) <= limit).max_by_key(|s| rules.magnitude(*s))
 }
 
 /// What to tell the curator after a case was opened. A guide answer that was kept is

@@ -1220,3 +1220,147 @@ kind = "ai"
 date = "2026-12-25"
 verdict = "not checked"
 note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:population_ba1"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:credible_frequency_dominant"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:credible_frequency_recessive"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:population_bs1"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:population_pm2"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:predictor_score"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:functional_controls"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:functional_oddspath"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:pp1_points"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:pp4_shared_yield"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:locus_total"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:de_novo_total"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:pm3_total"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:strength_limit"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:gene_level_steps"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:combination_limit"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:discouraged_criteria"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "calculation:earlier_reports"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."

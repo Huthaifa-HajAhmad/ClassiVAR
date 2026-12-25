@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Strength } from '../../engine';
+import type { LocusReading, LocusTable } from '../../generated/engine';
 import { readLocus, readNonSegregation, type HelperTables } from '../../reviewEngine';
 import { HelperReadingBar } from './HelperReadingBar';
 import {
@@ -19,6 +20,35 @@ export interface HelperActions {
   onReconsider: (code: string) => void;
 }
 
+function LocusSummary({
+  result,
+  locus,
+  familyLeftOut,
+}: {
+  result: LocusReading;
+  locus: LocusTable;
+  familyLeftOut: boolean;
+}) {
+  return (
+    <>
+      <span className="t-caption">
+        PP1 {result.pp1Points} pts + PP4 {result.pp4Points} pts = {result.total} pts
+        {result.capped ? ` (capped from ${result.sum} at ${locus.capPoints})` : ''}
+      </span>
+      {familyLeftOut ? (
+        <span className="t-caption">
+          PP1 is not counted. Tick the box above only if more than one gene can cause this phenotype.
+        </span>
+      ) : null}
+      {result.belowTextMinimum ? (
+        <span className="t-caption">
+          Yield is below the paper text minimum ({locus.yieldTextMinimum}%).
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 export function LocusHelperForm({
   tables,
   actions,
@@ -29,7 +59,7 @@ export function LocusHelperForm({
   const locus = tables.locusEvidence;
   const [yieldText, setYieldText] = useState('');
   const [variantsOnAllele, setVariantsOnAllele] = useState('1');
-  const [pp1Allowed, setPp1Allowed] = useState(true);
+  const [pp1Allowed, setPp1Allowed] = useState(false);
   const [segCounts, setSegCounts] = useState<Record<string, string>>({});
 
   const outcome = useMemo(() => {
@@ -133,15 +163,11 @@ export function LocusHelperForm({
         <HelperInputError id="helper-locus-error" message={error} />
       ) : result ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span className="t-caption">
-            PP1 {result.pp1Points} pts + PP4 {result.pp4Points} pts = {result.total} pts
-            {result.capped ? ` (capped from ${result.sum} at ${locus.capPoints})` : ''}
-          </span>
-          {result.belowTextMinimum ? (
-            <span className="t-caption">
-              Yield is below the paper text minimum ({locus.yieldTextMinimum}%).
-            </span>
-          ) : null}
+          <LocusSummary
+            result={result}
+            locus={locus}
+            familyLeftOut={!pp1Allowed && Object.values(segCounts).some((text) => Number(text) > 0)}
+          />
           {result.choices.length === 0 ? (
             <span className="t-caption">Points do not reach a published strength band.</span>
           ) : (

@@ -106,6 +106,7 @@ describe('HelperPanel validation and card styling (real WASM)', () => {
       const variantsInput = document.getElementById('helper-locus-variants')!;
       const segInput = document.getElementById(`helper-seg-${firstKind.id}`)!;
 
+      fireEvent.click(screen.getByLabelText(/more than one gene can cause this phenotype/i));
       fireEvent.change(yieldInput, { target: { value: '80' } });
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(document.getElementById('btn-helper-locus-pp4-1')).toBeInTheDocument();
@@ -130,6 +131,31 @@ describe('HelperPanel validation and card styling (real WASM)', () => {
         expect(screen.getByRole('alert')).toHaveTextContent(/whole number/i);
         expect(document.getElementById('btn-helper-locus-pp4-1')).not.toBeInTheDocument();
       }
+    });
+  });
+
+  describe('Family evidence in the locus helper', () => {
+    const typeFamilyCount = () => {
+      const kind = tables.locusEvidence!.segregation[0]!;
+      renderHelper('case-data', null, tables);
+      fireEvent.change(document.getElementById(`helper-seg-${kind.id}`)!, { target: { value: '4' } });
+    };
+
+    it('counts PP1 only after the curator says that other genes can cause the phenotype', () => {
+      typeFamilyCount();
+      expect(screen.getByText(/tick the box above only if/i)).toBeInTheDocument();
+      expect(document.querySelector('[id^="btn-helper-locus-pp"]')).toBeNull();
+      fireEvent.click(screen.getByLabelText(/more than one gene can cause this phenotype/i));
+      expect(screen.queryByText(/tick the box above only if/i)).not.toBeInTheDocument();
+      expect(document.getElementById('btn-helper-locus-pp1-0')).toBeInTheDocument();
+    });
+
+    it('refuses family counts when several variants lie on one allele', () => {
+      typeFamilyCount();
+      fireEvent.click(screen.getByLabelText(/more than one gene can cause this phenotype/i));
+      fireEvent.change(document.getElementById('helper-locus-variants')!, { target: { value: '2' } });
+      expect(screen.getByRole('alert')).toHaveTextContent(/Table S1/);
+      expect(document.querySelector('[id^="btn-helper-locus-pp"]')).toBeNull();
     });
   });
 

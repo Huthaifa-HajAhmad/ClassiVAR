@@ -5,7 +5,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 ## Where the project stands
 
 - **The browser app is the main product** (decided 2026-12-25). It needs no installer and no signing, and it runs the same Rust engine as the desktop app. The desktop app stays supported, but gets no new features until the browser can do everything the desktop does. One exception: the desktop can now keep a recovery copy of unsaved work, which the browser already could.
-- **The rules (0.17.0-draft) are UNVERIFIED.** No qualified person has signed them off. Every class says so.
+- **The rules (0.18.0-draft) are UNVERIFIED.** No qualified person has signed them off. Every class says so.
 - **Nothing is released.** There is no installer on the releases page and no public website. Both apps are run from the source code.
 - **The engine is checked against 13,864 ClinGen expert-panel records**, natively and as WebAssembly (the form the browser runs). Both give the same results.
 
@@ -28,8 +28,8 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 - [x] Move the 2015 table rows from code into the reviewed rule file.
 - [x] Do the same for the double-counting pairs, and describe the safety rules that stay in code (such as the doubtful-gene limit) in the rule file, so the sign-off covers them.
-- [ ] Describe the rules that the evidence helpers still apply in code, so a reviewer can sign them: the population formulas (Whiffin 2017), how a yield is shared between variants on one allele, how a published strength is lowered to a criterion's limit, and how discouraged criteria count in earlier reports.
-- [ ] A qualified human reviews every rule entry.
+- [x] Describe the calculations that stay in code (18, such as the population formulas of Whiffin 2017), so a reviewer can sign them.
+- [ ] A qualified human reviews every rule entry. The [reviewer guide](review/REVIEWER-GUIDE.md) says what to check and how to sign.
 - [ ] A curator completes the [first-use walkthrough](review/FIRST-USE.md).
 - [ ] A signed release.
 
@@ -62,6 +62,8 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 Every change to points, limits, classes, exclusive pairs or guide strengths is listed here with its source and its test. Changes before 25 December 2026 are in [the history file](history/ROADMAP-until-2026-12.md).
 
+- **Rules 0.18.0-draft (2026-12-25): the calculations stay in code and are described in the rule file.** No point or limit changed. Each description names its source and says what happens exactly at a limit. Thirteen are marked as this program's own choice, because they go further than their source or differ from it. The program refuses a file that leaves one out. Test: `the_program_does_what_each_described_calculation_says`; a new calculation does not compile there until it has its own case.
+- **Fix in the browser (2026-12-25): when PP1 may be counted.** Source: ClinGen 2024 (Biesecker), as in the desktop app. When only one gene can cause the phenotype, family evidence adds no points; before, the browser added them and could offer PP4 from family evidence alone. The browser now also waits for the curator to say that other genes can cause it, and refuses PP1 when several variants lie on one allele. Tests: `the_program_does_what_each_described_calculation_says`, `helper_readers_delegate_to_core_for_all_seven_helpers` and the family evidence tests in `HelperPanel.test.tsx`.
 - **Rules 0.17.0-draft (2026-12-25): the safety rules stay in code and are described in the rule file.** As settings, a wrong rule file could switch them off. The program refuses a file that leaves one out, and a test holds each description against what the program does. The double-counting cautions are plain data. Rows, cautions and safety rules that go further than their source, or differ from it, are marked as this program's own choice.
 - **Rules 0.16.0-draft (2026-12-25): the 2015 table is data in the rule file.** The rows and their classes are the same as before: a test compares them with the earlier conditions over all 390,625 combinations of counts, and the ERepo benchmark did not change. A rule file without the table is refused, because using built-in rows for it would hide a mistake.
 - **Rules 0.15.2-draft (2026-12-25): an entered PM2 gene limit counts for every inheritance.** Before, the population worksheet ignored it unless the disease was recessive. Sources: the ClinGen PTEN panel (Mester 2018, below 0.00001) and the MYH7 panel (Kelly 2018, below 0.004%), both for dominant disease. The strength stays Supporting. A typed frequency of 0 gives PM2 only when the curator also answers that the variant is absent, because 0 can mean that nobody was tested at the site. Without an entered limit no reading changed. Tests: `a_frequency_of_zero_is_pm2_only_when_absence_is_confirmed`, `a_panels_pm2_limit_counts_whatever_the_inheritance`.

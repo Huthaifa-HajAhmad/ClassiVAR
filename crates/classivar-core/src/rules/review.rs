@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use crate::combining_table::TableRow;
 
-use super::{ReviewStatus, RuleSet};
+use super::{ProgramRule, ProgramRuleId, ReviewStatus, RuleSet};
 
 /// One entry a reviewer signs off, with what it holds in a few words.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +54,15 @@ pub fn parse_signoffs(text: &str) -> Result<Vec<Signoff>, String> {
 /// Tells the reviewer that the source does not state the entry itself.
 fn choice_note(program_choice: bool) -> &'static str {
     if program_choice { "This program's own choice. " } else { "" }
+}
+
+/// One entry for each rule the program applies and the file describes.
+fn described_items<Id: ProgramRuleId>(kind: &str, rules: &[ProgramRule<Id>]) -> Vec<ReviewItem> {
+    let item = |rule: &ProgramRule<Id>| ReviewItem {
+        id: format!("{kind}:{}", rule.id.name()),
+        summary: format!("{}{}", choice_note(rule.program_choice), rule.text),
+    };
+    rules.iter().map(item).collect()
 }
 
 impl RuleSet {
@@ -111,9 +120,8 @@ impl RuleSet {
         items.extend(self.double_counted_pairs.iter().map(|x| {
             item(format!("double_counted:{}/{}", x.a, x.b), format!("{}{}", choice_note(x.program_choice), x.reason))
         }));
-        items.extend(self.safety_rules.iter().map(|x| {
-            item(format!("safety_rule:{}", x.id.name()), format!("{}{}", choice_note(x.program_choice), x.text))
-        }));
+        items.extend(described_items("safety_rule", &self.safety_rules));
+        items.extend(described_items("calculation", &self.calculations));
         items.extend(
             self.combination_caps
                 .iter()

@@ -18,6 +18,7 @@ mod error;
 mod facts;
 mod path;
 mod population;
+mod program_rules;
 mod read;
 mod reference;
 mod review;
@@ -40,6 +41,8 @@ pub use path::{HELPER_CRITERIA, ReviewStep, helper_criteria};
 pub use population::{
     DiseaseArchitecture, PopulationFacts, PopulationFinding, PopulationRules, max_credible_frequency,
 };
+pub use program_rules::{Calculation, CalculationId, ProgramRule, ProgramRuleId, SafetyRule, SafetyRuleId};
+pub use read::pp1_sharing_problem;
 pub use reference::{RuleMatch, RuleSetRef};
 pub use review::{ReviewItem, Signoff, parse_signoffs};
 pub use tables::*;
@@ -67,6 +70,7 @@ pub struct RuleSetFile {
     pub exclusive_pairs: Vec<ExclusivePair>,
     pub double_counted_pairs: Vec<DoubleCountedPair>,
     pub safety_rules: Vec<SafetyRule>,
+    pub calculations: Vec<Calculation>,
     #[serde(default)]
     pub combination_caps: Vec<CombinationCap>,
     #[serde(default)]

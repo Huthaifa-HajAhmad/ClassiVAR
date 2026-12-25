@@ -2,6 +2,7 @@
 //! No drawing here, so the numbers can be tested without a window.
 
 use super::*;
+use classivar_core::rules::pp1_sharing_problem;
 use classivar_core::{LocusReading, LocusRules};
 
 /// What the boxes and buttons of the helper hold, before any reading.
@@ -123,11 +124,12 @@ fn read_pp1(rules: &RuleSet, table: &LocusRules, typed: &LocusTyped, variants: O
         Some(Ok(_)) if !out.pp1_allowed => {
             "PP1 is not counted: only this gene causes the phenotype (see the paper's rule above).".to_string()
         }
-        Some(Ok(_)) if variants.is_some_and(|v| v > 1) => {
-            out.unusable = true;
-            "The paper shares PP1 points among variants on one allele with a worksheet (its Table S1) that this program does not have. Do not divide the points yourself. Set the variants to 1 or leave the family count empty.".to_string()
-        }
         Some(Ok(count)) => {
+            if let Some(problem) = variants.and_then(pp1_sharing_problem) {
+                out.unusable = true;
+                out.pp1_note = problem.to_string();
+                return;
+            }
             // The kind comes from the same rules, so it always has points.
             let points = rules.pp1_points(&kind.id, count).unwrap_or_default();
             out.pp1 = points;
