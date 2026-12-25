@@ -29,6 +29,21 @@ describe('isLookupItems', () => {
     expect(isLookupItems('gnomad', {})).toBe(false);
   });
 
+  it('refuses damaged group counts, and accepts a record without them', () => {
+    const counts = { groups: [{ id: 'afr', observed: 1, tested: 75032 }], filtering_frequency: null, filtering_group: null, quality_warnings: [] };
+    const item = (patch: object) => ({ ...revel, population: { ...counts, ...patch } });
+    expect(isLookupItems('gnomad', [item({})])).toBe(true);
+    const damaged = [
+      { groups: [null] },
+      { groups: [{ id: 'afr', observed: 3, tested: 2 }] },
+      { groups: [{ id: 'afr', observed: -1, tested: 2 }] },
+      { groups: [{ observed: 1, tested: 2 }] },
+      { filtering_frequency: 1.5 },
+      { quality_warnings: [1] },
+    ];
+    for (const patch of damaged) expect(isLookupItems('gnomad', [item(patch)]), JSON.stringify(patch)).toBe(false);
+  });
+
   it('accepts only https links', () => {
     const link = (url: string) => isLookupItems('cspec', [{ title: 'RYR1 specification', detail: 'v1', url }]);
     expect(link('https://cspec.genome.network/cspec/ui/svi/doc/GN012?version=2.0.0')).toBe(true);

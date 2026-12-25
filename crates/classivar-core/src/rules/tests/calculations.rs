@@ -128,6 +128,11 @@ fn population_case(id: CalculationId) {
             assert_eq!(population(with_ba1), [Some(Strength::StandAlone), None, None]);
             let contradictory = PopulationFacts { absent: true, alleles: Some(2000), ..rare(0.06) };
             assert_eq!(population(contradictory), [None; 3]);
+            // The curator says absent, but the lookup saw copies in a group that does not count.
+            let seen = PopulationFacts { absent: true, seen: true, ..rare(0.0) };
+            assert_eq!(population(seen), [None; 3]);
+            let zero = RuleSet::builtin().unwrap().read_population(&PopulationFacts { absent: false, ..seen }, false);
+            assert!(zero.unwrap()[2].why.contains("not absent"));
         }
         _ => unreachable!("not a population calculation"),
     }

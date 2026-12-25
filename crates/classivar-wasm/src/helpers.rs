@@ -29,6 +29,8 @@ struct PopulationInput {
     filtering_frequency: Option<f64>,
     #[serde(default)]
     absent: bool,
+    #[serde(default)]
+    seen: bool,
     inheritance: Option<Inheritance>,
     architecture: Option<DiseaseArchitectureInput>,
     gene_ba1: Option<f64>,
@@ -50,6 +52,7 @@ pub fn read_population(input_json: &str, on_ba1_exception_list: bool) -> Result<
         alleles: input.alleles,
         filtering_frequency: input.filtering_frequency,
         absent: input.absent,
+        seen: input.seen,
         inheritance: input.inheritance,
         architecture,
         gene_ba1: input.gene_ba1,

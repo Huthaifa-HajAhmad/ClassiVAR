@@ -39,6 +39,8 @@ pub struct GroupFrequency {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ContinentalReading {
     pub highest: GroupFrequency,
+    /// False when no continental group has the number of alleles that BA1 needs.
+    pub enough_for_ba1: bool,
     /// A group with a higher frequency but too few alleles for BA1.
     pub too_small: Option<GroupFrequency>,
     /// Copies seen only in groups that do not count, such as founder populations.
@@ -75,10 +77,15 @@ impl RuleSet {
         }
         let small = small.into_iter().max_by(higher);
         let Some(highest) = enough.into_iter().max_by(higher) else {
-            return small.map(|highest| ContinentalReading { highest, too_small: None, observed_elsewhere });
+            return small.map(|highest| ContinentalReading {
+                highest,
+                enough_for_ba1: false,
+                too_small: None,
+                observed_elsewhere,
+            });
         };
         let too_small = small.filter(|group| group.frequency > highest.frequency);
-        Some(ContinentalReading { highest, too_small, observed_elsewhere })
+        Some(ContinentalReading { highest, enough_for_ba1: true, too_small, observed_elsewhere })
     }
 
     /// Each group once, with an id and a label.
@@ -128,6 +135,15 @@ mod tests {
         assert_eq!(reading.too_small.unwrap().tested, 1999);
         let only_small = read(&counts[..1]).unwrap();
         assert_eq!((only_small.highest.tested, only_small.too_small), (1999, None));
+        assert!(reading.enough_for_ba1 && !only_small.enough_for_ba1);
+    }
+
+    #[test]
+    fn with_the_same_frequency_the_group_with_more_alleles_is_read() {
+        let zeros = [count("nfe", 0, 90_000), count("afr", 0, 20_000), count("asj", 7, 29_606)];
+        let reading = read(&zeros).unwrap();
+        assert_eq!((reading.highest.tested, reading.highest.frequency), (90_000, 0.0));
+        assert_eq!(reading.observed_elsewhere, 7);
     }
 
     #[test]

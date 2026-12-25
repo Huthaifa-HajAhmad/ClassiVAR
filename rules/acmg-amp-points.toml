@@ -495,7 +495,7 @@ program_choice = true
 
 [[calculations]]
 id = "population_pm2"
-text = "PM2 is offered at Supporting in two cases: the curator answers that the variant is absent from the population data, or the frequency is at or below the gene's own limit from an expert panel, for any inheritance. A frequency of 0 without that answer is not enough, because nobody may have been tested at the site. Without a gene limit, a low frequency gives no reading, because no general number is published. PM2 is not offered when BA1 or BS1 applies. When the curator says that the variant is absent but also gives a frequency above 0, none of the three criteria is offered."
+text = "PM2 is offered at Supporting in two cases: the curator answers that the variant is absent from the population data, or the frequency is at or below the gene's own limit from an expert panel, for any inheritance. A frequency of 0 without that answer is not enough, because nobody may have been tested at the site. Without a gene limit, a low frequency gives no reading, because no general number is published. PM2 is not offered when BA1 or BS1 applies. When the curator says that the variant is absent but gives a frequency above 0, or a lookup saw copies in any group, none of the three criteria is offered."
 source = "clingen-svi-pm2"
 program_choice = true
 
@@ -1245,7 +1245,8 @@ ba1_frequency = 0.05
 ba1_min_alleles = 2000
 # The gnomAD v4 groups that count as continental. The other groups do not count:
 # Finnish, Ashkenazi Jewish and Amish (founder populations), Middle Eastern (few
-# people) and "remaining". BA1's source names no gnomAD v4 groups, so this list is
+# people) and "remaining". gnomAD leaves the same groups out of its own highest
+# filtering frequency. BA1's source names no gnomAD v4 groups, so this list is
 # this program's own choice (see the calculation population_group).
 continental_groups = [
   { id = "afr", label = "African/African American" },

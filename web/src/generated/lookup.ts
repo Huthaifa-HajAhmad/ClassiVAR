@@ -37,6 +37,10 @@ export type PopulationCounts = { groups: Array<GroupCount>,
  */
 filtering_frequency: number | null, 
 /**
+ * The group with that frequency, as the source names it.
+ */
+filtering_group: string | null, 
+/**
  * Quality warnings of the source, in its own words. Empty when the record passed.
  */
 quality_warnings: Array<string>, };

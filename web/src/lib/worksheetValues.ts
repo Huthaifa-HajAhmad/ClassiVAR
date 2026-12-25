@@ -13,6 +13,9 @@ export interface FoundPopulation {
   /** Null when no continental group was tested. */
   reading: ContinentalReading | null;
   filteringFrequency: number | null;
+  filteringGroup: string | null;
+  /** Some group carries the variant, also one that does not count for BA1. */
+  seen: boolean;
   warnings: string[];
 }
 
@@ -20,11 +23,13 @@ export interface FoundPopulation {
 export function foundPopulation(findings: readonly CachedFinding[]): FoundPopulation | null {
   const finding = findings.find(({ population }) => population);
   if (!finding?.population) return null;
-  const { groups, filtering_frequency, quality_warnings } = finding.population;
+  const { groups, filtering_frequency, filtering_group, quality_warnings } = finding.population;
   return {
     origin: originOf(finding),
     reading: readPopulationGroups(groups),
     filteringFrequency: filtering_frequency,
+    filteringGroup: filtering_group,
+    seen: groups.some(({ observed }) => observed > 0),
     warnings: quality_warnings,
   };
 }
@@ -42,4 +47,17 @@ export function foundScores(findings: readonly CachedFinding[], toolId: string):
       ? [{ origin: originOf(finding), value: measure.value }]
       : [];
   });
+}
+
+/**
+ * Where the numbers in the boxes were copied from. Empty when one of them was changed:
+ * then it is the curator's own number, and the saved reason names no source.
+ */
+export function originWhileUnchanged<T extends object>(
+  copied: (T & { origin: string }) | null,
+  current: T,
+): string {
+  if (!copied) return '';
+  const keys = Object.keys(current) as (keyof T)[];
+  return keys.every((key) => copied[key] === current[key]) ? copied.origin : '';
 }

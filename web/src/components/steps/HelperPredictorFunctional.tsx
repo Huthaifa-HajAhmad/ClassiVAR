@@ -6,6 +6,7 @@ import {
   type HelperTables,
 } from '../../reviewEngine';
 import type { CachedFinding } from '../../lib/prefetch';
+import { originWhileUnchanged } from '../../lib/worksheetValues';
 import { FoundScoreValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
 import { HelperReadingBar } from './HelperReadingBar';
@@ -30,7 +31,7 @@ export function PredictorHelperForm({
 }) {
   const [toolId, setToolId] = useState(tables.predictors[0]?.id ?? '');
   const [scoreText, setScoreText] = useState('');
-  const [copied, setCopied] = useState({ score: '', origin: '' });
+  const [copied, setCopied] = useState<{ toolId: string; score: string; origin: string } | null>(null);
   const [eligibleConfirmed, setEligibleConfirmed] = useState(false);
 
   const tool = tables.predictors.find((p) => p.id === toolId) ?? null;
@@ -92,7 +93,7 @@ export function PredictorHelperForm({
         toolId={toolId}
         onUse={(score, origin) => {
           setScoreText(score);
-          setCopied({ score, origin });
+          setCopied({ toolId, score, origin });
         }}
       />
       {tool?.note ? <p className="t-caption">{tool.note}</p> : null}
@@ -113,7 +114,7 @@ export function PredictorHelperForm({
         <PredictorResult
           tool={tool}
           score={score}
-          origin={copied.score === scoreText ? copied.origin : ''}
+          origin={originWhileUnchanged(copied, { toolId, score: scoreText })}
           reading={reading}
           disabled={Boolean(tool.eligibility) && !eligibleConfirmed}
           actions={actions}

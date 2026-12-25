@@ -1,6 +1,6 @@
 import type { ContinentalReading, GroupFrequency } from '../../generated/engine';
 import type { CachedFinding } from '../../lib/prefetch';
-import { foundPopulation, foundScores } from '../../lib/worksheetValues';
+import { foundScores, type FoundPopulation } from '../../lib/worksheetValues';
 
 /** A retrieved value the curator may copy into the worksheet. Copying applies no criterion. */
 export interface PopulationValues {
@@ -15,58 +15,60 @@ function groupText({ label, observed, tested, frequency }: GroupFrequency): stri
   return `${label}: ${observed.toLocaleString('en-US')} of ${tested.toLocaleString('en-US')} alleles (${share})`;
 }
 
-function PopulationCautions({ reading, warnings }: { reading: ContinentalReading; warnings: string[] }) {
-  const { too_small: tooSmall, observed_elsewhere: elsewhere } = reading;
-  return (
-    <>
-      {tooSmall ? (
-        <span className="t-caption">
-          Higher, but in too few alleles for BA1: {groupText(tooSmall)}.
-        </span>
-      ) : null}
-      {elsewhere > 0 ? (
-        <span className="t-caption">
-          Also seen {elsewhere.toLocaleString('en-US')} times in groups that do not count here, such as
-          founder populations. The variant is not absent.
-        </span>
-      ) : null}
-      {warnings.length > 0 ? (
-        <span className="t-caption">gnomAD marks this record with a quality warning: {warnings.join(', ')}.</span>
-      ) : null}
-    </>
-  );
+function PopulationCautions({ reading, seen, warnings }: { reading: ContinentalReading; seen: boolean; warnings: string[] }) {
+  const { highest, enough_for_ba1: enough, too_small: tooSmall, observed_elsewhere: elsewhere } = reading;
+  const cautions = [
+    enough ? '' : 'No continental group has enough alleles for BA1.',
+    tooSmall ? `Higher, but in too few alleles for BA1: ${groupText(tooSmall)}.` : '',
+    elsewhere > 0
+      ? `Also seen ${elsewhere.toLocaleString('en-US')} times in groups that do not count here, such as founder populations.`
+      : '',
+    seen && highest.observed === 0 ? 'The variant is not absent.' : '',
+    warnings.length > 0 ? `gnomAD marks this record with a quality warning: ${warnings.join(', ')}.` : '',
+  ];
+  return cautions.filter(Boolean).map((text) => (
+    <span key={text} className="t-caption">
+      {text}
+    </span>
+  ));
+}
+
+/** Why there is nothing to copy, or null when no population lookup has answered. */
+function nothingToCopy(findings: readonly CachedFinding[]): string | null {
+  const kinds = findings.map(({ measure }) => measure.kind);
+  if (kinds.includes('absent')) {
+    return 'gnomAD has no record of this variant. That does not prove that the site was tested. Check the coverage before you tick "Absent".';
+  }
+  return kinds.includes('frequency')
+    ? 'gnomAD gave no count for each group, so there is nothing to copy. The overall frequency is not the one BA1 needs.'
+    : null;
 }
 
 export function FoundPopulationValues({
+  found,
   findings,
   onUse,
 }: {
+  found: FoundPopulation | null;
   findings: readonly CachedFinding[];
   onUse: (values: PopulationValues) => void;
 }) {
-  const found = foundPopulation(findings);
-  if (!found) {
-    return findings.some(({ measure }) => measure.kind === 'absent') ? (
-      <p className="t-caption">
-        gnomAD has no record of this variant. That does not prove that the site was tested. Check the
-        coverage before you tick &quot;Absent&quot;.
-      </p>
-    ) : null;
+  if (!found?.reading) {
+    const text = found ? 'gnomAD tested no alleles in a continental group at this site.' : nothingToCopy(findings);
+    return text ? <p className="t-caption">{text}</p> : null;
   }
-  const { reading, filteringFrequency, warnings, origin } = found;
-  if (!reading) {
-    return <p className="t-caption">gnomAD tested no alleles in a continental group at this site.</p>;
-  }
+  const { reading, seen, filteringFrequency: faf95, filteringGroup, warnings, origin } = found;
   const { highest } = reading;
+  const warned = warnings.length > 0 ? `, quality warning ${warnings.join(', ')}` : '';
   return (
     <div className="notice" role="note" aria-label="Values found in gnomAD">
       <span className="t-caption">
         {origin}. Highest continental group: {groupText(highest)}.{' '}
-        {filteringFrequency === null
+        {faf95 === null
           ? 'gnomAD gives no filtering frequency (FAF95).'
-          : `Filtering frequency (FAF95): ${filteringFrequency.toExponential(3)}.`}
+          : `Filtering frequency (FAF95): ${faf95.toExponential(3)}, from gnomAD's group ${filteringGroup ?? 'not named'}.`}
       </span>
-      <PopulationCautions reading={reading} warnings={warnings} />
+      <PopulationCautions reading={reading} seen={seen} warnings={warnings} />
       <button
         id="btn-helper-pop-use-found"
         type="button"
@@ -75,8 +77,8 @@ export function FoundPopulationValues({
           onUse({
             frequency: String(highest.frequency),
             alleles: String(highest.tested),
-            faf95: filteringFrequency === null ? '' : String(filteringFrequency),
-            origin,
+            faf95: faf95 === null ? '' : String(faf95),
+            origin: `${origin}, highest group ${highest.label}${warned}`,
           })
         }
       >
@@ -97,7 +99,7 @@ export function FoundScoreValues({
 }) {
   return foundScores(findings, toolId).map(({ origin, value }, idx) => (
     <button
-      key={origin}
+      key={`${origin}-${idx}`}
       id={`btn-helper-predictor-use-found-${idx}`}
       type="button"
       className="btn secondary sm"

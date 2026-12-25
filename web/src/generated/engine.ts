@@ -340,6 +340,10 @@ export type GroupFrequency = { label: string, observed: number, tested: number, 
  */
 export type ContinentalReading = { highest: GroupFrequency, 
 /**
+ * False when no continental group has the number of alleles that BA1 needs.
+ */
+enough_for_ba1: boolean, 
+/**
  * A group with a higher frequency but too few alleles for BA1.
  */
 too_small: GroupFrequency | null, 

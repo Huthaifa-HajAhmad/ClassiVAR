@@ -26,6 +26,8 @@ pub struct PopulationCounts {
     pub groups: Vec<GroupCount>,
     /// The highest filtering allele frequency (FAF95) of any group. None when the source gives none.
     pub filtering_frequency: Option<f64>,
+    /// The group with that frequency, as the source names it.
+    pub filtering_group: Option<String>,
     /// Quality warnings of the source, in its own words. Empty when the record passed.
     pub quality_warnings: Vec<String>,
 }

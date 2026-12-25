@@ -15,6 +15,7 @@ const RYR1_GROUPS: PopulationCounts = {
     { id: 'fin', observed: 0, tested: 63916 },
   ],
   filtering_frequency: null,
+  filtering_group: null,
   quality_warnings: [],
 };
 
@@ -73,7 +74,7 @@ describe('Values found by a lookup', () => {
     show('population', [finding({ population: { ...RYR1_GROUPS, groups } })]);
     fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
     fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
-    expect(onApply.mock.lastCall?.[2]).toMatch(/gnomAD v4.1 exomes and genomes together, read 2026-12-25/);
+    expect(onApply.mock.lastCall?.[2]).toMatch(/gnomAD v4.1 exomes and genomes together, read 2026-12-25, highest group African/);
     fireEvent.change(box('helper-pop-af'), { target: { value: '0.07' } });
     fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/gnomAD/);
@@ -85,10 +86,37 @@ describe('Values found by a lookup', () => {
       { id: 'amr', observed: 3, tested: 1000 },
       { id: 'asj', observed: 7, tested: 29606 },
     ];
-    show('population', [finding({ population: { groups, filtering_frequency: 0.0001, quality_warnings: ['AC0'] } })]);
-    expect(screen.getByText(/also seen 7 times/i)).toHaveTextContent(/not absent/);
+    show('population', [finding({ population: { groups, filtering_frequency: 0.0001, filtering_group: 'nfe', quality_warnings: ['AC0'] } })]);
+    expect(screen.getByText(/also seen 7 times/i)).toBeInTheDocument();
+    expect(screen.getByText(/The variant is not absent/)).toBeInTheDocument();
+    expect(screen.getByText(/from gnomAD's group nfe/)).toBeInTheDocument();
     expect(screen.getByText(/too few alleles for BA1: Admixed American/)).toBeInTheDocument();
     expect(screen.getByText(/quality warning: AC0/)).toBeInTheDocument();
+  });
+
+  it('refuses "Absent" when gnomAD saw copies in a group that does not count', () => {
+    const groups = [{ id: 'eas', observed: 0, tested: 40000 }, { id: 'asj', observed: 7, tested: 29606 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups } })]);
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    expect(screen.queryByText(/answer that the variant is absent/)).not.toBeInTheDocument();
+    fireEvent.click(box('helper-pop-absent'));
+    expect(screen.queryByRole('button', { name: /apply PM2/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/lookup saw copies of this variant/)).not.toHaveLength(0);
+  });
+
+  it('does not name gnomAD as the source when the curator answers "Absent"', () => {
+    const groups = [{ id: 'eas', observed: 0, tested: 40000 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups } })]);
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    fireEvent.click(box('helper-pop-absent'));
+    fireEvent.click(screen.getByRole('button', { name: /apply PM2/i }));
+    expect(onApply.mock.lastCall?.[2]).not.toMatch(/gnomAD/);
+  });
+
+  it('says why nothing can be copied when there is no count for each group', () => {
+    show('population', [finding({})]);
+    expect(screen.getByText(/overall frequency is not the one BA1 needs/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
   });
 
   it('never answers "absent" for the curator', () => {
@@ -111,5 +139,9 @@ describe('Values found by a lookup', () => {
     fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'alphamissense' } });
     expect(box('helper-predictor-score').value).toBe('');
     expect(screen.getByRole('button', { name: /copy the found score/i })).toHaveTextContent(/0.9916 \(AlphaMissense, ProtVar/);
+    // The same number, typed for the other tool, does not come from REVEL.
+    fireEvent.change(box('helper-predictor-score'), { target: { value: '0.828' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
+    expect(onApply.mock.lastCall?.[2]).not.toMatch(/REVEL/);
   });
 });

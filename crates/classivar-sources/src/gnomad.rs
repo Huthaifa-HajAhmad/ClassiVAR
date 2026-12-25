@@ -146,7 +146,7 @@ fn format_subset(label: &str, s: Subset) -> Result<Finding, SourceError> {
 /// The whole dataset with a count for each genetic ancestry group. gnomAD also splits each
 /// group by sex (`afr_XX`, `XX`) and repeats the total with an empty id; those are left out.
 fn joint_finding(joint: Subset) -> Result<Finding, SourceError> {
-    let whole_group = |group: &&Group| !group.id.is_empty() && !group.id.contains('_') && !group.id.starts_with('X');
+    let whole_group = |group: &&Group| !group.id.contains('_') && !matches!(group.id.as_str(), "" | "XX" | "XY");
     let groups: Vec<_> = joint
         .populations
         .iter()
@@ -156,9 +156,14 @@ fn joint_finding(joint: Subset) -> Result<Finding, SourceError> {
     if groups.iter().any(|group| group.observed > group.tested) {
         return Err(SourceError::Unexpected("gnomAD allele count exceeds allele number in a group".into()));
     }
+    let mut ids = std::collections::HashSet::new();
+    if !groups.iter().all(|group| ids.insert(group.id.as_str())) {
+        return Err(SourceError::Unexpected("gnomAD listed one group twice".into()));
+    }
     let counts = PopulationCounts {
         groups,
         filtering_frequency: joint.faf95.as_ref().and_then(|faf| faf.popmax),
+        filtering_group: joint.faf95.as_ref().and_then(|faf| faf.popmax_population.clone()),
         quality_warnings: joint.filters.clone(),
     };
     let has_data = joint.an > 0 && !counts.groups.is_empty();

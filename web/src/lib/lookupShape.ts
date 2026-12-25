@@ -1,4 +1,4 @@
-import type { LookupItem, Measure, PopulationCounts } from '../generated/lookup';
+import type { GroupCount, LookupItem, Measure, PopulationCounts } from '../generated/lookup';
 import type { LookupEndpoint } from './types';
 
 /** The typed field that every record of a source carries. */
@@ -19,12 +19,23 @@ function isMeasure(measure: Measure): boolean {
   return !('value' in measure) || Number.isFinite(measure.value);
 }
 
+function isGroup(group: GroupCount | null): boolean {
+  return (
+    typeof group?.id === 'string' &&
+    Number.isSafeInteger(group.observed) &&
+    Number.isSafeInteger(group.tested) &&
+    group.observed >= 0 &&
+    group.observed <= group.tested
+  );
+}
+
 function isPopulation({ groups, filtering_frequency, quality_warnings }: PopulationCounts): boolean {
   return (
     Array.isArray(groups) &&
-    groups.every(({ observed, tested }) => Number.isSafeInteger(observed) && Number.isSafeInteger(tested)) &&
-    (filtering_frequency === null || Number.isFinite(filtering_frequency)) &&
-    Array.isArray(quality_warnings)
+    groups.every(isGroup) &&
+    (filtering_frequency === null || (filtering_frequency >= 0 && filtering_frequency <= 1)) &&
+    Array.isArray(quality_warnings) &&
+    quality_warnings.every((warning) => typeof warning === 'string')
   );
 }
 
