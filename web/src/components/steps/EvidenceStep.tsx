@@ -10,12 +10,12 @@ import { SOURCE_COVERAGE } from '../../lib/sourceCoverage';
 import type { Assessment, CaseFile, LookupItem, StepId } from '../../lib/types';
 import { rulesBundle } from '../../reviewEngine';
 import { IconChevronRight, IconExternalLink } from '../Icons';
-import { LookupCard } from '../LookupCard';
 import { PageFrame } from '../PageFrame';
 import { BackgroundRetrievalPanel } from './BackgroundRetrievalPanel';
 import { LabReportsSection } from './LabReportsSection';
 import { ObservationSection } from './ObservationSection';
 import { PredictionToolChoice } from './PredictionToolChoice';
+import { VariantSourceCards } from './VariantSourceCards';
 
 interface EvidenceStepProps {
   caseFile: CaseFile;
@@ -29,24 +29,6 @@ const COVERAGE_STATUS_LABELS = {
   partial: 'Partial',
   not_integrated: 'External link only',
 } as const;
-
-const VARIANT_SOURCES = [
-  {
-    endpoint: 'gnomad',
-    buttonLabel: 'Check gnomAD v4.1',
-    emptyText: 'gnomAD v4.1 returned no data for this GRCh38 HGVS.',
-  },
-  {
-    endpoint: 'protvar',
-    buttonLabel: 'Check ProtVar',
-    emptyText: 'EMBL-EBI ProtVar returned no protein mappings for this GRCh38 HGVS.',
-  },
-  {
-    endpoint: 'vep',
-    buttonLabel: 'Check REVEL & SpliceAI',
-    emptyText: 'Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 change.',
-  },
-] as const;
 
 function variantCoordSlug(hgvs: string): string | null {
   if (!isSingleSubstitutionGrch38(hgvs)) return null;
@@ -138,7 +120,7 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
             value={hgvsQuery}
             onChange={(e) => setHgvsQuery(e.target.value)}
             placeholder="NC_000019.10:g.38500636C>T"
-            aria-label="GRCh38 NC_ genomic HGVS for gnomAD v4.1, EMBL-EBI ProtVar and Ensembl VEP"
+            aria-label="GRCh38 NC_ genomic HGVS for the public variant sources"
           />
         </div>
         {hgvsMismatch ? (
@@ -152,19 +134,12 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
           review={caseFile.review}
           onChoose={(toolId) => onChange(choosePredictionTool(caseFile, toolId))}
         />
-        {VARIANT_SOURCES.map((source) => (
-          <LookupCard
-            key={source.endpoint}
-            id={source.endpoint}
-            {...source}
-            query={hgvsQuery}
-            predictionTool={tool?.id ?? null}
-            actionLabel="Keep as observation"
-            disabledActionLabel="Kept"
-            isActionDisabled={(item, res) => isKept(item, res.source, hgvsQuery)}
-            onAction={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
-          />
-        ))}
+        <VariantSourceCards
+          hgvs={hgvsQuery}
+          predictionTool={tool?.id ?? null}
+          isKept={(item, res) => isKept(item, res.source, hgvsQuery)}
+          onKeep={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
+        />
 
         <div className="source-links" aria-label="External reference browsers">
           <span className="t-label">Open externally:</span>

@@ -84,7 +84,7 @@ Headless Edge on the local production preview, one automated run per path, measu
 - BRCA1 c.5266dup to a controlled flat response took 0.36 s with one ClinVar request. Without a registry match the curator retyped 17677. Keeping a finding lost the structured report fields. There was no route to a reconstructed assessment without manual entry. The desktop fixture covers import, duplicate handling, limits and reopening.
 - Shared desktop gaps by phase: 2 covers keyboard focus, layout and saved theme/picture controls. 3 covers identity edits, gene validity and disease choices. 4 covers registry, ClinVar, ClinGen, G2P, both PanelApps, CSpec, gnomAD, ProtVar and VEP. 5 covers rule loading, guided facts and clinical worksheets. 6 covers comparison, prior evidence, simulations and recovery. Keep the desktop combining table, timeline and detailed worksheets available until browser parity is demonstrated. Phase 7 tracks browser and release checks.
 
-### 2026-12-21 source coverage and limits
+### Source coverage and limits (checked 2026-12-26)
 
 The local lookup service returned 103 structured submissions for the public BRCA1 example (17677), with Cache-Control no-store. The desktop fixture is a dated snapshot and has a different count. All 11 live Rust source tests passed. No patient information was sent.
 
