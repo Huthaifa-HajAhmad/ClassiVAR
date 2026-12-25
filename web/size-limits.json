@@ -53,7 +53,7 @@
   "src/components/steps/HelperPredictorFunctional.tsx | Arrow function | complexity": [14],
   "src/components/steps/HelperPredictorFunctional.tsx | Function 'FunctionalHelperForm' | max-lines-per-function": [139],
   "src/components/steps/HelperPredictorFunctional.tsx | Function 'PredictorHelperForm' | complexity": [13],
-  "src/components/steps/HelperPredictorFunctional.tsx | Function 'PredictorHelperForm' | max-lines-per-function": [103],
+  "src/components/steps/HelperPredictorFunctional.tsx | Function 'PredictorHelperForm' | max-lines-per-function": [102],
   "src/components/steps/HelperReadingBar.tsx | Function 'HelperReadingBar' | max-lines-per-function": [80],
   "src/components/steps/IdentityDetailsGrid.tsx | Function 'IdentityDetailsGrid' | complexity": [20],
   "src/components/steps/IdentityDetailsGrid.tsx | Function 'IdentityDetailsGrid' | max-lines-per-function": [106],
