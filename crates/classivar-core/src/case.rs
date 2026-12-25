@@ -43,7 +43,8 @@ use crate::variant::VariantIdentity;
 /// read, also a new field: older programs refuse unknown fields, and only an unknown layout
 /// number makes them say that the file comes from a newer ClassiVAR.
 /// Layout 2: exact report dates. Layout 3: the fingerprint of the rule file.
-pub const CASE_FORMAT: u32 = 3;
+/// Layout 4: the chosen prediction tool.
+pub const CASE_FORMAT: u32 = 4;
 
 /// The most earlier records one case can hold. The history table gets unreadable
 /// long before this; the cap also keeps a damaged file from filling the screen.

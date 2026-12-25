@@ -48,6 +48,7 @@ describe('LookupCard', () => {
         disabledActionLabel="Kept"
         isActionDisabled={() => true}
         onAction={vi.fn()}
+        predictionTool="revel"
       />,
     );
 

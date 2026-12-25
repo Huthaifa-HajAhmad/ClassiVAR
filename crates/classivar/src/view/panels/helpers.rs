@@ -55,7 +55,8 @@ pub(super) fn question(label: impl Into<SharedString>, answers: Vec<Button>, cx:
 
 /// One answer of a `question`.
 pub(super) fn answer(id: impl Into<SharedString>, label: impl Into<SharedString>, chosen: bool, cx: &App) -> Button {
-    crate::look::segment(id, label, chosen, cx)
+    let id: SharedString = id.into();
+    crate::look::segment(id.clone(), label, chosen, cx).debug_selector(move || id.to_string())
 }
 
 /// A statement the curator confirms, as a box that is ticked or not: the shape says it, not only the colour.

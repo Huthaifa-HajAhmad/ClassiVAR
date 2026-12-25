@@ -1,3 +1,4 @@
+import { withReview } from './reviewAnswers';
 import type { Applied, CaseFile, Criterion } from './types';
 import type { CriterionDetail, ReviewProgress } from '../reviewTypes';
 
@@ -8,12 +9,7 @@ export function setFactAnswer(file: CaseFile, factId: string, answer: string | n
   } else {
     facts[factId] = answer;
   }
-  const review = {
-    decisions: { ...(file.review?.decisions ?? {}) },
-    ...(file.review?.observations?.length ? { observations: file.review.observations } : {}),
-    facts,
-  };
-  return { ...file, review };
+  return withReview(file, { facts });
 }
 
 export function replaceWithReading(
@@ -31,12 +27,7 @@ export function replaceWithReading(
   for (const rival of rivalSet) {
     delete decisions[rival];
   }
-  const review = {
-    decisions,
-    ...(file.review?.observations?.length ? { observations: file.review.observations } : {}),
-    facts: { ...(file.review?.facts ?? {}) },
-  };
-  return { ...file, today, review };
+  return withReview({ ...file, today }, { decisions });
 }
 
 export function dropSettledKeeps(

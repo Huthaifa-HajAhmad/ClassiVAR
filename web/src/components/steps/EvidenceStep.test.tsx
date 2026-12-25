@@ -1,14 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { frequencyItem, scoreItem } from '../../test-fixtures/lookupItems';
-import { clearLookupCache } from '../../lib/api';
+import { clearLookupCache, performLookup } from '../../lib/api';
 import type { CaseFile } from '../../lib/types';
+import initWasm from '../../pkg/classivar_wasm.js';
+import { engineBytes } from '../../test-fixtures/engineBytes';
 import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
 import { EMPTY_ASSESSMENT } from '../../test-fixtures/variantIntake';
 import { EvidenceStep } from './EvidenceStep';
 
 describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states', () => {
+  beforeAll(async () => {
+    await initWasm({ module_or_path: await engineBytes() });
+  });
+
   beforeEach(() => {
     clearLookupCache();
   });
@@ -99,6 +106,39 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
     await user.click(document.getElementById('btn-toggle-source-coverage')!);
     expect(screen.getByText(/All of Us Research Program Data Browser/i)).toBeInTheDocument();
     expect(screen.getByText(/dbNSFP \(query\.dbnsfp\.org\)/i)).toBeInTheDocument();
+  });
+
+  it('hides every score until one tool is chosen, then reads only that tool as evidence', async () => {
+    const user = userEvent.setup();
+    const data = [
+      scoreItem('REVEL (gnomAD v4.1)', 'revel', 0.828),
+      scoreItem('SpliceAI (gnomAD v4.1)', 'spliceai', 0.25),
+      frequencyItem('gnomAD v4.1 exomes', 6.843e-7, '1 of 1461264 alleles'),
+    ];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, source: 'gnomAD v4.1', fetched_on: '2026-12-25', data }),
+    }));
+    await performLookup('gnomad', REAL_RYR1_CASE.identity!.grch38!);
+    function Harness() {
+      const [caseFile, setCaseFile] = useState<CaseFile>({ ...REAL_RYR1_CASE, records: [] });
+      return <EvidenceStep caseFile={caseFile} assessment={EMPTY_ASSESSMENT} onChange={setCaseFile} onGoTo={vi.fn()} />;
+    }
+    render(<Harness />);
+
+    expect(screen.getByText('REVEL (gnomAD v4.1)')).toBeInTheDocument();
+    expect(screen.getAllByText(/hidden until you choose one prediction tool/)).toHaveLength(2);
+    expect(screen.queryByText(/0\.828|0\.25|PP3 (Supporting|Moderate)/)).not.toBeInTheDocument();
+    // Keeping a hidden score as an observation would show it.
+    expect(screen.getAllByRole('button', { name: 'Keep as observation' })).toHaveLength(1);
+
+    await user.selectOptions(screen.getByLabelText('Prediction tool'), 'revel');
+    expect(screen.queryByText(/0\.828/), 'a look through the list chooses nothing').not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use this tool' }));
+    expect(screen.getByText('PP3 Moderate')).toBeInTheDocument();
+    expect(screen.getByText('Δ 0.25')).toHaveClass('neutral');
+    expect(screen.getAllByRole('button', { name: 'Keep as observation' })).toHaveLength(3);
   });
 
   it('shows distinct empty states for Observations and Lab reports instead of open blank forms', () => {

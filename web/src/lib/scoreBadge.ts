@@ -20,11 +20,13 @@ function formatStrength(raw: string): string {
 
 const PREFIXES: Partial<Record<Tool, string>> = { spliceai: 'Δ ', pangolin: 'Δ ', cadd: 'PHRED ' };
 
-/** The class of a calibrated score comes from the active rules, never from numbers in this file. */
-function scoreBadge(tool: Tool, value: number): ScoreBadge {
+/**
+ * Only the chosen tool shows a strength. It comes from the active rules, never from numbers in this file.
+ */
+function scoreBadge(tool: Tool, value: number, chosenTool: string | null): ScoreBadge {
   const prefix = PREFIXES[tool] ?? '';
-  if (!rulesBundle().helpers.predictors.some(({ id }) => id === tool)) {
-    // The active rules have no limits for this tool. A colour would suggest a class.
+  if (tool !== chosenTool || !rulesBundle().helpers.predictors.some(({ id }) => id === tool)) {
+    // Not the chosen tool, or the active rules have no limits for it. A colour would suggest a class.
     return { label: `${prefix}${Number(value.toPrecision(4))}`, cls: 'neutral' };
   }
   const reading = readPredictor(tool, value);
@@ -38,10 +40,10 @@ function scoreBadge(tool: Tool, value: number): ScoreBadge {
   };
 }
 
-function measureBadge(measure: Measure): ScoreBadge | null {
+function measureBadge(measure: Measure, chosenTool: string | null): ScoreBadge | null {
   switch (measure.kind) {
     case 'score':
-      return scoreBadge(measure.tool, measure.value);
+      return scoreBadge(measure.tool, measure.value, chosenTool);
     case 'frequency':
       return { label: `AF ${measure.value === 0 ? '0' : measure.value.toExponential(3)}`, cls: 'neutral' };
     case 'absent':
@@ -64,7 +66,10 @@ function ratingBadge({ rating, support }: GeneLink): ScoreBadge | null {
   return rating ? { label: rating, cls: SUPPORT_COLOURS[support] } : null;
 }
 
-export function badgeForItem({ measure, gene_link }: Pick<LookupItem, 'measure' | 'gene_link'>): ScoreBadge | null {
-  if (measure) return measureBadge(measure);
+export function badgeForItem(
+  { measure, gene_link }: Pick<LookupItem, 'measure' | 'gene_link'>,
+  chosenTool: string | null | undefined = null,
+): ScoreBadge | null {
+  if (measure) return measureBadge(measure, chosenTool);
   return gene_link ? ratingBadge(gene_link) : null;
 }

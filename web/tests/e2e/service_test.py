@@ -53,7 +53,11 @@ def check_screens(page):
     page.click("#btn-next-evidence")
     gnomad = page.locator("#lookup-card-gnomad")
     gnomad.get_by_text("AF 6.843e-7", exact=True).wait_for()
+    assert page.get_by_text("0.828").count() == 0, "scores stay hidden until a tool is chosen"
+    page.select_option("#prediction-tool-select", "revel")
+    page.click("#btn-use-prediction-tool")
     gnomad.get_by_text("PP3 Moderate", exact=True).wait_for()
+    assert page.get_by_text("PP3 Strong", exact=True).count() == 0, "AlphaMissense was not chosen"
     assert page.get_by_text("No class yet").first.is_visible(), "a lookup never counts a criterion"
 
 
