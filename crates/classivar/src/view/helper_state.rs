@@ -134,7 +134,7 @@ pub(super) fn new_box(
     input
 }
 
-fn clear_box(input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Workbench>) {
+pub(super) fn clear_box(input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Workbench>) {
     input.update(cx, |input, cx| input.set_value("", window, cx));
 }
 
@@ -269,17 +269,6 @@ impl Workbench {
                 self.count_today(code.to_string(), Choice::with_reason(strength, reason.clone()));
             }
         }
-    }
-
-    /// Save the one prediction tool this case uses. Another tool has its own scale and its
-    /// own condition, so the typed score and the confirmation do not carry over.
-    pub(super) fn choose_prediction_tool(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if self.review.prediction_tool.as_deref() != Some(id) {
-            self.review.prediction_tool = Some(id.to_string());
-            self.helpers.predictor.eligible = false;
-            clear_box(&self.helpers.predictor.input, window, cx);
-        }
-        cx.notify();
     }
 
     /// Forget what the helpers hold, and any strength waiting for its reason.

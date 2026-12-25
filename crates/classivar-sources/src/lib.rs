@@ -24,7 +24,6 @@ mod gene_terms;
 pub mod gnomad;
 #[cfg(not(feature = "recorded"))]
 mod http;
-pub mod myvariant;
 pub mod panelapp;
 pub mod protvar;
 #[cfg(feature = "recorded")]

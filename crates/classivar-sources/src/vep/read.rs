@@ -3,8 +3,6 @@
 //! The answer is checked against the request first: the build, the place and the
 //! reference base must all match. Only then are its numbers used.
 
-use std::collections::BTreeMap;
-
 use serde::Deserialize;
 
 use super::{Finding, Substitution};
@@ -43,20 +41,8 @@ struct RawColocated {
     start: Option<u64>,
     end: Option<u64>,
     allele_string: Option<String>,
-    /// Frequencies keyed by allele: `A`, `C`, and so on.
-    #[serde(default)]
-    frequencies: BTreeMap<String, RawFrequency>,
     #[serde(default)]
     pubmed: Vec<u64>,
-}
-
-/// Overall frequency of one allele in each dataset. `af` is 1000 Genomes,
-/// `gnomade` gnomAD exomes and `gnomadg` gnomAD genomes.
-#[derive(Deserialize)]
-struct RawFrequency {
-    af: Option<f64>,
-    gnomade: Option<f64>,
-    gnomadg: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -81,10 +67,6 @@ struct RawTranscript {
     canonical: Option<u8>,
     amino_acids: Option<String>,
     protein_start: Option<u64>,
-    sift_prediction: Option<String>,
-    sift_score: Option<f64>,
-    polyphen_prediction: Option<String>,
-    polyphen_score: Option<f64>,
     revel: Option<f64>,
     spliceai: Option<RawSpliceAi>,
 }
@@ -136,25 +118,8 @@ fn check_site(site: &RawSite, snv: &Substitution) -> Result<(), SourceError> {
 }
 
 fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceError> {
-    let alternate = snv.alternate();
     let mut found = Vec::new();
     for record in site.colocated_variants.iter().filter(|record| is_dbsnp_record_of(record, snv)).take(MAX_RSIDS) {
-        if let Some(frequency) = record.frequencies.get(alternate) {
-            let datasets = [
-                ("1000 Genomes (Ensembl VEP)", frequency.af),
-                ("gnomAD exomes (Ensembl VEP)", frequency.gnomade),
-                ("gnomAD genomes (Ensembl VEP)", frequency.gnomadg),
-            ];
-            if datasets.iter().filter_map(|(_, v)| *v).any(|frequency| !(0.0..=1.0).contains(&frequency)) {
-                return Err(SourceError::Unexpected("Ensembl reported an allele frequency outside 0 to 1".into()));
-            }
-            found.extend(datasets.into_iter().filter_map(|(source, value)| {
-                value.map(|value| {
-                    let text = format!("{}, allele {alternate}: overall frequency {value}", record.id);
-                    Finding::new(source, text, Some(Measure::Frequency { value }))
-                })
-            }));
-        }
         if !record.pubmed.is_empty() {
             let shown: Vec<String> = record.pubmed.iter().take(MAX_PUBMED_IDS_WRITTEN).map(u64::to_string).collect();
             let more = record.pubmed.len().saturating_sub(MAX_PUBMED_IDS_WRITTEN);
@@ -173,7 +138,7 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
             });
         }
     }
-    found.extend(prediction_findings(site, alternate)?);
+    found.extend(prediction_findings(site, snv.alternate())?);
     if found.iter().any(|item| item.text.chars().count() > classivar_core::case::MAX_OBSERVATION_CHARS) {
         return Err(SourceError::Unexpected("A finding exceeds the observation length limit".into()));
     }
@@ -239,16 +204,6 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, 
         _ => format!("{gene} {transcript_name}"),
     };
     let mut found = Vec::new();
-    if let Some(prediction) = &transcript.sift_prediction {
-        let text = format!("{place}: {prediction}{}", score_text(transcript.sift_score));
-        let measure = transcript.sift_score.map(|value| Measure::Score { tool: Tool::Sift, value });
-        found.push(Finding::new("SIFT (Ensembl VEP)", text, measure));
-    }
-    if let Some(prediction) = &transcript.polyphen_prediction {
-        let text = format!("{place}: {prediction}{}", score_text(transcript.polyphen_score));
-        let measure = transcript.polyphen_score.map(|value| Measure::Score { tool: Tool::PolyPhen2, value });
-        found.push(Finding::new("PolyPhen-2 (Ensembl VEP)", text, measure));
-    }
     if let Some(revel) = transcript.revel {
         let value = check_unit_score(revel, "REVEL")?;
         let measure = Measure::Score { tool: Tool::Revel, value };
@@ -260,8 +215,4 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, 
         found.push(item);
     }
     Ok(found)
-}
-
-fn score_text(score: Option<f64>) -> String {
-    score.map(|score| format!(", score {score}")).unwrap_or_default()
 }

@@ -72,9 +72,6 @@ pub enum Tool {
     Eve,
     #[serde(rename = "esm1v")]
     Esm1v,
-    Sift,
-    #[serde(rename = "polyphen2")]
-    PolyPhen2,
 }
 
 /// Read a score that a source sends as text, for example `"0.828"`. None when it is

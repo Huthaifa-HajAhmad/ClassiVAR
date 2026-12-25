@@ -25,6 +25,17 @@ fn finding<'a>(findings: &'a [Finding], source_starts_with: &str) -> &'a Finding
     only
 }
 
+/// The recorded answer with scores for the transcript of `allele`. Ensembl sends them when asked.
+fn with_scores(revel: f64, allele: &str) -> String {
+    let mut doc: serde_json::Value = serde_json::from_str(RS1801133_A).unwrap();
+    let transcripts = doc[0]["transcript_consequences"].as_array_mut().unwrap();
+    let transcript = transcripts.iter_mut().find(|t| t["mane_select"].is_string()).unwrap();
+    transcript["variant_allele"] = serde_json::json!(allele);
+    transcript["revel"] = serde_json::json!(revel);
+    transcript["spliceai"] = serde_json::json!({"DS_AG":0.0,"DS_AL":0.25,"DS_DG":0.0,"DS_DL":0.0});
+    doc.to_string()
+}
+
 #[test]
 fn grch38_x_chromosome_is_kept_in_the_request() {
     let x = change("X", 2781479, "G", "A");
@@ -39,31 +50,38 @@ fn the_request_names_the_grch38_service_and_one_base() {
 }
 
 #[test]
-fn a_registered_rsid_gives_population_predictor_and_publication_findings_with_their_sources() {
-    let findings = read(200, RS1801133_A, &change("1", 11796321, "G", "A")).expect("a valid answer");
-    assert!(findings.iter().all(|f| f.source.contains("Ensembl VEP")), "every source names where it came through");
-    assert!(findings.iter().all(|f| f.text.chars().count() <= 2000), "text fits an observation");
-    assert!(finding(&findings, "1000 Genomes").text.contains("0.2454"));
-    assert!(finding(&findings, "gnomAD exomes").text.contains("0.3227"));
-    assert!(finding(&findings, "gnomAD genomes").text.contains("0.2752"));
-    let sift = finding(&findings, "SIFT");
-    assert!(sift.text.contains("deleterious") && sift.text.contains("NM_005957.5"), "{}", sift.text);
-    let polyphen = finding(&findings, "PolyPhen-2");
-    assert!(polyphen.text.contains("probably_damaging") && polyphen.text.contains("0.943"), "{}", polyphen.text);
-    assert!(finding(&findings, "PubMed").text.contains("rs1801133"));
+fn scores_and_publications_are_read_and_frequencies_are_left_to_gnomad() {
+    let findings = read(200, &with_scores(0.405, "A"), &change("1", 11796321, "G", "A")).expect("a valid answer");
+    let sources: Vec<_> = findings.iter().map(|f| f.source.as_str()).collect();
+    assert_eq!(sources, ["PubMed (Ensembl VEP)", "REVEL (Ensembl VEP)", "SpliceAI (Ensembl VEP)"]);
+    let revel = finding(&findings, "REVEL");
+    assert!(revel.text.contains("score 0.405") && revel.text.contains("NM_005957.5"), "{}", revel.text);
+    assert_eq!(revel.measure, Some(Measure::Score { tool: Tool::Revel, value: 0.405 }));
+    let spliceai = finding(&findings, "SpliceAI");
+    assert!(spliceai.text.contains("max delta 0.25"));
+    assert_eq!(spliceai.measure, Some(Measure::Score { tool: Tool::SpliceAi, value: 0.25 }));
+    assert_eq!(finding(&findings, "PubMed").measure, Some(Measure::Citations));
 }
 
 #[test]
-fn predictions_are_read_for_the_base_asked_about_and_not_the_other_one() {
-    let findings = read(200, RS1801133_C, &change("1", 11796321, "G", "C")).expect("a valid answer");
-    let polyphen = finding(&findings, "PolyPhen-2");
-    assert!(polyphen.text.contains("possibly_damaging"), "{}", polyphen.text);
-    assert!(!findings.iter().any(|f| f.text.contains("probably_damaging")), "the A-allele score must not appear");
-    assert!(
-        !findings.iter().any(|f| f.source.starts_with("gnomAD") || f.source.starts_with("1000 Genomes")),
-        "no frequency is stored for this base, so none is reported: {findings:?}"
-    );
-    assert!(finding(&findings, "PubMed").text.contains("114"), "the rsID's citations still apply");
+fn an_impossible_score_is_a_failed_answer() {
+    assert!(read(200, &with_scores(1.5, "A"), &change("1", 11796321, "G", "A")).is_err());
+}
+
+#[test]
+fn a_score_for_another_base_is_not_used_but_the_citations_of_the_site_are() {
+    let findings = read(200, &with_scores(0.405, "T"), &change("1", 11796321, "G", "A")).expect("a valid answer");
+    assert!(!findings.iter().any(|f| f.source.starts_with("REVEL")), "{findings:?}");
+    let other = read(200, RS1801133_C, &change("1", 11796321, "G", "C")).expect("a valid answer");
+    assert!(finding(&other, "PubMed").text.contains("114"));
+}
+
+#[test]
+fn a_finding_must_fit_in_a_saved_observation() {
+    let long = "X".repeat(classivar_core::case::MAX_OBSERVATION_CHARS);
+    let body = with_scores(0.405, "A").replace("MTHFR", &long);
+    let answer = read(200, &body, &change("1", 11796321, "G", "A"));
+    assert!(matches!(answer, Err(SourceError::Unexpected(_))));
 }
 
 #[test]
@@ -124,8 +142,7 @@ fn an_answer_that_is_not_a_variant_record_or_an_empty_list_is_unexpected() {
 #[ignore = "calls the live Ensembl VEP service"]
 fn live_known_snvs_give_their_findings_and_a_wrong_base_is_refused() {
     let findings = lookup(change("1", 11796321, "G", "A")).expect("the service answers");
-    assert!(findings.iter().any(|f| f.source.starts_with("SIFT")), "{findings:?}");
-    assert!(findings.iter().any(|f| f.source.starts_with("gnomAD exomes")), "{findings:?}");
+    assert!(findings.iter().any(|f| f.source.starts_with("REVEL")), "{findings:?}");
     let refused = lookup(change("1", 11796321, "C", "A")).unwrap_err();
     assert!(refused.to_string().contains("has G at chr1:11796321"), "{refused}");
     // TP53 c.524G>A is written on the gene's minus strand; on the forward strand it is C>T.
@@ -136,46 +153,7 @@ fn live_known_snvs_give_their_findings_and_a_wrong_base_is_refused() {
 }
 
 #[test]
-fn impossible_frequency_is_a_failed_response() {
-    let bad = RS1801133_A.replace("0.3227", "1.3227");
-    assert!(read(200, &bad, &change("1", 11796321, "G", "A")).is_err());
-}
-
-#[test]
-fn a_finding_must_fit_in_a_saved_observation() {
-    let long = "X".repeat(classivar_core::case::MAX_OBSERVATION_CHARS);
-    let body = RS1801133_A.replace("MTHFR", &long);
-    let answer = read(200, &body, &change("1", 11796321, "G", "A"));
-    assert!(matches!(answer, Err(SourceError::Unexpected(_))));
-}
-
-#[test]
-fn extracts_revel_and_spliceai_and_rejects_out_of_range_scores() {
-    let mut doc: serde_json::Value = serde_json::from_str(RS1801133_A).unwrap();
-    let tc = doc[0]["transcript_consequences"]
-        .as_array_mut()
-        .unwrap()
-        .iter_mut()
-        .find(|t| t["mane_select"].is_string() && t["variant_allele"] == "A")
-        .unwrap();
-    tc["revel"] = serde_json::json!(0.405);
-    tc["spliceai"] = serde_json::json!({"DS_AG":0.0,"DS_AL":0.25,"DS_DG":0.0,"DS_DL":0.0});
-    let findings = read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).unwrap();
-    assert!(finding(&findings, "REVEL").text.contains("score 0.405"));
-    assert!(finding(&findings, "SpliceAI").text.contains("max delta 0.25"));
-    assert_eq!(finding(&findings, "REVEL").measure, Some(Measure::Score { tool: Tool::Revel, value: 0.405 }));
-    assert_eq!(finding(&findings, "SpliceAI").measure, Some(Measure::Score { tool: Tool::SpliceAi, value: 0.25 }));
-    doc[0]["transcript_consequences"]
-        .as_array_mut()
-        .unwrap()
-        .iter_mut()
-        .find(|t| t["mane_select"].is_string() && t["variant_allele"] == "A")
-        .unwrap()["revel"] = serde_json::json!(1.5);
-    assert!(read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).is_err());
-}
-
-#[test]
 fn damaged_answers_are_refused_or_read_without_a_panic() {
     let snv = change("1", 11_796_321, "G", "A");
-    crate::damaged::survives(RS1801133_A, |body| read(200, body, &snv).is_ok());
+    crate::damaged::survives(&with_scores(0.405, "A"), |body| read(200, body, &snv).is_ok());
 }

@@ -58,6 +58,7 @@ use helper_state::{AssayRoute, Helpers, PhenotypeGenes, new_box};
 mod investigation;
 mod navigation;
 mod panels;
+mod prediction_tool;
 mod records;
 pub(crate) mod recovery;
 #[cfg(debug_assertions)]

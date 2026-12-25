@@ -16,10 +16,10 @@ describe('PredictionToolChoice', () => {
     tools = rulesBundle().helpers.predictors;
   });
 
-  function Harness({ saved }: { saved?: string }) {
+  function Harness({ saved, offered = tools }: { saved?: string; offered?: readonly PredictorTable[] }) {
     const [id, setId] = useState(saved);
     const review = { decisions: {}, facts: {}, ...(id ? { prediction_tool: id } : {}) };
-    return <PredictionToolChoice tools={tools} review={review} onChoose={setId} />;
+    return <PredictionToolChoice tools={offered} review={review} onChoose={setId} />;
   }
 
   it('keeps the keyboard focus on the choice, and takes no focus when a page opens', async () => {
@@ -37,6 +37,25 @@ describe('PredictionToolChoice', () => {
     expect(screen.getByLabelText('Prediction tool')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Keep REVEL' }));
     expect(change()).toHaveFocus();
+  });
+
+  it('changes to another tool', async () => {
+    const user = userEvent.setup();
+    render(<Harness saved="revel" />);
+    await user.click(screen.getByRole('button', { name: 'Change tool' }));
+    const other = tools.find(({ id }) => id !== 'revel')!;
+    await user.selectOptions(screen.getByLabelText('Prediction tool'), other.id);
+    await user.click(screen.getByRole('button', { name: 'Use this tool' }));
+    expect(screen.getByText(other.name)).toBeInTheDocument();
+  });
+
+  it('drops a picked tool when other rules without it are loaded', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness />);
+    await user.selectOptions(screen.getByLabelText('Prediction tool'), 'revel');
+    rerender(<Harness offered={tools.filter(({ id }) => id !== 'revel')} />);
+    expect(screen.getByLabelText('Prediction tool')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Use this tool' })).toBeDisabled();
   });
 
   it('takes no focus when a case with a chosen tool opens', () => {
