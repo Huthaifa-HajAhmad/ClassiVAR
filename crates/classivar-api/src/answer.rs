@@ -57,7 +57,7 @@ pub struct LookupItem {
 #[derive(Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GeneLink {
-    /// For example `MONDO:0100150`.
+    /// A MONDO id, for example `MONDO:0100150`.
     pub disease_id: Option<String>,
     pub inheritance: Inheritance,
     /// The rating in the source's own words.

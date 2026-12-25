@@ -2,9 +2,9 @@
 //!
 //! A screen that needs a number takes it from `measure`. It never searches the text for it.
 
-use serde::Serialize;
+use std::ops::RangeInclusive;
 
-use crate::SourceError;
+use serde::Serialize;
 
 /// One public annotation for the checked allele. A curator chooses which to keep.
 #[derive(Debug, Clone, PartialEq)]
@@ -61,13 +61,10 @@ pub enum Tool {
     PolyPhen2,
 }
 
-/// Read a score that a source sends as text, for example `"0.828"`.
-pub(crate) fn score_from_text(text: &str, source: &str) -> Result<f64, SourceError> {
-    text.trim()
-        .parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite())
-        .ok_or_else(|| SourceError::Unexpected(format!("{source} sent a score that is not a number")))
+/// Read a score that a source sends as text, for example `"0.828"`. None when it is
+/// not a number or lies outside the scale of the tool.
+pub(crate) fn score_from_text(text: &str, scale: RangeInclusive<f64>) -> Option<f64> {
+    text.trim().parse().ok().filter(|value| scale.contains(value))
 }
 
 #[cfg(test)]
@@ -76,11 +73,11 @@ mod tests {
 
     #[test]
     fn a_score_sent_as_text_is_read_as_the_number_it_is_or_refused() {
-        assert_eq!(score_from_text("0.828", "gnomAD").unwrap(), 0.828);
-        assert_eq!(score_from_text("1.0e-2", "gnomAD").unwrap(), 0.01);
-        assert_eq!(score_from_text("-0.0200", "gnomAD").unwrap(), -0.02);
-        for damaged in ["", "NaN", "inf", "0.8 (high)", "0,8"] {
-            assert!(score_from_text(damaged, "gnomAD").is_err(), "{damaged}");
+        assert_eq!(score_from_text("0.828", 0.0..=1.0), Some(0.828));
+        assert_eq!(score_from_text("1.0e-2", 0.0..=1.0), Some(0.01));
+        assert_eq!(score_from_text("-0.0200", -1.0..=1.0), Some(-0.02));
+        for damaged in ["", "NaN", "inf", "0.8 (high)", "0,8", "1.5", "-0.1"] {
+            assert_eq!(score_from_text(damaged, 0.0..=1.0), None, "{damaged}");
         }
     }
 

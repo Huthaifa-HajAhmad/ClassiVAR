@@ -1,13 +1,13 @@
 //! The gene sources: ClinGen, G2P, ClinGen CSPEC and the two PanelApps.
 
-use classivar_core::Inheritance;
+use classivar_core::{Inheritance, is_mondo_id};
 use classivar_sources::{clingen, cspec, g2p, panelapp};
 
 use super::answer::{GeneLink, LookupItem};
 use super::{Failure, Results, rows};
 
 pub(super) fn clingen_row(curation: clingen::Curation) -> LookupItem {
-    let disease_id = Some(curation.disease_id.trim().to_string()).filter(|id| !id.is_empty());
+    let disease_id = Some(curation.disease_id.trim().to_string()).filter(|id| is_mondo_id(id));
     let mut details = vec![curation.classification.as_str(), curation.inheritance.as_str()];
     details.extend(disease_id.as_deref());
     details.extend([curation.expert_panel.as_str(), curation.classified_on.as_str()]);

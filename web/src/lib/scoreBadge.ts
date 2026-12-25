@@ -19,28 +19,20 @@ function formatStrength(raw: string): string {
   return STRENGTH_LABELS[raw] ?? raw;
 }
 
-/** A score is shown with four digits at most. The class is always read from the exact number. */
-function formatScore(value: number): string {
-  return String(Number(value.toPrecision(4)));
-}
-
-const CALIBRATED_TOOLS: ReadonlySet<Tool> = new Set<Tool>(['revel', 'alphamissense', 'spliceai']);
 const PREFIXES: Partial<Record<Tool, string>> = { spliceai: 'Δ ', pangolin: 'Δ ', cadd: 'PHRED ' };
 
 /** The class of a calibrated score comes from the active rules, never from numbers in this file. */
 function scoreBadge(tool: Tool, value: number): ScoreBadge {
   const prefix = PREFIXES[tool] ?? '';
-  const score = `${prefix}${formatScore(value)}`;
-  // Without a calibrated table the score has no colour, because a colour would suggest a class.
-  const plain: ScoreBadge = { label: score, cls: 'neutral' };
-  if (!CALIBRATED_TOOLS.has(tool)) return plain;
   let reading: EvidenceReading | null;
   try {
     reading = readPredictor(tool, value);
   } catch {
-    // The active rules have no table for this tool.
-    return plain;
+    // The active rules have no table for this tool. A colour would suggest a class.
+    return { label: `${prefix}${Number(value.toPrecision(4))}`, cls: 'neutral' };
   }
+  // Shown exactly: a rounded score could look like the limit it did not reach.
+  const score = `${prefix}${value}`;
   if (!reading) return { label: `${score} · Indeterminate`, cls: 'panel-amber' };
   const words = `${reading.code} ${formatStrength(reading.strength)}`;
   return {
