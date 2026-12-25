@@ -1,12 +1,20 @@
-//! Deterministic property tests generated from the real built-in rules.
+//! Property tests: facts that must hold for any evidence, checked on random evidence
+//! built from the real rules. The random numbers repeat, so a failure repeats too.
+//! Set `CLASSIVAR_TEST_SEED` to a number to try other evidence; the weekly run does.
 
 use classivar_core::{
-    Applied, AssessError, CaseFile, Class, Counting, Criterion, GeneDecision, RuleSet, Strength, TodayLimits,
+    Applied, AssessError, CaseFile, Class, Counting, Criterion, Direction, GeneDecision, RuleSet, Strength, TodayLimits,
 };
 
 struct Rng(u64);
 
 impl Rng {
+    fn new(test: u64) -> Self {
+        let extra = std::env::var("CLASSIVAR_TEST_SEED").map_or(0, |text| text.parse().expect("the seed is a number"));
+        println!("CLASSIVAR_TEST_SEED={extra}");
+        Self(test ^ extra)
+    }
+
     fn next_u64(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
@@ -60,7 +68,7 @@ fn sample_applied(rules: &RuleSet, rng: &mut Rng, max_len: usize, recorded: bool
 #[test]
 fn scoring_is_independent_of_criterion_order() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0x1357_2468_ace0_bdf1);
+    let mut rng = Rng::new(0x1357_2468_ace0_bdf1);
     for case_idx in 0..100 {
         let applied = sample_applied(rules, &mut rng, 10, false);
         let mut shuffled = applied.clone();
@@ -90,9 +98,32 @@ fn scoring_is_independent_of_criterion_order() {
 }
 
 #[test]
+fn more_evidence_for_one_side_never_moves_the_class_to_the_other() {
+    let rules = RuleSet::builtin().unwrap();
+    let mut rng = Rng::new(0x5ca1_ab1e_0dd5_eed5);
+    let mut compared = 0;
+    for case_idx in 0..5_000 {
+        let mut applied = sample_applied(rules, &mut rng, 7, false);
+        let before = rules.assess(&applied).unwrap().class();
+        let unused: Vec<_> = rules.criteria.iter().filter(|c| applied.iter().all(|a| a.code != c.code)).collect();
+        let added = unused[rng.index(unused.len())];
+        applied.push(valid_applied(added, &mut rng, false));
+        let after = rules.assess(&applied).unwrap().class();
+        // A class can be withheld on either side; then there is nothing to compare.
+        let (Some(before), Some(after)) = (before, after) else { continue };
+        compared += 1;
+        match added.direction {
+            Direction::Pathogenic => assert!(after >= before, "case {case_idx}: {before:?} to {after:?}, {applied:?}"),
+            Direction::Benign => assert!(after <= before, "case {case_idx}: {before:?} to {after:?}, {applied:?}"),
+        }
+    }
+    assert!(compared > 1_000, "only {compared} cases had a class before and after");
+}
+
+#[test]
 fn duplicate_criteria_are_always_rejected() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0x2468_1357_9bdf_0246);
+    let mut rng = Rng::new(0x2468_1357_9bdf_0246);
     for case_idx in 0..80 {
         let mut applied = sample_applied(rules, &mut rng, 8, case_idx % 2 != 0);
         if applied.is_empty() {
@@ -111,7 +142,7 @@ fn duplicate_criteria_are_always_rejected() {
 #[test]
 fn withheld_states_never_show_a_class_or_next_class_hints() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0xdead_beef_cafe_babe);
+    let mut rng = Rng::new(0xdead_beef_cafe_babe);
 
     let empty = rules.assess(&[]).unwrap();
     assert_eq!((empty.has_evidence, empty.class(), empty.to_upgrade, empty.to_downgrade), (false, None, None, None));
@@ -150,7 +181,7 @@ fn withheld_states_never_show_a_class_or_next_class_hints() {
 #[test]
 fn both_sides_met_and_ba1_exception_withhold_the_class() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0xface_b00c_1234_5678);
+    let mut rng = Rng::new(0xface_b00c_1234_5678);
     for _ in 0..80 {
         let mut applied = sample_applied(rules, &mut rng, 6, false);
         if !applied.iter().any(|a| a.code == "BA1") {
@@ -173,7 +204,7 @@ fn both_sides_met_and_ba1_exception_withhold_the_class() {
 #[test]
 fn gene_limits_lower_only_pathogenic_classes_to_vus_and_keep_points() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0x9876_5432_10fe_dcba);
+    let mut rng = Rng::new(0x9876_5432_10fe_dcba);
     let gus_limits = TodayLimits { gene: GeneDecision::NotEstablished, on_ba1_exception_list: false };
     for case_idx in 0..100 {
         let applied = sample_applied(rules, &mut rng, 8, false);
@@ -201,7 +232,7 @@ fn gene_limits_lower_only_pathogenic_classes_to_vus_and_keep_points() {
 #[test]
 fn case_json_roundtrip_preserves_data_and_rescoring() {
     let rules = RuleSet::builtin().unwrap();
-    let mut rng = Rng(0x0bad_c0de_f00d_cafe);
+    let mut rng = Rng::new(0x0bad_c0de_f00d_cafe);
     let decisions = [GeneDecision::NotDecided, GeneDecision::Established, GeneDecision::NotEstablished];
     // Preserve the published RYR1 panel records while varying only the draft assessment.
     let seed = include_str!("../../../fuzz/corpus/case_json/minimal.json");

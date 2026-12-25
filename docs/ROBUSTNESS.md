@@ -1,7 +1,7 @@
 # Robustness checks
 
-ClassiVAR reads three kinds of text it did not write: a saved case file, a rule
-file, and a variant as a person types it. These checks look for inputs that
+ClassiVAR reads four kinds of text it did not write: a saved case file, a rule
+file, a variant as a person types it, and the answers of the public sources. These checks look for inputs that
 crash the parser (a panic) or break the round trip (a saved case that does not
 open again the same way). They also check whether the tests notice when the
 scoring code is changed.
@@ -17,6 +17,7 @@ hand from `.github/workflows/robustness.yml`, on Linux.
 | `fuzz/src/lib.rs` | Three entry points: `case_json`, `rule_toml` and `variant_notation`. Each returns whether the input was accepted. |
 | `fuzz/fuzz_targets/` | The same three entry points as libFuzzer binaries (Linux and macOS only). |
 | `fuzz/tests/replay.rs` | Stable-Rust replay: runs the seeds, then 2,000 / 300 / 5,000 random edits of them. Runs on Windows and Linux. |
+| `crates/classivar-sources/src/damaged.rs` | Random edits of recorded source answers. One test per reader, part of `cargo test`. They are not libFuzzer targets, because the fuzz package would then have to build the network code. |
 | `fuzz/corpus/` | Committed seeds: the RYR1 case from the two ClinGen expert panels in `view/real_case.rs` and nine variant texts. The rule file is not copied here; the replay and CI read the real `rules/acmg-amp-points.toml`. |
 | `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, and the mutation run. |
 
@@ -67,8 +68,12 @@ and sanitizer flags need nightly.
 - **replay**: `cargo test --manifest-path fuzz/Cargo.toml --locked` on the pinned stable toolchain.
 - **libfuzzer** (one job per target, in parallel, after replay): fuzzes each target
   for `FUZZ_SECONDS` (300 by default; set `fuzz_seconds` when starting by hand). A
-  crash is saved in `fuzz/artifacts/` and uploaded as an artifact.
-- **mutants** (four parts, in parallel): runs `cargo-mutants` 27.1.0 on the files in
+  crash is saved in `fuzz/artifacts/` and uploaded as an artifact. The inputs it found
+  are kept in the GitHub cache for the next run.
+- **new-seeds**: the property tests and the damaged-answer tests with a new random seed
+  and more rounds. To repeat a failure, set `CLASSIVAR_TEST_SEED` (and
+  `CLASSIVAR_TEST_ROUNDS`) to the numbers in the log.
+- **mutants** (eight parts, in parallel): runs `cargo-mutants` 27.1.0 on the files in
   `.cargo/mutants.toml`. A change that no test notices fails the job. The reports are
   uploaded as `mutants-report-<part>`.
 - **report**: opens an issue when a scheduled run fails, or comments on the open one.
