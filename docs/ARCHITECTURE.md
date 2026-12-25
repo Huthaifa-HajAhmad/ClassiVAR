@@ -316,7 +316,7 @@ Five engine tests cover the published PAH example, strength edges, both row limi
 
 ### Report dates and comparisons
 
-Case layout 2 stores a year, an exact date string or null. The core selects eligible reports by condition and date precision. The desktop passes the selected report to the verdict and copy actions. Layout 1 remains readable. External reviewed rules must pass the same per-entry sign-off check as the review packet.
+Since case layout 2, a report date is a year, an exact date string or null. Layout 3 added the fingerprint of the rule file. A new field always raises the layout number, because older programs refuse fields they do not know and explain only an unknown layout number. The core selects eligible reports by condition and date precision. The desktop passes the selected report to the verdict and copy actions. Every earlier layout remains readable. External reviewed rules must pass the same per-entry sign-off check as the review packet.
 
 The narrow-window test measures the space allocated to an applied criterion title in both themes.
 

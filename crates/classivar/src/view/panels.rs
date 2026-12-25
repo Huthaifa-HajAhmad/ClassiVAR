@@ -154,6 +154,7 @@ impl Workbench {
             .text_color(foreground)
             .child(self.top_bar(unsaved, cx))
             .children(self.recovery_banner(cx))
+            .children(self.rules_notice())
             .children(self.file_status_banner(unsaved, cx))
             .child(self.step_bar(&facts, cx))
             .when(self.stage.compact.get() && !self.reading(), |body| body.child(self.compact_assessment(&result, cx)))

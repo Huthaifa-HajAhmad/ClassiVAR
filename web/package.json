@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "size": "node scripts/check-size.mjs",
     "unused": "knip",
     "test": "vitest run",
     "test:watch": "vitest"

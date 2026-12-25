@@ -135,6 +135,17 @@ describe('ClassiVAR App', () => {
     expect(localStorage.getItem('classivar-recovery')).toBeNull();
   });
 
+  it('keeps the rules an opened case was saved with in the recovery copy', async () => {
+    const user = userEvent.setup();
+    const older = { ...REAL_RYR1_CASE, rule_set: { id: 'acmg-amp-points', version: '0.1.0-old' } };
+    localStorage.setItem('classivar-recovery', JSON.stringify(older));
+    render(<App />);
+    await user.click(await screen.findByText('Restore copy'));
+    await user.click(await screen.findByText('Replace recovery copy'));
+    const copy = JSON.parse(localStorage.getItem('classivar-recovery')!);
+    expect(copy.rule_set).toEqual(older.rule_set);
+  });
+
   it('states and applies the chosen criteria review mode from the start screen and preserves it across undo', async () => {
     const user = userEvent.setup();
     render(<App />);

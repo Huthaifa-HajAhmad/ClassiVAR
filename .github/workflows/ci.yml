@@ -41,7 +41,7 @@ jobs:
       # The rule-version check compares with main.
       - run: git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - run: python3 -B scripts/check_repo.py
-      # The parsers must refuse damaged input without a panic. The long random runs are weekly (robustness.yml).
+      # The parsers must refuse damaged input without a panic. The long random runs are in robustness.yml.
       - run: rustfmt --edition 2024 --check fuzz/src/lib.rs fuzz/tests/replay.rs fuzz/fuzz_targets/*.rs
       - run: cargo clippy --manifest-path fuzz/Cargo.toml --all-targets --locked --features libfuzzer -- -D warnings
       - run: cargo test --manifest-path fuzz/Cargo.toml --locked
@@ -77,9 +77,8 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test --workspace --locked
-      # The list is written on Windows. Cargo lists a few other packages on other systems.
-      - run: python -B scripts/third_party_notices.py --check
-        if: runner.os == 'Windows'
+      # Windows compares the whole list; macOS checks that every package it ships is listed.
+      - run: python3 -B scripts/third_party_notices.py --check
 
   # Builds and links the real program, which the test run does not do.
   build:
@@ -137,6 +136,7 @@ jobs:
       - run: npm --prefix web ci
       - run: npm --prefix web run lint
       - run: npm --prefix web run unused
+      - run: npm --prefix web run size
       - run: npm --prefix web test
       - run: npm --prefix web run build
       # Only packages that reach the user block a merge; Dependabot reports the build tools.
@@ -144,6 +144,7 @@ jobs:
       # The built app in a real browser: the RYR1 journey, offline use, the workbench modes,
       # and the real lookup service with recorded answers of the public sources.
       - run: pip install playwright==1.66.1 && playwright install --with-deps chromium
+      - run: cargo clippy --locked -p classivar-api -p classivar-sources --features recorded --all-targets -- -D warnings
       - run: cargo test --locked -p classivar-sources --features recorded recorded
       - run: python3 -B web/tests/e2e/run.py
         env:

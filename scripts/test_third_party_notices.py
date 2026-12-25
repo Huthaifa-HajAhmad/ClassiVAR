@@ -2,7 +2,7 @@
 
 import unittest
 
-from third_party_notices import cargo_packages, notices, web_packages
+from third_party_notices import cargo_packages, missing, notices, web_packages
 
 
 class Notices(unittest.TestCase):
@@ -26,6 +26,11 @@ class Notices(unittest.TestCase):
         text = notices([("dwrote", "0.11.5", "MPL-2.0"), ("serde", "1.0.1", "MIT")], [])
         self.assertIn("\n- dwrote 0.11.5\n", text)
         self.assertNotIn("- serde", text)
+
+    def test_a_package_with_another_version_or_licence_is_missing(self):
+        listed = ("serde", "1.0.1", "MIT")
+        changed = [("serde", "1.0.2", "MIT"), ("serde", "1.0.1", "Apache-2.0"), ("objc2", "0.6.0", "MIT")]
+        self.assertEqual(missing([listed, *changed], notices([listed], [])), changed)
 
 
 if __name__ == "__main__":
