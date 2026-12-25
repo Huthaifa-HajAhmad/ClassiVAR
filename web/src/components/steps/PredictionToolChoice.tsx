@@ -33,6 +33,7 @@ export function PredictionToolChoice({ tools, review, onChoose }: PredictionTool
         <ChosenTool name={chosen.name} onChange={() => show(true)} />
       ) : (
         <ToolForm
+          key={chosen?.id}
           tools={tools}
           chosen={chosen}
           savedId={review?.prediction_tool}
@@ -95,7 +96,9 @@ function ToolForm({
   onCancel: () => void;
   onChoose: (toolId: string) => void;
 }) {
-  const [picked, setPicked] = useState(chosen?.id ?? '');
+  const [selected, setPicked] = useState(chosen?.id ?? '');
+  // Other rules can load while this form is open. A tool they lack is no longer picked.
+  const picked = tools.some(({ id }) => id === selected) ? selected : '';
   const column = { display: 'flex', flexDirection: 'column', gap: '8px' } as const;
   return (
     <div className="cv-sunken" style={column} role="group" aria-label="Choose one prediction tool">

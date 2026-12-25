@@ -76,7 +76,7 @@ impl Workbench {
     pub(in crate::view::panels) fn predictor_helper(&self, cx: &mut Context<Self>) -> AnyElement {
         let panel = self.helper_start();
         let choice = part("The tool", cx).gap_3().child(self.predictor_tools(cx));
-        let Some(tool) = self.review.prediction_tool.as_deref().and_then(|id| self.rules.predictor(id)) else {
+        let Some(tool) = self.chosen_prediction_tool() else {
             let why = "Choose one tool before you see its result, and use it for the whole case. Then type its score.";
             return panel.gap_6().child(choice.child(crate::look::caption(cx).child(why))).into_any_element();
         };
@@ -113,7 +113,7 @@ impl Workbench {
     }
 
     /// One button for each tool the rules calibrate. None is chosen for the curator.
-    fn predictor_tools(&self, cx: &mut Context<Self>) -> Div {
+    pub(in crate::view::panels) fn predictor_tools(&self, cx: &mut Context<Self>) -> Div {
         let mut tools = Vec::new();
         for tool in &self.rules.predictors {
             let chosen = self.review.prediction_tool.as_deref() == Some(tool.id.as_str());
@@ -122,7 +122,12 @@ impl Workbench {
                     .on_click(cx.listener(|this, _, window, cx| this.choose_prediction_tool(&tool.id, window, cx))),
             );
         }
-        question("Which tool?", tools, cx)
+        let missing = self.review.prediction_tool.as_deref().filter(|_| self.chosen_prediction_tool().is_none());
+        question("Which tool?", tools, cx).children(missing.map(|saved| {
+            let text =
+                format!("This case was saved with the tool \"{saved}\". The loaded rules have no limits for it.");
+            super::super::focus::tagged("predictor-tool-missing".into(), crate::look::caption(cx).child(text))
+        }))
     }
 
     /// The extra condition a tool needs, and the button that confirms it was checked.

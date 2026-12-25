@@ -320,7 +320,7 @@
   },
   "src/lib/prefetch.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/steps.ts": {

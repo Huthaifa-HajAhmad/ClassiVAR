@@ -2,7 +2,7 @@ use super::*;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
 use classivar_core::rules::GroupCount;
-use classivar_sources::{PopulationCounts, clingen, g2p, panelapp};
+use classivar_sources::{GroupHemizygotes, HemizygoteCounts, Measure, PopulationCounts, Tool, clingen, g2p, panelapp};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -15,6 +15,7 @@ async fn rejects_invalid_queries_before_contacting_sources() {
         ("clingen", json!({"query":"RYR1","records":[]})),
         ("g2p", json!({"query":"not a gene"})),
         ("protvar", json!({"query":"NC_000017.10:g.41209082dup"})),
+        ("protvar", json!({"query":"NC_000017.11:g.43057065dup"})),
         ("protvar", json!({"query":"NC_000019.10:g.38500636c>t"})),
         ("protvar", json!({"query":"NC_012920.1:g.10A>G"})),
         ("protvar", json!({"query":"NC_000019.9:g.38991276C>T"})),
@@ -22,6 +23,9 @@ async fn rejects_invalid_queries_before_contacting_sources() {
         ("gnomad", json!({"query":"NC_000019.10:g.38500636c>t"})),
         ("gnomad", json!({"query":"NC_012920.1:g.10A>G"})),
         ("gnomad", json!({"query":"NC_000019.9:g.38991276C>T"})),
+        ("gnomad", json!({"query":"NC_000017.10:g.41209082dup"})),
+        ("gnomad", json!({"query":"NC_000001.11:g.100_101delinsTT"})),
+        ("vep", json!({"query":"NC_000001.11:g.101_150del"})),
         ("vep", json!({"query":"CA024770"})),
         ("other", json!({"query":"RYR1"})),
     ] {
@@ -173,7 +177,7 @@ fn g2p_and_panelapp_rows_suggest_an_inheritance_but_never_a_gene_answer() {
 }
 
 #[test]
-fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
+fn annotations_carry_their_number_and_their_counts() {
     let finding = |measure| Finding {
         source: "Ensembl VEP".into(),
         text: "text".into(),
@@ -181,14 +185,7 @@ fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
         measure,
         population: None,
     };
-    let score = |tool| Some(Measure::Score { tool, value: 0.828 });
-    assert!(shown_from_vep(&finding(score(Tool::Revel))));
-    assert!(shown_from_vep(&finding(score(Tool::SpliceAi))));
-    assert!(shown_from_vep(&finding(Some(Measure::Citations))));
-    assert!(!shown_from_vep(&finding(score(Tool::Sift))));
-    assert!(!shown_from_vep(&finding(Some(Measure::Frequency { value: 0.1 }))));
-    assert!(!shown_from_vep(&finding(None)));
-    let item = sent(&annotation(finding(score(Tool::Revel))));
+    let item = sent(&annotation(finding(Some(Measure::Score { tool: Tool::Revel, value: 0.828 }))));
     assert_eq!(item["measure"], json!({"kind": "score", "tool": "revel", "value": 0.828}));
     assert!(item.get("population").is_none());
     let counts = PopulationCounts {
@@ -196,7 +193,12 @@ fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
         filtering_frequency: None,
         filtering_group: None,
         quality_warnings: vec![],
+        hemizygotes: Some(HemizygoteCounts {
+            total: Some(1),
+            groups: vec![GroupHemizygotes { id: "afr".into(), count: 1 }],
+        }),
     };
     let item = sent(&annotation(Finding { population: Some(counts), ..finding(None) }));
     assert_eq!(item["population"]["groups"], json!([{"id": "afr", "observed": 1, "tested": 75_032}]));
+    assert_eq!(item["population"]["hemizygotes"], json!({"total": 1, "groups": [{"id": "afr", "count": 1}]}));
 }

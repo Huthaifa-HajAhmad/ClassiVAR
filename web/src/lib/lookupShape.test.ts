@@ -30,10 +30,20 @@ describe('isLookupItems', () => {
   });
 
   it('refuses damaged group counts, and accepts a record without them', () => {
-    const counts = { groups: [{ id: 'afr', observed: 1, tested: 75032 }], filtering_frequency: null, filtering_group: null, quality_warnings: [] };
+    const counts = { groups: [{ id: 'afr', observed: 1, tested: 75032 }], filtering_frequency: null, filtering_group: null, quality_warnings: [], hemizygotes: null };
     const item = (patch: object) => ({ ...revel, population: { ...counts, ...patch } });
     expect(isLookupItems('gnomad', [item({})])).toBe(true);
+    expect(isLookupItems('gnomad', [item({ hemizygotes: { total: 2, groups: [{ id: 'afr', count: 2 }] } })])).toBe(true);
+    expect(isLookupItems('gnomad', [item({ hemizygotes: { total: null, groups: [] } })])).toBe(true);
     const damaged = [
+      { hemizygotes: undefined },
+      { hemizygotes: { total: '2', groups: [] } },
+      { hemizygotes: { total: -1, groups: [] } },
+      { hemizygotes: { total: 2 } },
+      { hemizygotes: { total: 2, groups: [null] } },
+      { hemizygotes: { total: 0, groups: [{ id: 'afr', count: 1 }] } },
+      { hemizygotes: { total: 4, groups: [{ id: 'afr', count: 2 }, { id: 'afr', count: 2 }] } },
+      { hemizygotes: { total: 2, groups: [{ id: 'afr', count: 1.5 }] } },
       { groups: [null] },
       { groups: [{ id: 'afr', observed: 3, tested: 2 }] },
       { groups: [{ id: 'afr', observed: -1, tested: 2 }] },

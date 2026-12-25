@@ -1,16 +1,15 @@
-//! Reads one Ensembl VEP answer for one base and turns it into findings.
+//! Reads one Ensembl VEP answer for one change and turns it into findings.
 //!
-//! The answer is checked against the request first: the build, the place and the
-//! reference base must all match. Only then are its numbers used.
-
-use std::collections::BTreeMap;
+//! The answer is checked against the request first (`site.rs`): the build, the place
+//! and the bases must all match. Only then are its numbers used.
 
 use serde::Deserialize;
 
-use super::{Finding, Substitution};
+use super::Finding;
+use super::site::{allele, check_site, is_dbsnp_record_of};
+use crate::place::Located;
 use crate::{Measure, SourceError, Tool};
 
-const BUILD: &str = "GRCh38";
 /// Most PubMed ids written out. The rest are counted.
 const MAX_PUBMED_IDS_WRITTEN: usize = 10;
 /// Most dbSNP records of one site that are read. A site usually has one.
@@ -21,42 +20,32 @@ struct RawError {
     error: String,
 }
 
-/// One answer for one base. Ensembl names the fields this module reads; the rest are ignored.
+/// One answer for one change. Ensembl names the fields this module reads; the rest are ignored.
 #[derive(Deserialize)]
-struct RawSite {
-    assembly_name: String,
-    seq_region_name: String,
-    start: u64,
-    end: u64,
-    /// The reference base and the alternate base, with a slash between, for example `G/A`.
-    allele_string: String,
+pub(super) struct RawSite {
+    pub assembly_name: String,
+    pub seq_region_name: String,
+    pub start: u64,
+    pub end: u64,
+    /// The removed and the added bases, with a slash between: `G/A`, or `-/G` for an insertion.
+    pub allele_string: String,
     #[serde(default)]
-    colocated_variants: Vec<RawColocated>,
+    pub colocated_variants: Vec<RawColocated>,
     #[serde(default)]
     transcript_consequences: Vec<RawTranscript>,
 }
 
 /// A known record at the same place: a dbSNP id (`rs…`), a COSMIC or HGMD entry, and so on.
 #[derive(Deserialize)]
-struct RawColocated {
-    id: String,
-    start: Option<u64>,
-    end: Option<u64>,
-    allele_string: Option<String>,
-    /// Frequencies keyed by allele: `A`, `C`, and so on.
-    #[serde(default)]
-    frequencies: BTreeMap<String, RawFrequency>,
+pub(super) struct RawColocated {
+    pub id: String,
+    pub start: Option<u64>,
+    pub end: Option<u64>,
+    pub allele_string: Option<String>,
+    /// 1 when the bases are written for the forward strand, as everything else here.
+    pub strand: Option<i8>,
     #[serde(default)]
     pubmed: Vec<u64>,
-}
-
-/// Overall frequency of one allele in each dataset. `af` is 1000 Genomes,
-/// `gnomade` gnomAD exomes and `gnomadg` gnomAD genomes.
-#[derive(Deserialize)]
-struct RawFrequency {
-    af: Option<f64>,
-    gnomade: Option<f64>,
-    gnomadg: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -81,23 +70,19 @@ struct RawTranscript {
     canonical: Option<u8>,
     amino_acids: Option<String>,
     protein_start: Option<u64>,
-    sift_prediction: Option<String>,
-    sift_score: Option<f64>,
-    polyphen_prediction: Option<String>,
-    polyphen_score: Option<f64>,
     revel: Option<f64>,
     spliceai: Option<RawSpliceAi>,
 }
 
-pub(crate) fn read_reply(status: u16, body: &str, snv: &Substitution) -> Result<Vec<Finding>, SourceError> {
+pub(crate) fn read_reply(status: u16, body: &str, asked: &Located) -> Result<Vec<Finding>, SourceError> {
     match status {
         200 => {
             let sites: Vec<RawSite> = serde_json::from_str(body)
                 .map_err(|error| SourceError::Unexpected(format!("not a variant answer ({error})")))?;
             let [site] = <[RawSite; 1]>::try_from(sites)
-                .map_err(|sites| SourceError::Unexpected(format!("{} answers for one base", sites.len())))?;
-            check_site(&site, snv)?;
-            findings(&site, snv)
+                .map_err(|sites| SourceError::Unexpected(format!("{} answers for one change", sites.len())))?;
+            check_site(&site, asked)?;
+            findings(&site, asked)
         }
         400 => Err(SourceError::Refused(refusal(body))),
         other => Err(SourceError::Status(other)),
@@ -111,50 +96,9 @@ fn refusal(body: &str) -> String {
         .unwrap_or_else(|_| "it refused the request without a reason".to_string())
 }
 
-/// The answer must be for this build, this place and this reference base.
-fn check_site(site: &RawSite, snv: &Substitution) -> Result<(), SourceError> {
-    let place = format!("chr{}:{}", snv.chromosome(), snv.position());
-    if site.assembly_name != BUILD {
-        return Err(SourceError::Unexpected(format!("it answered for {} and not {BUILD}", site.assembly_name)));
-    }
-    if site.seq_region_name != snv.chromosome() || site.start != snv.position() || site.end != snv.position() {
-        return Err(SourceError::Unexpected(format!("it answered for a place other than {place}")));
-    }
-    let Some((genome, alternate)) = site.allele_string.split_once('/') else {
-        return Err(SourceError::Unexpected(format!("no pair of bases for {place}")));
-    };
-    if genome != snv.reference() {
-        return Err(SourceError::Refused(format!(
-            "{BUILD} has {genome} at {place}, not {}. Check the build, the position and the reference base.",
-            snv.reference()
-        )));
-    }
-    if alternate != snv.alternate() {
-        return Err(SourceError::Unexpected(format!("it answered with {alternate} and not {}", snv.alternate())));
-    }
-    Ok(())
-}
-
-fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceError> {
-    let alternate = snv.alternate();
+fn findings(site: &RawSite, asked: &Located) -> Result<Vec<Finding>, SourceError> {
     let mut found = Vec::new();
-    for record in site.colocated_variants.iter().filter(|record| is_dbsnp_record_of(record, snv)).take(MAX_RSIDS) {
-        if let Some(frequency) = record.frequencies.get(alternate) {
-            let datasets = [
-                ("1000 Genomes (Ensembl VEP)", frequency.af),
-                ("gnomAD exomes (Ensembl VEP)", frequency.gnomade),
-                ("gnomAD genomes (Ensembl VEP)", frequency.gnomadg),
-            ];
-            if datasets.iter().filter_map(|(_, v)| *v).any(|frequency| !(0.0..=1.0).contains(&frequency)) {
-                return Err(SourceError::Unexpected("Ensembl reported an allele frequency outside 0 to 1".into()));
-            }
-            found.extend(datasets.into_iter().filter_map(|(source, value)| {
-                value.map(|value| {
-                    let text = format!("{}, allele {alternate}: overall frequency {value}", record.id);
-                    Finding::new(source, text, Some(Measure::Frequency { value }))
-                })
-            }));
-        }
+    for record in site.colocated_variants.iter().filter(|record| is_dbsnp_record_of(record, asked)).take(MAX_RSIDS) {
         if !record.pubmed.is_empty() {
             let shown: Vec<String> = record.pubmed.iter().take(MAX_PUBMED_IDS_WRITTEN).map(u64::to_string).collect();
             let more = record.pubmed.len().saturating_sub(MAX_PUBMED_IDS_WRITTEN);
@@ -173,26 +117,11 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
             });
         }
     }
-    found.extend(prediction_findings(site, alternate)?);
+    found.extend(prediction_findings(site, asked)?);
     if found.iter().any(|item| item.text.chars().count() > classivar_core::case::MAX_OBSERVATION_CHARS) {
         return Err(SourceError::Unexpected("A finding exceeds the observation length limit".into()));
     }
     Ok(found)
-}
-
-/// Is this record a dbSNP entry (`rs…`) at exactly this place, with single-base
-/// alleles that include both the reference and the alternate?
-fn is_dbsnp_record_of(record: &RawColocated, snv: &Substitution) -> bool {
-    let Some(alleles) = record.allele_string.as_deref() else { return false };
-    let reference = snv.reference();
-    let alternate = snv.alternate();
-    let alleles: Vec<&str> = alleles.split('/').collect();
-    record.id.starts_with("rs")
-        && record.start == Some(snv.position())
-        && record.end == Some(snv.position())
-        && alleles.iter().all(|allele| allele.len() == 1)
-        && alleles.contains(&reference)
-        && alleles.contains(&alternate)
 }
 
 fn check_unit_score(value: f64, label: &str) -> Result<f64, SourceError> {
@@ -220,7 +149,9 @@ fn spliceai_finding(place: &str, sp: &RawSpliceAi) -> Result<Option<Finding>, So
 
 /// Predictions for a named transcript of this allele: the
 /// MANE Select transcript, or the canonical one when there is no MANE Select.
-fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, SourceError> {
+fn prediction_findings(site: &RawSite, asked: &Located) -> Result<Vec<Finding>, SourceError> {
+    let (_, _, added) = asked.placed.edit();
+    let alternate = allele(added);
     let for_allele = || site.transcript_consequences.iter().filter(|t| t.variant_allele.as_deref() == Some(alternate));
     let Some(transcript) =
         for_allele().find(|t| t.mane_select.is_some()).or_else(|| for_allele().find(|t| t.canonical == Some(1)))
@@ -233,22 +164,14 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, 
         None => format!("Ensembl {} (canonical)", transcript.transcript_id),
     };
     let place = match (&transcript.amino_acids, transcript.protein_start) {
-        (Some(amino_acids), Some(position)) => {
+        // Proteins are named from the last position of a repeat, and the app asks about the
+        // first one. For an insertion or deletion the amino acid number could be wrong.
+        (Some(amino_acids), Some(position)) if asked.bases.is_none() => {
             format!("{gene} {transcript_name}, amino acids {amino_acids} at position {position}")
         }
         _ => format!("{gene} {transcript_name}"),
     };
     let mut found = Vec::new();
-    if let Some(prediction) = &transcript.sift_prediction {
-        let text = format!("{place}: {prediction}{}", score_text(transcript.sift_score));
-        let measure = transcript.sift_score.map(|value| Measure::Score { tool: Tool::Sift, value });
-        found.push(Finding::new("SIFT (Ensembl VEP)", text, measure));
-    }
-    if let Some(prediction) = &transcript.polyphen_prediction {
-        let text = format!("{place}: {prediction}{}", score_text(transcript.polyphen_score));
-        let measure = transcript.polyphen_score.map(|value| Measure::Score { tool: Tool::PolyPhen2, value });
-        found.push(Finding::new("PolyPhen-2 (Ensembl VEP)", text, measure));
-    }
     if let Some(revel) = transcript.revel {
         let value = check_unit_score(revel, "REVEL")?;
         let measure = Measure::Score { tool: Tool::Revel, value };
@@ -260,8 +183,4 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, 
         found.push(item);
     }
     Ok(found)
-}
-
-fn score_text(score: Option<f64>) -> String {
-    score.map(|score| format!(", score {score}")).unwrap_or_default()
 }

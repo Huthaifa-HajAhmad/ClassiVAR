@@ -38,8 +38,8 @@
   "src/components/steps/CriterionRow.tsx | Function 'CriterionRow' | complexity": [18],
   "src/components/steps/CriterionRow.tsx | Function 'CriterionRow' | max-lines-per-function": [144],
   "src/components/steps/CustomRulesPanel.tsx | Function 'CustomRulesPanel' | max-lines-per-function": [208],
-  "src/components/steps/EvidenceStep.tsx | Function 'EvidenceStep' | complexity": [21],
-  "src/components/steps/EvidenceStep.tsx | Function 'EvidenceStep' | max-lines-per-function": [165],
+  "src/components/steps/EvidenceStep.tsx | Function 'EvidenceStep' | complexity": [23],
+  "src/components/steps/EvidenceStep.tsx | Function 'EvidenceStep' | max-lines-per-function": [158],
   "src/components/steps/FactsCard.tsx | Function 'FactsCard' | max-lines-per-function": [74],
   "src/components/steps/GeneLinkSection.tsx | Function 'GeneLinkSection' | max-lines-per-function": [108],
   "src/components/steps/HelperCaseCountForms.tsx | Function 'DeNovoHelperForm' | max-lines-per-function": [130],
@@ -82,7 +82,6 @@
   "src/lib/caseHelpers.ts | Function 'validateLookupQuery' | complexity": [20],
   "src/lib/criteria.ts | Function 'buildApplied' | complexity": [11],
   "src/lib/intake.ts | Function 'geneLookupSuggestions' | complexity": [11],
-  "src/lib/prefetch.ts | Function 'collectVariantFindings' | complexity": [14],
-  "src/lib/prefetch.ts | Function 'targetsForIdentity' | complexity": [12],
+  "src/lib/prefetch.ts | Function 'collectVariantFindings' | complexity": [12],
   "src/lib/steps.ts | Function 'stepSummary' | complexity": [13]
 }

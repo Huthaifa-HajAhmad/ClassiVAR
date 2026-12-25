@@ -68,7 +68,7 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 | F8 | Practice shelf | Not built; dropped 2026-11-22 |
 | F9 | Import a ClinVar record | Built |
 | F10 | Gene-specific rule sets (ClinGen expert panels) layered over generic rules | v2 |
-| F11 | Fetch population and prediction data | Built: gnomAD, ProtVar, VEP (browser); MyVariant.info, VEP (desktop). Values are still text |
+| F11 | Fetch population and prediction data | Built in both apps: gnomAD, ProtVar, VEP. The browser can copy a value into its worksheet; the desktop shows values as text |
 | F12 | Saved re-check list with rule-set version and date | v2 |
 | F13 | Slide and PDF export | v2 |
 | F14 | VUS sub-tiers with official numeric ranges | when published |

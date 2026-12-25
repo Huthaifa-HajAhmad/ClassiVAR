@@ -1,4 +1,4 @@
-import type { GroupCount, LookupItem, Measure, PopulationCounts } from '../generated/lookup';
+import type { GroupCount, GroupHemizygotes, HemizygoteCounts, LookupItem, Measure, PopulationCounts } from '../generated/lookup';
 import type { LookupEndpoint } from './types';
 
 /** The typed field that every record of a source carries. */
@@ -39,7 +39,31 @@ function isName(value: unknown): boolean {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-function isPopulation({ groups, filtering_frequency, filtering_group, quality_warnings }: PopulationCounts): boolean {
+function isCount(value: unknown): boolean {
+  return Number.isSafeInteger(value) && Number(value) >= 0;
+}
+
+/** Null where people have two copies of the chromosome. An older service sends nothing, which is refused. */
+function isHemizygotes(counts: HemizygoteCounts | null | undefined): boolean {
+  if (counts === null) return true;
+  if (!counts || !Array.isArray(counts.groups)) return false;
+  const { total, groups } = counts;
+  const isGroupCount = (group: GroupHemizygotes | null) =>
+    isName(group?.id) && isCount(group?.count) && (total === null || Number(group?.count) <= total);
+  return (
+    (total === null || isCount(total)) &&
+    groups.every(isGroupCount) &&
+    new Set(groups.map(({ id }) => id)).size === groups.length
+  );
+}
+
+function isPopulation({
+  groups,
+  filtering_frequency,
+  filtering_group,
+  quality_warnings,
+  hemizygotes,
+}: PopulationCounts): boolean {
   return (
     Array.isArray(groups) &&
     groups.every(isGroup) &&
@@ -47,7 +71,8 @@ function isPopulation({ groups, filtering_frequency, filtering_group, quality_wa
     (filtering_frequency === null || isShare(filtering_frequency)) &&
     (filtering_group === null || isName(filtering_group)) &&
     Array.isArray(quality_warnings) &&
-    quality_warnings.every((warning) => typeof warning === 'string')
+    quality_warnings.every((warning) => typeof warning === 'string') &&
+    isHemizygotes(hemizygotes)
   );
 }
 

@@ -4,13 +4,13 @@ import { EMPTY_CASE } from '../test-fixtures/variantIntake';
 import { clingenItem, frequencyItem, g2pItem, panelItem, scoreItem } from '../test-fixtures/lookupItems';
 import type { LookupItem, VariantIdentity } from './types';
 import {
-  isSingleSubstitutionGrch38,
   prefetchForGene,
   prefetchForIdentity,
   readCachedGeneSuggestions,
   readCachedStepContext,
   subscribePrefetchState,
 } from './prefetch';
+import { variantSourcesFor } from './variantNotation';
 
 const CUX2_IDENTITY: VariantIdentity = {
   allele_id: 'CA243579040',
@@ -53,11 +53,24 @@ describe('context-aware prefetch and cache readers', () => {
     vi.unstubAllGlobals();
   });
 
-  it('recognizes only GRCh38 NC_ single-nucleotide substitutions', () => {
-    expect(isSingleSubstitutionGrch38('NC_000012.12:g.111263815T>C')).toBe(true);
-    expect(isSingleSubstitutionGrch38('NC_000017.11:g.43057063dup')).toBe(false);
-    expect(isSingleSubstitutionGrch38('NC_000012.11:g.111701619T>C')).toBe(false);
-    expect(isSingleSubstitutionGrch38(null)).toBe(false);
+  it('names the sources that cover a change', () => {
+    expect(variantSourcesFor(' NC_000012.12:g.111263815T>C ')).toEqual(['gnomad', 'protvar', 'vep']);
+    expect(variantSourcesFor('NC_000017.11:g.43057065dup')).toEqual(['gnomad', 'vep']);
+    expect(variantSourcesFor('NC_000012.11:g.111701619T>C')).toEqual([]);
+    expect(variantSourcesFor(null)).toEqual([]);
+  });
+
+  it('shows the findings of a small duplication in the worksheets', async () => {
+    const dup = { ...CUX2_IDENTITY, gene: null, grch38: 'NC_000017.11:g.43057065dup' };
+    vi.stubGlobal('fetch', okFetch({
+      gnomad: [frequencyItem('gnomAD v4.1 exomes', 6.9e-5, '101 of 1461732 alleles')],
+      vep: [scoreItem('SpliceAI (Ensembl VEP)', 'spliceai', 0)],
+    }));
+    await prefetchForIdentity(dup);
+    const { byCategory, totalEligible } = readCachedStepContext({ ...EMPTY_CASE, identity: dup });
+    expect(totalEligible).toBe(2);
+    expect(byCategory.population.map((f) => f.detail)).toEqual(['101 of 1461732 alleles']);
+    expect(byCategory.predictors.map((f) => f.title)).toEqual(['SpliceAI (Ensembl VEP)']);
   });
 
   it('prefetches gene, GRCh38 SNV, and optional ClinVar endpoints into memory cache only', async () => {
@@ -86,9 +99,8 @@ describe('context-aware prefetch and cache readers', () => {
     await prefetchForIdentity({ ...CUX2_IDENTITY, grch38: 'NC_000017.11:g.43057063dup', clinvar_variation: 17677 });
     const withClinVar = fetchMock.mock.calls.map(([url]) => String(url).split('/').pop());
     expect(withClinVar).toContain('clinvar');
-    expect(withClinVar).not.toContain('gnomad');
-    expect(withClinVar).not.toContain('protvar');
-    expect(withClinVar).not.toContain('vep');
+    expect(withClinVar).toEqual(expect.arrayContaining(['gnomad', 'vep']));
+    expect(withClinVar).not.toContain('protvar'); // it covers single-base changes only
   });
 
   it('skips ineligible fields cleanly without throwing', async () => {

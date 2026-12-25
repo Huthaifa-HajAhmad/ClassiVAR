@@ -180,13 +180,22 @@ describe('caseHelpers', () => {
     expect(validateLookupQuery('registry', '19-38500636-C-T (GRCh38)')).toBeNull();
   });
 
-  it('enforces nuclear GRCh38 single-nucleotide substitution rules for gnomad and protvar', () => {
+  it('asks gnomAD and Ensembl, but not ProtVar, about a small insertion, deletion or duplication', () => {
+    for (const endpoint of ['gnomad', 'vep'] as const) {
+      expect(validateLookupQuery(endpoint, 'NC_000017.11:g.43057065dup')).toBeNull();
+      expect(validateLookupQuery(endpoint, 'NC_000007.14:g.117559592_117559594del')).toBeNull();
+      expect(validateLookupQuery(endpoint, 'NC_000001.11:g.101_150del')).toMatch(/at most 49 bases/i);
+      expect(validateLookupQuery(endpoint, 'NC_000001.11:g.100_101delinsTT')).toMatch(/at most 49 bases/i);
+    }
+    expect(validateLookupQuery('protvar', 'NC_000017.11:g.43057065dup')).toMatch(/single-base changes/i);
+  });
+
+  it('refuses another build, the mitochondrion and unclear bases for every variant source', () => {
     for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
       expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636C>T')).toBeNull();
-      expect(validateLookupQuery(endpoint, 'NC_000017.11:g.43057065dup')).toMatch(/single-nucleotide/i);
       expect(validateLookupQuery(endpoint, 'NC_000019.9:g.38991276C>T')).toMatch(/GRCh38/i);
-      expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636c>t')).toMatch(/single-nucleotide/i);
-      expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636C>C')).toMatch(/single-nucleotide/i);
+      expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636c>t')).toMatch(/GRCh38/i);
+      expect(validateLookupQuery(endpoint, 'NC_000019.10:g.38500636C>C')).toMatch(/GRCh38/i);
       expect(validateLookupQuery(endpoint, 'NC_012920.1:g.10A>G')).toMatch(/GRCh38/i);
     }
   });
