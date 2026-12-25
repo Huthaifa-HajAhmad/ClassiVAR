@@ -23,19 +23,22 @@ BUILD_SERVICE = ["cargo", "build", "--locked", "-p", "classivar-api", "--feature
                  "--message-format", "json-render-diagnostics"]
 
 
-def free_port():
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+def two_free_ports():
+    # Both stay open until both numbers are known, so they cannot be the same.
+    with socket.socket() as first, socket.socket() as second:
+        for probe in (first, second):
+            probe.bind(("127.0.0.1", 0))
+        return first.getsockname()[1], second.getsockname()[1]
 
 
 def recorded_service():
     """Build the lookup service with recorded answers and return the path of the program."""
     output = subprocess.run(BUILD_SERVICE, cwd=WEB.parent, check=True, stdout=subprocess.PIPE, encoding="utf-8").stdout
-    return next(path for path in (json.loads(line).get("executable") for line in output.splitlines()) if path)
+    messages = [json.loads(line) for line in output.splitlines()]
+    return next(m["executable"] for m in messages if m.get("executable") and m["target"]["name"] == "classivar-api")
 
 
-def wait_until_open(port, server):
+def wait_until_open(port, server, problem):
     for _ in range(100):
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
@@ -43,28 +46,36 @@ def wait_until_open(port, server):
         if server.poll() is not None:
             break
         time.sleep(0.1)
-    sys.exit("A server did not start. Build the app first: npm --prefix web run build")
+    sys.exit(problem)
+
+
+def stop(process):
+    process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
 
 
 def main():
     node = shutil.which("node") or sys.exit("Node.js is needed to serve the built app.")
     service_program = recorded_service()
-    port, service_port = free_port(), free_port()
+    port, service_port = two_free_ports()
     env = {**os.environ, "CLASSIVAR_E2E_URL": f"http://127.0.0.1:{port}",
            "CLASSIVAR_API_PORT": str(service_port), "CLASSIVAR_RECORDED": str(RECORDED)}
     vite = [node, "node_modules/vite/bin/vite.js", "preview"]
-    service = subprocess.Popen([service_program], env=env)
-    server = subprocess.Popen([*vite, "--host", "127.0.0.1", "--port", str(port), "--strictPort", *sys.argv[1:]],
-                              cwd=WEB, env=env)
+    started = []
     try:
-        wait_until_open(service_port, service)
-        wait_until_open(port, server)
+        started.append(subprocess.Popen([service_program], env=env))
+        started.append(subprocess.Popen(
+            [*vite, "--host", "127.0.0.1", "--port", str(port), "--strictPort", *sys.argv[1:]], cwd=WEB, env=env))
+        wait_until_open(service_port, started[0], "The lookup service did not start.")
+        wait_until_open(port, started[1], "The app did not start. Build it first: npm --prefix web run build")
         runs = {name: subprocess.Popen([sys.executable, "-B", HERE / name], env=env) for name in TESTS}
         failed = [name for name, run in runs.items() if run.wait() != 0]
     finally:
-        for process in (server, service):
-            process.terminate()
-            process.wait(timeout=10)
+        for process in started:
+            stop(process)
     sys.exit(f"Failed: {', '.join(failed)}" if failed else 0)
 
 
