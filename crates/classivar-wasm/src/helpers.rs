@@ -1,11 +1,12 @@
 //! Pure Rust wrappers over `classivar-core`'s seven evidence helper readers.
 
-use classivar_core::rules::{AssayValidation, DiseaseArchitecture, PopulationFacts, max_credible_frequency};
-use classivar_core::{Inheritance, RuleSet, Strength};
+use classivar_core::Inheritance;
+use classivar_core::rules::{
+    AssayValidation, DiseaseArchitecture, PopulationFacts, max_credible_frequency, pp1_sharing_problem,
+};
 use serde::Deserialize;
 
 use crate::engine::with_active_rules;
-use crate::explain::strength_key;
 use crate::review_dto::*;
 use crate::rules_bundle::reading_dto;
 
@@ -114,26 +115,13 @@ struct LocusInput {
     variants_on_allele: u32,
     #[serde(default)]
     segregation_counts: Vec<SegregationCountInput>,
-    #[serde(default = "yes")]
+    /// The curator said that more than one gene can cause the phenotype. Never assumed.
+    #[serde(default)]
     pp1_allowed: bool,
 }
 
 fn one() -> u32 {
     1
-}
-fn yes() -> bool {
-    true
-}
-
-fn cap_criterion_reading(rules: &RuleSet, code: &str, published: Strength) -> Option<EvidenceReadingDto> {
-    let cr = rules.criterion(code)?;
-    let allowed = cr.allowed_strengths();
-    let final_s = if allowed.contains(&published) { published } else { *allowed.last().unwrap_or(&published) };
-    Some(EvidenceReadingDto {
-        code: code.to_string(),
-        published: strength_key(published),
-        strength: strength_key(final_s),
-    })
 }
 
 /// Read PP1 co-segregation and PP4 phenotype specificity points against the active rules.
@@ -149,8 +137,13 @@ pub fn read_locus(input_json: &str) -> Result<String, String> {
         let below_text_minimum = input
             .diagnostic_yield
             .is_some_and(|y| y > 0.0 && y / f64::from(input.variants_on_allele.max(1)) < table.yield_text_minimum);
-        let pp1_points: f64 =
-            input.segregation_counts.iter().filter_map(|entry| rules.pp1_points(&entry.kind_id, entry.count)).sum();
+        let family = if input.pp1_allowed { input.segregation_counts.as_slice() } else { &[] };
+        if family.iter().any(|entry| entry.count > 0)
+            && let Some(problem) = pp1_sharing_problem(input.variants_on_allele)
+        {
+            return Err(problem.to_string());
+        }
+        let pp1_points: f64 = family.iter().filter_map(|entry| rules.pp1_points(&entry.kind_id, entry.count)).sum();
         let reading = rules
             .read_locus(pp1_points, pp4_points, input.pp1_allowed)
             .ok_or_else(|| "Invalid PP1/PP4 point values.".to_string())?;
@@ -158,8 +151,8 @@ pub fn read_locus(input_json: &str) -> Result<String, String> {
             .choices
             .into_iter()
             .map(|c| LocusChoiceDto {
-                pp1: c.pp1.and_then(|s| cap_criterion_reading(rules, "PP1", s)),
-                pp4: c.pp4.and_then(|s| cap_criterion_reading(rules, "PP4", s)),
+                pp1: c.pp1.and_then(|s| rules.reading("PP1", s)).as_ref().map(reading_dto),
+                pp4: c.pp4.and_then(|s| rules.reading("PP4", s)).as_ref().map(reading_dto),
             })
             .collect();
         to_json(&LocusReadingDto {

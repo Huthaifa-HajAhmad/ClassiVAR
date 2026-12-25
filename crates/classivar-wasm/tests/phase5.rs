@@ -205,6 +205,19 @@ fn helper_readers_delegate_to_core_for_all_seven_helpers() {
     assert!(locus.total > 0.0);
     assert!(!locus.choices.is_empty());
 
+    // Only this gene causes the phenotype: family evidence adds nothing and cannot become PP4.
+    let family_only = |variants: u32, pp1_allowed: bool| {
+        let counts = [serde_json::json!({ "kind_id": seg_id, "count": 4 })];
+        let input = serde_json::json!({ "variants_on_allele": variants, "segregation_counts": counts, "pp1_allowed": pp1_allowed });
+        review::read_locus(&input.to_string())
+    };
+    let one_gene: LocusReadingDto = serde_json::from_str(&family_only(1, false).unwrap()).unwrap();
+    assert_eq!((one_gene.pp1_points, one_gene.total), (0.0, 0.0));
+    assert!(one_gene.choices.is_empty());
+    // The paper shares family points among several variants with a table this program does not have.
+    assert!(family_only(2, true).unwrap_err().contains("Table S1"));
+    assert!(family_only(2, false).is_ok(), "PP1 is not counted, so there is nothing to share");
+
     // 5. Non-segregation (BS4)
     let first_bs4 = &rules().non_segregation.as_ref().unwrap().situations[0];
     let bs4: NonSegregationReadingDto =

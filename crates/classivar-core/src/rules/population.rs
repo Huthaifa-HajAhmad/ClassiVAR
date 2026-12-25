@@ -103,7 +103,7 @@ fn inconsistent_absent(facts: &PopulationFacts) -> Option<&'static str> {
 /// √penetrance. None for X-linked, mitochondrial or unknown inheritance (the
 /// paper gives no formula) or for a value outside 0-1.
 pub fn max_credible_frequency(inheritance: Inheritance, a: &DiseaseArchitecture) -> Option<f64> {
-    let values = [a.prevalence, a.penetrance, a.allelic_contribution, a.genetic_contribution];
+    let values = [a.prevalence, a.penetrance, a.allelic_contribution];
     if !values.into_iter().all(fraction) {
         return None;
     }
@@ -111,10 +111,12 @@ pub fn max_credible_frequency(inheritance: Inheritance, a: &DiseaseArchitecture)
         Inheritance::AutosomalDominant | Inheritance::Semidominant => {
             Some(a.prevalence * 0.5 * a.allelic_contribution / a.penetrance)
         }
-        Inheritance::AutosomalRecessive => {
+        Inheritance::AutosomalRecessive if fraction(a.genetic_contribution) => {
             Some(a.prevalence.sqrt() * a.allelic_contribution * a.genetic_contribution.sqrt() / a.penetrance.sqrt())
         }
-        Inheritance::XLinked | Inheritance::Mitochondrial | Inheritance::Unknown => None,
+        Inheritance::AutosomalRecessive | Inheritance::XLinked | Inheritance::Mitochondrial | Inheritance::Unknown => {
+            None
+        }
     }
 }
 

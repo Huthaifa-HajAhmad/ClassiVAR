@@ -42,6 +42,7 @@ pub use population::{
     DiseaseArchitecture, PopulationFacts, PopulationFinding, PopulationRules, max_credible_frequency,
 };
 pub use program_rules::{Calculation, CalculationId, ProgramRule, ProgramRuleId, SafetyRule, SafetyRuleId};
+pub use read::pp1_sharing_problem;
 pub use reference::{RuleMatch, RuleSetRef};
 pub use review::{ReviewItem, Signoff, parse_signoffs};
 pub use tables::*;

@@ -3,11 +3,16 @@
 
 use crate::model::Strength;
 
-use super::{AssayValidation, DeNovoReading, EvidenceReading, LocusReading, Pm3Reading, RuleSet};
+use super::{AssayValidation, Criterion, DeNovoReading, EvidenceReading, LocusReading, Pm3Reading, RuleSet};
 
 /// Points come in steps of 0.1 or more; rounding removes sums such as 2.9999999999999996.
 fn round_points(points: f64) -> f64 {
     (points * 100.0).round() / 100.0
+}
+
+/// Why PP1 points cannot be counted when several variants lie on one allele, or `None` for one variant.
+pub fn pp1_sharing_problem(variants_on_allele: u32) -> Option<&'static str> {
+    (variants_on_allele > 1).then_some("The paper shares PP1 points among variants on one allele with a worksheet (its Table S1) that this program does not have. Do not divide the points yourself. Set the variants to 1 or leave the family count empty.")
 }
 
 impl RuleSet {
@@ -89,8 +94,8 @@ impl RuleSet {
     /// lists the strength choices the paper allows. `None` when the rules have no
     /// table or a point value is negative or not a number.
     ///
-    /// With `pp1_allowed` false (only one gene can cause the phenotype) only PP4
-    /// choices are listed: the highest band that has a PP4-only choice, at or
+    /// With `pp1_allowed` false (only one gene can cause the phenotype) the PP1 points
+    /// are left out and only PP4 choices are listed: the highest band that has a PP4-only choice, at or
     /// below the total. Table 4 says "maximum allowable", so a lower band's choice
     /// is also allowed.
     pub fn read_locus(&self, pp1_points: f64, pp4_points: f64, pp1_allowed: bool) -> Option<LocusReading> {
@@ -98,7 +103,7 @@ impl RuleSet {
         if [pp1_points, pp4_points].iter().any(|points| !points.is_finite() || *points < 0.0) {
             return None;
         }
-        let sum = round_points(pp1_points + pp4_points);
+        let sum = round_points(if pp1_allowed { pp1_points + pp4_points } else { pp4_points });
         let total = sum.min(rules.cap_points);
         let choices = rules
             .bands
@@ -185,9 +190,18 @@ impl RuleSet {
 
     /// A published strength for `code`, lowered to the highest this program offers
     /// for that criterion when the source goes higher.
-    pub(super) fn reading(&self, code: &'static str, published: Strength) -> Option<EvidenceReading> {
-        let allowed = self.criterion(code)?.allowed_strengths();
-        let strength = if allowed.contains(&published) { published } else { *allowed.last()? };
+    pub fn reading(&self, code: &'static str, published: Strength) -> Option<EvidenceReading> {
+        let strength = self.strongest_allowed(self.criterion(code)?, published)?;
         Some(EvidenceReading { code, published, strength })
+    }
+
+    /// The given strength when today's rules allow it, or else the strongest allowed one below it.
+    pub(crate) fn strongest_allowed(&self, criterion: &Criterion, wanted: Strength) -> Option<Strength> {
+        let allowed = criterion.allowed_strengths();
+        if allowed.contains(&wanted) {
+            return Some(wanted);
+        }
+        let limit = self.magnitude(wanted);
+        allowed.into_iter().filter(|s| self.magnitude(*s) <= limit).max_by_key(|s| self.magnitude(*s))
     }
 }

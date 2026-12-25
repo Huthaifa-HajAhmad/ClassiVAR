@@ -7,7 +7,7 @@ ClassiVAR adds up the ACMG/AMP criteria that a curator (the person who classifie
 ## What you need
 
 - **The [review packet](REVIEW-PACKET.md).** It lists every entry to sign, with the earlier checks by AI models. Those checks help you find the right table in a paper. They are not approvals.
-- **The [rule file](../../rules/acmg-amp-points.toml).** It is plain text. It holds the full content of each entry; the packet shows only a summary. For example, `guide:PVS1` in the packet says "9 answers", and the nine answers are in the rule file under criterion PVS1.
+- **The [rule file](../../rules/acmg-amp-points.toml).** It is plain text. It holds the full content of each entry; the packet shows only a summary. For example, `guide:PVS1` in the packet says "9 answers", and the nine answers are in the rule file under criterion PVS1. The packet says only "table" for a helper table, such as `population`.
 - **The papers.** Every entry names a source, and `[[sources]]` in the rule file gives its citation and link.
 
 ## What to check
@@ -27,7 +27,7 @@ ClassiVAR adds up the ACMG/AMP criteria that a curator (the person who classifie
 
 **"This program's own choice"** marks an entry that goes further than its source or differs from it. The paper alone cannot settle it. Decide whether the choice is acceptable, and write your reason in the note.
 
-**Safety rules and calculations** are done by the program code. The rule file describes them in words. Automatic tests try each one with example values, including values at the limits. They do not prove that a description is complete. If a description leaves you unsure what happens in a case, ask for that case to be tested.
+**Safety rules and calculations** are done by the program code. The rule file describes them in words. Automatic tests try each one with example values, including values at the limits. They do not prove that a description is complete. If a description leaves you unsure what happens in a case, ask for that case to be tested. A name such as `ba1_frequency` or `cap_points` in a description is a number in one of the tables of the rule file; search for the name to find it.
 
 ## How to record a decision
 
@@ -61,7 +61,7 @@ note = "Anything the next reader should know"
 2. The developer corrects the file and prepares the final version, with your name, the date and the status `reviewed` in it.
 3. Check that final version and sign every entry. The fingerprint (SHA-256, a code that changes when any letter of the file changes) ties your approval to that exact file.
 
-One changed letter in the file makes all approvals for it invalid, so sign last. An approval counts only for the file with that fingerprint. If a second reviewer signs `disagrees` or `not checked` for the same file, it cannot be called reviewed until that is resolved. The technical steps, with the command for the fingerprint, are in [DEVELOPING.md](../DEVELOPING.md#human-review-of-external-rules).
+One changed letter in the file makes all approvals for it invalid, so sign last. An approval counts only for the file with that fingerprint. If anyone signs `disagrees` or `not checked` for the same file, it cannot be called reviewed until that is resolved. The technical steps, with the command for the fingerprint, are in [DEVELOPING.md](../DEVELOPING.md#human-review-of-external-rules).
 
 ## What your approval does not mean
 

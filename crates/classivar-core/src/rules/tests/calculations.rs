@@ -66,18 +66,30 @@ fn population_case(id: CalculationId) {
             assert_eq!(population(common(0.051, 2000))[0], Some(Strength::StandAlone));
             assert_eq!(population(common(0.05, 2000))[0], None, "the limit itself is not above it");
             assert_eq!(population(common(0.051, 1999))[0], None);
+            assert_eq!(population(PopulationFacts { alleles: None, ..common(0.051, 0) })[0], None);
+            assert_eq!(population(PopulationFacts { gene_ba1: Some(0.02), ..common(0.02, 2000) })[0], None);
+            let listed = RuleSet::builtin().unwrap().read_population(&common(0.051, 2000), true).unwrap();
+            assert_eq!(listed[0].reading, None);
             assert_eq!(
                 population(PopulationFacts { gene_ba1: Some(0.01), ..common(0.02, 2000) })[0],
                 Some(Strength::StandAlone)
             );
         }
         CalculationId::CredibleFrequencyDominant => {
-            near(max_credible_frequency(Inheritance::AutosomalDominant, &DISEASE), 0.01 * 0.5 * 0.5 / 0.25);
-            assert_eq!(max_credible_frequency(Inheritance::XLinked, &DISEASE), None);
+            // The gene's share is not part of this formula, so a value outside 0 to 1 cannot stop it.
+            let disease = DiseaseArchitecture { genetic_contribution: 0.0, ..DISEASE };
+            for inheritance in [Inheritance::AutosomalDominant, Inheritance::Semidominant] {
+                near(max_credible_frequency(inheritance, &disease), 0.01 * 0.5 * 0.5 / 0.25);
+            }
+            for inheritance in [Inheritance::XLinked, Inheritance::Mitochondrial, Inheritance::Unknown] {
+                assert_eq!(max_credible_frequency(inheritance, &DISEASE), None);
+            }
         }
         CalculationId::CredibleFrequencyRecessive => {
             // 0.1 (root of the prevalence) x 0.5 x 0.9 (root of the gene share) / 0.5 (root of the penetrance).
             near(max_credible_frequency(Inheritance::AutosomalRecessive, &DISEASE), 0.09);
+            let no_share = DiseaseArchitecture { genetic_contribution: 0.0, ..DISEASE };
+            assert_eq!(max_credible_frequency(Inheritance::AutosomalRecessive, &no_share), None);
         }
         CalculationId::PopulationBs1 => {
             let filtering = |value| PopulationFacts {
@@ -89,6 +101,8 @@ fn population_case(id: CalculationId) {
             assert_eq!(population(filtering(0.01))[1], Some(Strength::Strong), "at the limit counts");
             assert_eq!(population(filtering(0.0099))[1], None);
             assert_eq!(population(PopulationFacts { gene_bs1: Some(0.02), ..filtering(0.01) })[1], None);
+            let with_ba1 = PopulationFacts { frequency: Some(0.06), alleles: Some(2000), ..filtering(0.01) };
+            assert_eq!(population(with_ba1), [Some(Strength::StandAlone), None, None]);
         }
         CalculationId::PopulationPm2 => {
             let rare = |frequency| PopulationFacts { frequency: Some(frequency), ..Default::default() };
@@ -100,6 +114,11 @@ fn population_case(id: CalculationId) {
                 population(PopulationFacts { gene_pm2: Some(0.00001), ..rare(0.00001) })[2],
                 Some(Strength::Supporting)
             );
+            // A gene limit this high would allow PM2, but BA1 already applies.
+            let with_ba1 = PopulationFacts { gene_pm2: Some(0.1), alleles: Some(2000), ..rare(0.06) };
+            assert_eq!(population(with_ba1), [Some(Strength::StandAlone), None, None]);
+            let contradictory = PopulationFacts { absent: true, alleles: Some(2000), ..rare(0.06) };
+            assert_eq!(population(contradictory), [None; 3]);
         }
         _ => unreachable!("not a population calculation"),
     }
@@ -114,6 +133,9 @@ fn reading_case(id: CalculationId) {
     match id {
         CalculationId::PredictorScore => {
             let revel = rules.predictor("revel").unwrap();
+            let (strongest, max) = (*revel.pathogenic.last().unwrap(), revel.max_score.unwrap());
+            assert_eq!(rules.read_predictor("revel", max).unwrap().published, strongest.strength);
+            assert_eq!(rules.read_predictor("revel", max + 0.1), None);
             let (pathogenic, benign) = (revel.pathogenic[0], revel.benign[0]);
             assert_eq!(rules.read_predictor("revel", pathogenic.at).unwrap().published, pathogenic.strength);
             assert_eq!(rules.read_predictor("revel", benign.at).unwrap().published, benign.strength);
@@ -133,6 +155,11 @@ fn reading_case(id: CalculationId) {
         CalculationId::StrengthLimit => {
             let reading = rules.reading("BP4", Strength::VeryStrong).unwrap();
             assert_eq!((reading.published, reading.strength), (Strength::VeryStrong, Strength::Strong));
+            // Moderate is missing from the list. The strength goes down to Supporting, never up to Strong.
+            let mut gap = rules.clone();
+            let ps3 = gap.criteria.iter_mut().find(|criterion| criterion.code == "PS3").unwrap();
+            ps3.levels = vec![Strength::Supporting, Strength::Strong];
+            assert_eq!(gap.reading("PS3", Strength::Moderate).unwrap().strength, Strength::Supporting);
         }
         _ => unreachable!("not a score or assay calculation"),
     }
@@ -141,7 +168,11 @@ fn reading_case(id: CalculationId) {
 fn patient_case(id: CalculationId) {
     let rules = RuleSet::builtin().unwrap();
     match id {
-        CalculationId::Pp1Points => assert_eq!(rules.pp1_points("recessive-unaffected", 3), Some(1.2)),
+        CalculationId::Pp1Points => {
+            assert_eq!(rules.pp1_points("recessive-unaffected", 7), Some(2.8), "more than the five in the table");
+            assert_eq!(pp1_sharing_problem(1), None);
+            assert!(pp1_sharing_problem(2).unwrap().contains("Table S1"));
+        }
         CalculationId::Pp4SharedYield => {
             assert_eq!(rules.pp4_points(95.8, 2), Some(2.5), "the paper's own example");
             assert_eq!(rules.pp4_points(19.0, 1), None);
@@ -152,6 +183,8 @@ fn patient_case(id: CalculationId) {
             // Three points have no PP4-only choice, so the next lower band with one is offered.
             let only_pp4 = rules.read_locus(0.0, 3.0, false).unwrap().choices;
             assert_eq!((only_pp4.len(), only_pp4[0].pp1, only_pp4[0].pp4), (1, None, Some(Strength::Moderate)));
+            let family_only = rules.read_locus(4.0, 0.0, false).unwrap();
+            assert_eq!((family_only.sum, family_only.choices), (0.0, vec![]), "PP1 may not become PP4");
         }
         CalculationId::DeNovoTotal => {
             // Row 1 gives 2 x 2 points. Row 3 would give 2, but adds at most 1.
@@ -159,12 +192,25 @@ fn patient_case(id: CalculationId) {
             let total = rules.read_de_novo(&counts, false).unwrap();
             assert_eq!((total.points, total.evidence.unwrap().strength), (5.0, Strength::VeryStrong));
             assert_eq!(rules.read_de_novo(&counts, true).unwrap().evidence.unwrap().strength, Strength::Strong);
+            // Row 3 at half a point: Supporting, and nothing is left one step lower.
+            let one = [(0, 0), (0, 0), (1, 0), (0, 0)];
+            assert_eq!(rules.read_de_novo(&one, false).unwrap().evidence.unwrap().strength, Strength::Supporting);
+            assert_eq!(rules.read_de_novo(&one, true).unwrap().evidence, None);
         }
         CalculationId::Pm3Total => {
             let table = rules.pm3.as_ref().unwrap();
             let limited = table.rows.iter().position(|row| row.max_points.is_some()).unwrap();
             let counts: Vec<u32> = (0..table.rows.len()).map(|i| if i == limited { 100 } else { 0 }).collect();
             assert_eq!(Some(rules.read_pm3(&counts).unwrap().points), table.rows[limited].max_points);
+            for cut in &table.thresholds {
+                // The first row gives one point for each patient.
+                assert_eq!(table.rows[0].points, 1.0);
+                let whole: Vec<u32> = (0..table.rows.len()).map(|i| if i == 0 { cut.at as u32 } else { 0 }).collect();
+                if cut.at.fract() == 0.0 {
+                    let reading = rules.read_pm3(&whole).unwrap().evidence.unwrap();
+                    assert_eq!(reading.published, cut.strength, "at the threshold counts");
+                }
+            }
         }
         _ => unreachable!("not a patient or family calculation"),
     }
@@ -180,6 +226,7 @@ fn scoring_case(id: CalculationId) {
             let not_used = pvs1.gene_level.iter().find(|level| level.steps.is_none()).unwrap();
             assert_eq!(pvs1.strength_for(&guide.id, Some(&one_lower.id)), Some(Strength::Strong));
             assert_eq!(pvs1.strength_for(&guide.id, Some(&not_used.id)), None);
+            assert_eq!(Strength::Supporting.lowered(1), None, "below Supporting PVS1 does not apply");
         }
         CalculationId::CombinationLimit => {
             let class =
