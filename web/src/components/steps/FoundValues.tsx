@@ -36,24 +36,25 @@ function PopulationCautions({ reading, seen, warnings }: { reading: ContinentalR
 /** Why there is nothing to copy, or null when no population lookup has answered. */
 function nothingToCopy(found: FoundPopulation | null, findings: readonly CachedFinding[]): string | null {
   if (found) {
-    const notAbsent = found.seen ? ' The variant is not absent: other groups carry it.' : '';
+    const notAbsent = found.seen ? ' The variant is not absent: gnomAD saw it elsewhere.' : '';
     return `gnomAD tested no alleles in a continental group at this site.${notAbsent}`;
   }
   const kinds = findings.map(({ measure }) => measure.kind);
   if (kinds.includes('absent')) {
     return 'gnomAD has no record of this variant. That does not prove that the site was tested. Check the coverage before you tick "Absent".';
   }
-  if (kinds.includes('no_coverage')) {
-    return 'gnomAD tested no alleles at this site, so there is nothing to copy. That is not the same as absent.';
+  // gnomAD has two data sets. One without coverage says nothing about the other.
+  if (kinds.includes('frequency')) {
+    return 'gnomAD gave no count for each group, so there is nothing to copy. The overall frequency is not the one BA1 needs.';
   }
-  return kinds.includes('frequency')
-    ? 'gnomAD gave no count for each group, so there is nothing to copy. The overall frequency is not the one BA1 needs.'
+  return kinds.includes('no_coverage')
+    ? 'gnomAD tested no alleles at this site, so there is nothing to copy. That is not the same as absent.'
     : null;
 }
 
 /** The source for the saved reason. The group of the filtering frequency can differ from the highest one. */
 function copiedFrom({ origin, filteringFrequency, filteringGroup, warnings }: FoundPopulation, highest: string): string {
-  const filtered = filteringFrequency !== null && filteringGroup ? `, FAF95 from group ${filteringGroup}` : '';
+  const filtered = filteringFrequency === null ? '' : `, FAF95 from group ${filteringGroup ?? 'not named'}`;
   const warned = warnings.length > 0 ? `, quality warning ${warnings.join(', ')}` : '';
   return `${origin}, highest group ${highest}${filtered}${warned}`;
 }

@@ -314,6 +314,7 @@ fn full_round_trip_case(rules: &RuleSet) -> CaseFile {
             report: Some(0),
         }],
         facts: BTreeMap::from([("consequence".to_string(), "unknown".to_string())]),
+        prediction_tool: Some("revel".into()),
     };
     CaseFile {
         format: CASE_FORMAT,

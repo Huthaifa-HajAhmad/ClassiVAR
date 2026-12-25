@@ -1,3 +1,4 @@
+import { hasReviewAnswers, withReview } from './reviewAnswers';
 import { isObservationAlreadyKept } from './observationHelpers';
 import {
   MAX_GENE_SYMBOL_CHARS,
@@ -162,27 +163,12 @@ export function addObservation(file: CaseFile, obs: Observation): CaseFile {
       .slice(0, MAX_REVIEW_ENTRIES),
     report: obs.report,
   };
-  return {
-    ...file,
-    records: file.records,
-    review: {
-      decisions: { ...(file.review?.decisions ?? {}) },
-      observations: [...existing, clean],
-      facts: { ...(file.review?.facts ?? {}) },
-    },
-  };
+  return withReview(file, { observations: [...existing, clean] });
 }
 
 export function removeObservation(file: CaseFile, index: number): CaseFile {
   const observations = (file.review?.observations ?? []).filter((_, i) => i !== index);
-  return {
-    ...file,
-    review: {
-      decisions: { ...(file.review?.decisions ?? {}) },
-      ...(observations.length > 0 ? { observations } : {}),
-      facts: { ...(file.review?.facts ?? {}) },
-    },
-  };
+  return withReview(file, { observations });
 }
 
 export function addRecord(file: CaseFile, record: SavedRecord): CaseFile {
@@ -211,15 +197,6 @@ export function removeRecord(file: CaseFile, index: number): CaseFile {
 }
 
 export function normalizeCaseForSave(file: CaseFile): CaseFile {
-  const review = file.review;
-  const decisions = review?.decisions ?? {};
-  const facts = review?.facts ?? {};
-  const observations = review?.observations ?? [];
-  const hasReview =
-    Object.keys(decisions).length > 0 ||
-    Object.keys(facts).length > 0 ||
-    observations.length > 0;
-
   const normalizedToday = file.today.map((item) => {
     const clean: typeof item = { code: item.code, strength: item.strength };
     if (item.situation) clean.situation = item.situation;
@@ -263,9 +240,8 @@ export function normalizeCaseForSave(file: CaseFile): CaseFile {
   };
 
   if (file.comparison_record !== undefined) base.comparison_record = file.comparison_record;
-  if (hasReview) {
-    base.review = { decisions, ...(observations.length > 0 ? { observations } : {}), facts };
-  }
+  const { review } = withReview(file, {});
+  if (hasReviewAnswers(review)) base.review = review;
   return base;
 }
 

@@ -1,4 +1,5 @@
 import { MAX_REASON_CHARS } from '../generated/engine';
+import { withReview } from './reviewAnswers';
 import type { Applied, Strength, CaseFile, Criterion, ReviewDecision } from './types';
 export { MAX_REASON_CHARS };
 export {
@@ -59,12 +60,7 @@ export function applyCriterionToCase(file: CaseFile, applied: Applied): CaseFile
   const today = [...file.today.filter((item) => item.code !== applied.code), applied];
   const decisions = { ...(file.review?.decisions ?? {}) };
   delete decisions[applied.code];
-  const review = {
-    decisions,
-    ...(file.review?.observations?.length ? { observations: file.review.observations } : {}),
-    facts: { ...(file.review?.facts ?? {}) },
-  };
-  return { ...file, today, review };
+  return withReview({ ...file, today }, { decisions });
 }
 
 export function removeCriterionFromCase(file: CaseFile, code: string): CaseFile {
@@ -84,12 +80,7 @@ export function setReviewDecision(
   }
   // A review decision never counts evidence: remove any applied item for the same code.
   const today = decision === null ? file.today : file.today.filter((item) => item.code !== code);
-  const review = {
-    decisions,
-    ...(file.review?.observations?.length ? { observations: file.review.observations } : {}),
-    facts: { ...(file.review?.facts ?? {}) },
-  };
-  return { ...file, today, review };
+  return withReview({ ...file, today }, { decisions });
 }
 
 export function criterionReviewCounts(file: CaseFile, criteriaList: Criterion[]) {

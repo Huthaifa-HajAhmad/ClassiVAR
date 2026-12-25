@@ -12,6 +12,7 @@ import {
   setFactAnswer,
   setReviewDecision,
 } from '../../lib/criteria';
+import { choosePredictionTool, chosenToolId } from '../../lib/predictionTool';
 import type { Applied, Assessment, CaseFile, Criterion, ReviewDecision, StepId, Strength } from '../../lib/types';
 import { checkGuideStrength, type RulesBundle } from '../../reviewEngine';
 import { PageFrame } from '../PageFrame';
@@ -92,13 +93,13 @@ export function CriteriaStep({
     },
     onKeep: (code: string) => setKeptProposals((prev) => new Set(prev).add(code)),
     onReconsider: clearKept,
+    onChooseTool: (toolId: string) => {
+      onTryChange(choosePredictionTool(caseFile, toolId));
+    },
   };
 
   function handleRulesLoaded(nextBundle: RulesBundle): string | null {
-    const err = onTryChange({
-      ...caseFile,
-      rule_set: nextBundle.reference,
-    });
+    const err = onTryChange({ ...caseFile, rule_set: nextBundle.reference });
     if (err) return err;
     setCustomBundle(nextBundle.meta.isCustom ? nextBundle : null);
     setGroupIndex(0);
@@ -128,9 +129,7 @@ export function CriteriaStep({
       title={pageTitle}
       assessment={assessment}
       onGoTo={onGoTo}
-      tools={
-        <CriteriaViewSwitch viewMode={viewMode} onChange={setViewMode} />
-      }
+      tools={<CriteriaViewSwitch viewMode={viewMode} onChange={setViewMode} />}
       footerRight={
         <CriteriaStepFooter
           next={viewMode === 'guided' ? nextGroup : undefined}
@@ -163,6 +162,7 @@ export function CriteriaStep({
         <SuggestedView
           items={plan?.suggestedOrder}
           retrievedFindings={stepContext.allFindings}
+          predictionTool={chosenToolId(caseFile.review, bundle)}
           onOpenStep={(idx) => {
             setGroupIndex(idx);
             setViewMode('guided');

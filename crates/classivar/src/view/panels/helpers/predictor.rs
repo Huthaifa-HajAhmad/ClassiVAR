@@ -75,8 +75,10 @@ impl Workbench {
     /// still presses Apply.
     pub(in crate::view::panels) fn predictor_helper(&self, cx: &mut Context<Self>) -> AnyElement {
         let panel = self.helper_start();
-        let Some(tool) = self.rules.predictors.get(self.helpers.predictor.tool) else {
-            return panel.into_any_element();
+        let choice = part("The tool", cx).gap_3().child(self.predictor_tools(cx));
+        let Some(tool) = self.review.prediction_tool.as_deref().and_then(|id| self.rules.predictor(id)) else {
+            let why = "Choose one tool before you see its result, and use it for the whole case. Then type its score.";
+            return panel.gap_6().child(choice.child(crate::look::caption(cx).child(why))).into_any_element();
         };
         let (message, reading) =
             predictor_outcome(self.rules, tool, self.typed_number(&self.helpers.predictor.input, cx));
@@ -93,14 +95,14 @@ impl Workbench {
             .child(super::super::focus::reading(message))
             .when_some(reading, |d, reading| d.child(self.predictor_apply(tool, reading, cx)));
         let notes = tool.note.clone().into_iter().chain(std::iter::once(
-            "Choose one tool before you see its result, and use it for the whole case. The tool, score and source are saved with the case as the reason for the strength.".to_string(),
+            "Use this tool for the whole case. Change it only when it cannot answer the question for this variant. The tool, score and source are saved with the case as the reason for the strength.".to_string(),
         ));
         panel
             .gap_6()
+            .child(choice)
             .child(
                 part("The score", cx)
                     .gap_3()
-                    .child(self.predictor_tools(cx))
                     .child(score)
                     .when_some(tool.eligibility.as_deref(), |d, text| d.child(self.predictor_eligibility(text, cx))),
             )
@@ -110,20 +112,15 @@ impl Workbench {
             .into_any_element()
     }
 
-    /// One button for each tool the rules calibrate. Choosing another tool withdraws the confirmation.
+    /// One button for each tool the rules calibrate. None is chosen for the curator.
     fn predictor_tools(&self, cx: &mut Context<Self>) -> Div {
         let mut tools = Vec::new();
-        for (i, tool) in self.rules.predictors.iter().enumerate() {
-            let chosen = self.helpers.predictor.tool == i;
-            tools.push(answer(format!("predictor-tool-{}", tool.id), tool.name.clone(), chosen, cx).on_click(
-                cx.listener(move |this, _, _, cx| {
-                    if this.helpers.predictor.tool != i {
-                        this.helpers.predictor.tool = i;
-                        this.helpers.predictor.eligible = false;
-                    }
-                    cx.notify();
-                }),
-            ));
+        for tool in &self.rules.predictors {
+            let chosen = self.review.prediction_tool.as_deref() == Some(tool.id.as_str());
+            tools.push(
+                answer(format!("predictor-tool-{}", tool.id), tool.name.clone(), chosen, cx)
+                    .on_click(cx.listener(|this, _, window, cx| this.choose_prediction_tool(&tool.id, window, cx))),
+            );
         }
         question("Which tool?", tools, cx)
     }

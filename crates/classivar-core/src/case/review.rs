@@ -80,15 +80,23 @@ pub struct CaseReview {
     pub observations: Vec<Observation>,
     #[serde(default)]
     pub facts: BTreeMap<String, String>,
+    /// The prediction tool the curator chose for this case, before seeing any score: an id
+    /// of `[[predictors]]`. It decides which score is read as evidence and applies nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub prediction_tool: Option<String>,
 }
 
 impl CaseReview {
     pub fn is_empty(&self) -> bool {
-        self.decisions.is_empty() && self.facts.is_empty() && self.observations.is_empty()
+        self.decisions.is_empty()
+            && self.facts.is_empty()
+            && self.observations.is_empty()
+            && self.prediction_tool.is_none()
     }
 
     /// Names of entries these rules cannot read: decisions about criteria they lack,
-    /// and facts they do not ask or answers they do not list. The entries stay saved
+    /// facts they do not ask or answers they do not list, and a prediction tool without limits. The entries stay saved
     /// for the rules that made them, are shown as set aside, and never count as progress.
     pub fn set_aside(&self, rules: &RuleSet) -> Vec<&str> {
         let decisions = self.decisions.keys().filter(|code| rules.criterion(code).is_none());
@@ -97,7 +105,8 @@ impl CaseReview {
             .iter()
             .filter(|(id, answer)| !rules.fact(id).is_some_and(|fact| fact.lists(answer)))
             .map(|(id, _)| id);
-        decisions.chain(facts).map(String::as_str).collect()
+        let tool = self.prediction_tool.iter().filter(|id| rules.predictor(id).is_none());
+        decisions.chain(facts).chain(tool).map(String::as_str).collect()
     }
 
     pub(super) fn check(&self, today: &[Applied], reports: usize) -> Result<(), CaseError> {
@@ -112,7 +121,7 @@ impl CaseReview {
                 "at most {MAX_REVIEW_ENTRIES} decisions and {MAX_REVIEW_ENTRIES} facts are allowed"
             )));
         }
-        for key in self.decisions.keys().chain(self.facts.keys()) {
+        for key in self.decisions.keys().chain(self.facts.keys()).chain(&self.prediction_tool) {
             if key.trim().is_empty() || key.chars().count() > MAX_REVIEW_NAME_CHARS {
                 return Err(CaseError::BadReview(format!(
                     "names must contain 1 to {MAX_REVIEW_NAME_CHARS} characters"

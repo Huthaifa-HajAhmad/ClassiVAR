@@ -12,11 +12,12 @@ const RANK_LABELS: Record<SuggestedStep['rankKind'], string> = {
 interface SuggestedViewProps {
   items: SuggestedStep[] | undefined;
   retrievedFindings?: readonly CachedFinding[];
+  predictionTool: string | null;
   onOpenStep: (index: number) => void;
   onShowAll: () => void;
 }
 
-export function SuggestedView({ items, retrievedFindings = [], onOpenStep, onShowAll }: SuggestedViewProps) {
+export function SuggestedView({ items, retrievedFindings = [], predictionTool, onOpenStep, onShowAll }: SuggestedViewProps) {
   if (!items) {
     return (
       <div className="notice warning" role="alert">
@@ -27,7 +28,7 @@ export function SuggestedView({ items, retrievedFindings = [], onOpenStep, onSho
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <RetrievedContextStrip findings={retrievedFindings} />
+      <RetrievedContextStrip findings={retrievedFindings} predictionTool={predictionTool} />
       {items.length === 0 ? (
         <section className="cv-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <strong className="t-body">No unresolved questions remain.</strong>

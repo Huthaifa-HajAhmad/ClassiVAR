@@ -82,6 +82,7 @@ fn review_plan_ranks_hint_then_deferred_then_observation_then_unreviewed() {
             report: None,
         }],
         facts: BTreeMap::from([("consequence".to_string(), "missense".to_string())]),
+        prediction_tool: None,
     };
 
     let p = plan(&case, Some(0));
@@ -120,6 +121,7 @@ fn review_plan_reports_rivals_set_aside_and_rule_mismatch() {
         decisions: BTreeMap::from([("OLD_CODE".to_string(), ReviewDecision::Deferred)]),
         observations: vec![],
         facts: BTreeMap::from([("old_fact".to_string(), "yes".to_string())]),
+        prediction_tool: Some("tool-of-other-rules".into()),
     };
 
     let p = plan(&case, Some(0));
@@ -127,6 +129,7 @@ fn review_plan_reports_rivals_set_aside_and_rule_mismatch() {
     assert!(p.rule_mismatch_message.as_deref().unwrap_or("").contains("0.9.0-old"));
     assert!(p.set_aside.contains(&"OLD_CODE".to_string()));
     assert!(p.set_aside.contains(&"old_fact".to_string()));
+    assert!(p.set_aside.contains(&"tool-of-other-rules".to_string()));
     assert_eq!(p.rivals.get("BA1"), Some(&vec!["PM2".to_string()]));
     assert_eq!(p.rivals.get("BS1"), Some(&vec!["PM2".to_string()]));
     assert!(p.rivals.get("PP3").is_none_or(Vec::is_empty));

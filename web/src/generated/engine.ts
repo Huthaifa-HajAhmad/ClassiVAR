@@ -181,7 +181,12 @@ export type Observation = { source: string, finding: string, reason: string, ori
 /**
  * Saved review answers, including entries from rules no longer in use.
  */
-export type CaseReview = { decisions: { [key in string]: ReviewDecision }, observations?: Array<Observation>, facts: { [key in string]: string }, };
+export type CaseReview = { decisions: { [key in string]: ReviewDecision }, observations?: Array<Observation>, facts: { [key in string]: string }, 
+/**
+ * The prediction tool the curator chose for this case, before seeing any score: an id
+ * of `[[predictors]]`. It decides which score is read as evidence and applies nothing.
+ */
+prediction_tool?: string, };
 
 export type CaseFile = { format: number, 
 /**
