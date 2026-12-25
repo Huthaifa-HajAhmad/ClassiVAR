@@ -1,20 +1,27 @@
 use super::*;
+use crate::place::test_indels::{brca1_dup, cftr_del};
 use crate::{Measure, Tool};
 
 const RS1801133_A: &str = include_str!("../../tests/fixtures/vep-rs1801133-a-grch38.json");
 const RS1801133_C: &str = include_str!("../../tests/fixtures/vep-rs1801133-c-grch38.json");
 const RS1801133_A_GRCH37: &str = include_str!("../../tests/fixtures/vep-rs1801133-a-grch37.json");
 const NOVEL_CHR1: &str = include_str!("../../tests/fixtures/vep-chr1-11856378-t-a-grch38.json");
+const BRCA1_DUP: &str = include_str!("../../tests/fixtures/vep-brca1-5266dup-grch38.json");
+const CFTR_DEL: &str = include_str!("../../tests/fixtures/vep-cftr-f508del-grch38.json");
 const SAME_BASE_REFUSAL: &str = include_str!("../../tests/fixtures/vep-error-same-base-chrx.json");
 
-fn change(chromosome: &str, position: u64, reference: &str, alternate: &str) -> Substitution {
-    let id =
-        classivar_core::variant::accessions::accession(classivar_core::variant::Build::GRCh38, chromosome).unwrap();
-    Substitution::from_grch38(&format!("{id}:g.{position}{reference}>{alternate}")).unwrap()
+fn change(chromosome: &str, position: u64, reference: &str, alternate: &str) -> Located {
+    locate(&small_change(chromosome, position, reference, alternate)).expect("one base needs no request")
 }
 
-fn read(status: u16, body: &str, snv: &Substitution) -> Result<Vec<Finding>, SourceError> {
-    read::read_reply(status, body, snv)
+fn small_change(chromosome: &str, position: u64, reference: &str, alternate: &str) -> SmallChange {
+    let id =
+        classivar_core::variant::accessions::accession(classivar_core::variant::Build::GRCh38, chromosome).unwrap();
+    SmallChange::from_grch38(&format!("{id}:g.{position}{reference}>{alternate}")).unwrap()
+}
+
+fn read(status: u16, body: &str, asked: &Located) -> Result<Vec<Finding>, SourceError> {
+    read::read_reply(status, body, asked)
 }
 
 fn finding<'a>(findings: &'a [Finding], source_starts_with: &str) -> &'a Finding {
@@ -65,7 +72,11 @@ fn scores_and_publications_are_read_and_frequencies_are_left_to_gnomad() {
 
 #[test]
 fn an_impossible_score_is_a_failed_answer() {
-    assert!(read(200, &with_scores(1.5, "A"), &change("1", 11796321, "G", "A")).is_err());
+    let asked = change("1", 11796321, "G", "A");
+    let splicing = with_scores(0.405, "A").replace("\"DS_AL\":0.25", "\"DS_AL\":1.25");
+    for body in [with_scores(1.5, "A"), with_scores(-0.1, "A"), splicing] {
+        assert!(matches!(read(200, &body, &asked), Err(SourceError::Unexpected(_))));
+    }
 }
 
 #[test]
@@ -141,14 +152,14 @@ fn an_answer_that_is_not_a_variant_record_or_an_empty_list_is_unexpected() {
 #[test]
 #[ignore = "calls the live Ensembl VEP service"]
 fn live_known_snvs_give_their_findings_and_a_wrong_base_is_refused() {
-    let findings = lookup(change("1", 11796321, "G", "A")).expect("the service answers");
+    let findings = lookup(&small_change("1", 11796321, "G", "A")).expect("the service answers");
     assert!(findings.iter().any(|f| f.source.starts_with("REVEL")), "{findings:?}");
-    let refused = lookup(change("1", 11796321, "C", "A")).unwrap_err();
+    let refused = lookup(&small_change("1", 11796321, "C", "A")).unwrap_err();
     assert!(refused.to_string().contains("has G at chr1:11796321"), "{refused}");
     // TP53 c.524G>A is written on the gene's minus strand; on the forward strand it is C>T.
-    let forward = lookup(change("17", 7675088, "G", "A")).unwrap_err();
+    let forward = lookup(&small_change("17", 7675088, "G", "A")).unwrap_err();
     assert!(forward.to_string().contains("has C at chr17:7675088"), "{forward}");
-    let tp53 = lookup(change("17", 7675088, "C", "T")).expect("the service answers");
+    let tp53 = lookup(&small_change("17", 7675088, "C", "T")).expect("the service answers");
     assert!(tp53.iter().any(|f| f.text.contains("NM_000546.6")), "{tp53:?}");
 }
 
@@ -156,4 +167,70 @@ fn live_known_snvs_give_their_findings_and_a_wrong_base_is_refused() {
 fn damaged_answers_are_refused_or_read_without_a_panic() {
     let snv = change("1", 11_796_321, "G", "A");
     crate::damaged::survives(&with_scores(0.405, "A"), |body| read(200, body, &snv).is_ok());
+    crate::damaged::survives(CFTR_DEL, |body| read(200, body, &cftr_del()).is_ok());
+}
+
+#[test]
+fn an_insertion_lies_between_two_bases_and_a_deletion_adds_nothing() {
+    let address = |asked: &Located| {
+        region_url(asked).rsplit_once('/').map(|(place, bases)| (place.to_string(), bases.to_string()))
+    };
+    let place = |region: &str, bases: &str| {
+        Some((format!("https://rest.ensembl.org/vep/human/region/{region}:1"), bases.into()))
+    };
+    assert_eq!(address(&brca1_dup()), place("17:43057063-43057062", "G"));
+    assert_eq!(address(&cftr_del()), place("7:117559591-117559593", "-"));
+}
+
+#[test]
+fn an_indel_gets_the_citations_of_its_own_dbsnp_record_and_its_splicing_score() {
+    for (body, asked, rsid, transcript) in
+        [(BRCA1_DUP, brca1_dup(), "rs80357906", "NM_007294.4"), (CFTR_DEL, cftr_del(), "rs113993960", "NM_000492.4")]
+    {
+        let findings = read(200, body, &asked).expect("a valid answer");
+        assert!(finding(&findings, "PubMed").text.starts_with(rsid), "{findings:?}");
+        let splicing = finding(&findings, "SpliceAI");
+        assert!(splicing.text.contains(transcript), "{}", splicing.text);
+        assert!(!splicing.text.contains("amino acids"), "the position depends on where the repeat is cut");
+        assert_eq!(splicing.measure, Some(Measure::Score { tool: Tool::SpliceAi, value: 0.0 }));
+    }
+}
+
+#[test]
+fn an_answer_or_a_dbsnp_record_for_another_indel_is_not_used() {
+    let asked = cftr_del();
+    assert!(read(200, BRCA1_DUP, &asked).is_err());
+    for (right, wrong) in [("TCT/-", "TCT/A"), ("TCT/-", "TCA/-"), ("117559593", "117559594")] {
+        assert!(read(200, &CFTR_DEL.replace(right, wrong), &asked).is_err(), "{wrong}");
+    }
+    let cited = |edit: fn(&mut serde_json::Value)| {
+        let mut doc: serde_json::Value = serde_json::from_str(CFTR_DEL).unwrap();
+        let records = doc[0]["colocated_variants"].as_array_mut().unwrap();
+        edit(records.iter_mut().find(|record| record["id"] == "rs113993960").unwrap());
+        let findings = read(200, &doc.to_string(), &asked).expect("a valid answer");
+        findings.iter().any(|f| f.source.starts_with("PubMed"))
+    };
+    assert!(cited(|_| ()), "the record itself");
+    assert!(!cited(|record| record["allele_string"] = "TCTT/TCTTCTT".into()), "the bases repeated once more");
+    assert!(!cited(|record| record["allele_string"] = "TCTA/A".into()), "the genome has other bases");
+    assert!(!cited(|record| record["end"] = 117559593.into()), "a shorter place than its bases");
+    assert!(!cited(|record| record["start"] = 117559592.into()), "another start");
+    assert!(!cited(|record| record["strand"] = (-1).into()), "bases of the other strand");
+}
+
+#[test]
+fn a_dbsnp_record_that_also_lists_a_deletion_still_counts_for_one_base() {
+    let body = RS1801133_A.replace("\"G/A/C\"", "\"G/A/-\"");
+    assert_ne!(body, RS1801133_A);
+    let findings = read(200, &body, &change("1", 11796321, "G", "A")).expect("a valid answer");
+    assert!(finding(&findings, "PubMed").text.starts_with("rs1801133"));
+}
+
+#[test]
+#[ignore = "calls the live Ensembl services"]
+fn live_published_indels_give_their_citations_wherever_the_repeat_is_cut() {
+    for hgvs in ["NC_000017.11:g.43057065dup", "NC_000017.11:g.43057063dup"] {
+        let findings = lookup(&SmallChange::from_grch38(hgvs).unwrap()).expect("the services answer");
+        assert!(finding(&findings, "PubMed").text.starts_with("rs80357906"), "{hgvs}: {findings:?}");
+    }
 }

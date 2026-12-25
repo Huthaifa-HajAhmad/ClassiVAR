@@ -9,7 +9,7 @@ import {
   MAX_REVIEW_NAME_CHARS,
   MAX_VARIANT_CHARS,
 } from '../generated/engine';
-import { isSingleSubstitutionGrch38, recognizeVariantNotation } from './variantNotation';
+import { recognizeVariantNotation, variantSourcesFor } from './variantNotation';
 export { isSingleSubstitutionGrch38 } from './variantNotation';
 export {
   formatLookupObservationFinding,
@@ -64,6 +64,14 @@ export function isValidGeneSymbol(value: string): boolean {
   return trimmed.length >= 1 && trimmed.length <= MAX_GENE_SYMBOL_CHARS && /^[A-Za-z0-9-]+$/.test(trimmed);
 }
 
+const SMALL_CHANGE =
+  'This lookup needs one changed base, or an insertion, deletion or duplication of at most 49 bases, on a GRCh38 chromosome (for example, NC_000017.11:g.43057065dup).';
+const VARIANT_FORMS = {
+  gnomad: SMALL_CHANGE,
+  vep: SMALL_CHANGE,
+  protvar: 'ProtVar covers single-base changes on a GRCh38 chromosome only (for example, NC_000019.10:g.38500636C>T).',
+} as const;
+
 export function validateLookupQuery(
   endpoint: LookupEndpoint,
   query: string,
@@ -79,9 +87,7 @@ export function validateLookupQuery(
       : 'ClinVar lookup requires a numeric variation ID (for example, 65979).';
   }
   if (endpoint === 'gnomad' || endpoint === 'protvar' || endpoint === 'vep') {
-    return isSingleSubstitutionGrch38(trimmed)
-      ? null
-      : 'This lookup requires a GRCh38 nuclear single-nucleotide substitution (for example, NC_000019.10:g.38500636C>T).';
+    return variantSourcesFor(trimmed).includes(endpoint) ? null : VARIANT_FORMS[endpoint];
   }
   if (
     endpoint === 'clingen' ||

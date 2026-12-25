@@ -164,7 +164,7 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
     expect(document.getElementById('btn-show-clinvar-lookup')).toBeInTheDocument();
   });
 
-  it('marks indel HGVS ineligible for gnomAD/ProtVar and tags observations on HGVS mismatch', async () => {
+  it('offers gnomAD but not ProtVar for a small indel, and tags observations on HGVS mismatch', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn().mockReturnValue(null);
     vi.stubGlobal(
@@ -193,10 +193,14 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
     const hgvsInput = document.getElementById('evidence-hgvs-input')!;
     await user.clear(hgvsInput);
     await user.type(hgvsInput, 'NC_000017.11:g.43057065dup');
-    expect(document.querySelector('#background-retrieval-section .status-chip strong')).toHaveTextContent('—');
+    const statuses = [...document.querySelectorAll('#background-retrieval-section .status-chip')].map((chip) => chip.textContent);
+    expect(statuses.slice(0, 3)).toEqual(['gnomAD v4.1Ready', 'ProtVar—', 'REVEL & SpliceAIReady']);
+    expect(document.getElementById('btn-lookup-protvar')).toBeNull();
+    expect(screen.getByText(/ProtVar covers single-base changes only/i)).toBeInTheDocument();
 
     await user.clear(hgvsInput);
     await user.type(hgvsInput, 'NC_000012.12:g.111263815T>C');
+    expect(document.getElementById('btn-lookup-protvar')).toBeInTheDocument();
     expect(screen.getByText(/Queried HGVS differs from this case/i)).toBeInTheDocument();
 
     await user.click(document.getElementById('btn-lookup-gnomad')!);

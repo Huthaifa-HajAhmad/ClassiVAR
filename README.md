@@ -26,7 +26,7 @@ Save your work as a case file before you close the tab. The desktop app opens th
 
 ## What you can do
 
-- **Review a variant.** Enter a coordinate or identifier, check the genome build and choose the condition. For a single-base change on GRCh38 the app can ask public sources (gnomAD, ProtVar and Ensembl VEP). Keep an observation with its source, then review the criteria it bears on. Defer a question to come back to it later.
+- **Review a variant.** Enter a coordinate or identifier, check the genome build and choose the condition. For a single-base change on GRCh38, or an insertion, deletion or duplication of at most 49 bases, the app can ask public sources: gnomAD, Ensembl VEP and, for single-base changes, ProtVar. Keep an observation with its source, then review the criteria it bears on. Defer a question to come back to it later.
 - **Investigate a lab report.** Find the variant, import ClinVar submissions and read the lab's explanation. Compare reports for the same condition. Published comments may describe only part of a lab's reasoning.
 
 Online lookups send the variant to the selected service. Saving an observation, importing a report or exploring a hypothetical change leaves your score unchanged. The review summary separates questions you reviewed from criteria that count.

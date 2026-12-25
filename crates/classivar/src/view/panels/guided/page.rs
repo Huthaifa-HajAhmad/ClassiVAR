@@ -92,10 +92,9 @@ impl Workbench {
             .gap_2()
             .child(crate::look::eyebrow(format!("Question {} of {steps} · {}", index + 1, step_name(&step.id)), cx))
             .child(div().flex_1())
-            .when(
-                matches!(step.id.as_str(), "population" | "predictors") && self.checked_substitution(cx).is_some(),
-                |row| row.child(self.find_evidence_button(cx)),
-            )
+            .when(matches!(step.id.as_str(), "population" | "predictors") && self.checked_change(cx).is_some(), |row| {
+                row.child(self.find_evidence_button(cx))
+            })
             .children(self.concept_button(step, cx))
     }
 

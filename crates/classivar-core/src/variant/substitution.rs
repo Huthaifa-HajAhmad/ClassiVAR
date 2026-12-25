@@ -13,13 +13,13 @@ impl Substitution {
         let chromosome = super::accessions::grch38_chromosome(id)?;
         let (left, right) = change.split_once('>')?;
         let (position, base) = left.split_at_checked(left.len().checked_sub(1)?)?;
-        if position.starts_with('0') || !position.bytes().all(|b| b.is_ascii_digit()) || base == right {
+        if base == right {
             return None;
         }
         let bases = ["A", "C", "G", "T"];
         Some(Self {
             chromosome,
-            position: position.parse().ok()?,
+            position: super::small_change::position(position)?,
             reference: bases.into_iter().find(|b| *b == base)?,
             alternate: bases.into_iter().find(|b| *b == right)?,
         })
@@ -64,6 +64,8 @@ mod tests {
             "NC_012920.1:g.10A>G",
             "NC_000019.10:g.3π>T",
             "NC_000019.10:g.+23A>T",
+            "NC_000019.10:g.A>T",
+            "NC_000019.10:g.18446744073709551615A>T",
         ] {
             assert!(Substitution::from_grch38(invalid).is_none(), "{invalid}");
         }

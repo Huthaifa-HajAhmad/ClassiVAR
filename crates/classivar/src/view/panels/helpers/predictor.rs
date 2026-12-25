@@ -122,7 +122,12 @@ impl Workbench {
                     .on_click(cx.listener(|this, _, window, cx| this.choose_prediction_tool(&tool.id, window, cx))),
             );
         }
-        question("Which tool?", tools, cx)
+        let missing = self.review.prediction_tool.as_deref().filter(|_| self.chosen_prediction_tool().is_none());
+        question("Which tool?", tools, cx).children(missing.map(|saved| {
+            let text =
+                format!("This case was saved with the tool \"{saved}\". The loaded rules have no limits for it.");
+            super::super::focus::tagged("predictor-tool-missing".into(), crate::look::caption(cx).child(text))
+        }))
     }
 
     /// The extra condition a tool needs, and the button that confirms it was checked.

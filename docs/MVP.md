@@ -10,7 +10,7 @@ The workbench lets a curator investigate a reported classification or start with
 
 The opening screen offers both workflows, direct criterion entry, an explanation of classification and opening a saved case. Guided review shows the rule before the curator applies it. (A fictional demo case was offered until 2026-11-22; it was removed when the app became an explanation tool.)
 
-A checked GRCh38 single-base substitution can be looked up at the curator's request: in gnomAD, ProtVar and Ensembl VEP, from both apps. The curator can keep findings with their sources, compare citations across reports and inspect how one unresolved question might affect an existing class.
+A checked GRCh38 single-base change, or an insertion, deletion or duplication of at most 49 bases, can be looked up at the curator's request in gnomAD and Ensembl VEP, from both apps. ProtVar covers single-base changes only. The curator can keep findings with their sources, compare citations across reports and inspect how one unresolved question might affect an existing class.
 
 ## In scope
 

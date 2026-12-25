@@ -5,7 +5,11 @@
 pub mod accessions;
 mod identity;
 pub mod names;
+mod placement;
+mod small_change;
 mod substitution;
+pub use placement::{GenomeBases, Placed, PlacementProblem};
+pub use small_change::{Indel, SmallChange};
 pub use substitution::Substitution;
 pub mod notation;
 pub mod query;
