@@ -300,11 +300,6 @@
       "count": 1
     }
   },
-  "src/hooks/useCaseSession.sequence.test.tsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/hooks/useCaseSession.ts": {
     "complexity": {
       "count": 1
@@ -344,11 +339,6 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/lib/clinvarImport.test.ts": {
-    "complexity": {
       "count": 1
     }
   },

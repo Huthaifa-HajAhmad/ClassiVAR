@@ -6,12 +6,12 @@ import tseslint from 'typescript-eslint';
 const TESTS = ['src/**/*.test.{ts,tsx}', 'src/test-setup.ts', 'src/test-fixtures/**'];
 
 const ENGINE = {
-  regex: '/pkg/',
+  regex: '(^|/)pkg(/|$)',
   message: 'Use engine.ts, reviewEngine.ts or lib/variantNotation.ts: only they call the compiled engine.',
 };
 const FIXTURES = { regex: 'test-fixtures', message: 'Test data must not reach the app.' };
-const COMPONENTS = { regex: '/components/', message: 'Components use lib and hooks, never the other way round.' };
-const HOOKS = { regex: '/hooks/', message: 'lib holds plain functions; hooks use lib, never the other way round.' };
+const COMPONENTS = { regex: '(^|/)components(/|$)', message: 'Components use lib and hooks, never the other way round.' };
+const HOOKS = { regex: '(^|/)hooks(/|$)', message: 'lib holds plain functions; hooks use lib, never the other way round.' };
 
 /** Which way imports may point: components → hooks → lib. */
 const mayNotImport = (files, patterns, ignores = []) => ({
@@ -46,6 +46,7 @@ export default tseslint.config(
     },
   },
   mayNotImport(['src/**'], [ENGINE, FIXTURES], ['src/engine.ts', 'src/reviewEngine.ts']),
+  mayNotImport(['src/engine.ts', 'src/reviewEngine.ts'], [FIXTURES]),
   mayNotImport(['src/hooks/**'], [ENGINE, FIXTURES, COMPONENTS]),
   mayNotImport(['src/lib/**'], [ENGINE, FIXTURES, COMPONENTS, HOOKS], ['src/lib/variantNotation.ts']),
   mayNotImport(['src/lib/variantNotation.ts'], [FIXTURES, COMPONENTS, HOOKS]),
@@ -55,6 +56,7 @@ export default tseslint.config(
       // One `describe` block holds many tests, and a test may read parsed JSON or fake an async function.
       'max-lines': 'off',
       'max-lines-per-function': 'off',
+      complexity: 'off',
       '@typescript-eslint/require-await': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
