@@ -22,8 +22,12 @@ impl Workbench {
             Confirm::ClearCase => self.start_over(window, cx),
             Confirm::StartFromLatest => self.start_from_latest(),
             Confirm::OpenCase(case) => self.apply_case(*case, window, cx),
+            Confirm::RestoreCopy(path, case) => self.apply_copy(path, *case, window, cx),
             Confirm::RemoveRecord(index, _) => self.remove_record(index, window, cx),
-            Confirm::CloseWindow => window.remove_window(),
+            Confirm::CloseWindow => {
+                self.discard_copy();
+                window.remove_window();
+            }
             Confirm::NewGene(symbol) => {
                 self.clear_case(window, cx);
                 self.run_gene_check(symbol, cx);
@@ -68,7 +72,7 @@ impl Workbench {
                 "Replace today's evidence with a copy of the selected report's evidence? Today's criteria will be lost."
                     .to_string()
             }
-            Confirm::OpenCase(case) => format!(
+            Confirm::OpenCase(case) | Confirm::RestoreCopy(_, case) => format!(
                 "Open the case for {}? It replaces today's evidence, the records and the gene decision on screen.",
                 if case.variant.is_empty() { "an unnamed variant" } else { case.variant.as_str() }
             ),

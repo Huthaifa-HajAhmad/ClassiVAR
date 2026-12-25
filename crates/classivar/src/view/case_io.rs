@@ -134,6 +134,7 @@ impl Workbench {
 
     /// Replace what is on screen with a case that was already checked by `CaseFile::from_json`.
     pub(crate) fn apply_case(&mut self, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
+        self.discard_copy();
         self.category = None;
         self.latest_choice = case.comparison_record;
         self.step = Step::Criteria;
@@ -231,6 +232,7 @@ impl Workbench {
     /// Forget the whole case: evidence, records, review, condition, gene checks,
     /// gene decision, variant, selection, open pages and transient source state.
     pub(super) fn clear_case(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.discard_copy();
         self.category = None;
         self.latest_choice = None;
         self.mode = Mode::NewVariant;

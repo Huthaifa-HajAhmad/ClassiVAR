@@ -4,7 +4,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 ## Where the project stands
 
-- **The browser app is the main product** (decided 2026-12-25). It needs no installer and no signing, and it runs the same Rust engine as the desktop app. The desktop app stays supported, but gets no new features until the browser can do everything the desktop does.
+- **The browser app is the main product** (decided 2026-12-25). It needs no installer and no signing, and it runs the same Rust engine as the desktop app. The desktop app stays supported, but gets no new features until the browser can do everything the desktop does. One exception: the desktop can now keep a recovery copy of unsaved work, which the browser already could.
 - **The rules (0.17.0-draft) are UNVERIFIED.** No qualified person has signed them off. Every class says so.
 - **Nothing is released.** There is no installer on the releases page and no public website. Both apps are run from the source code.
 - **The engine is checked against 13,864 ClinGen expert-panel records**, natively and as WebAssembly (the form the browser runs). Both give the same results.

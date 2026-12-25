@@ -146,6 +146,8 @@ fn main() {
         init(cx);
         look::install_fonts(cx);
         settings::initialize(cx);
+        // A failure is shown when a copy has to be written.
+        let _ = view::recovery::claim(cx);
         let mode = settings::current(cx).theme;
         theme::install(mode, cx).unwrap_or_else(|e| die(e));
         #[cfg(debug_assertions)]

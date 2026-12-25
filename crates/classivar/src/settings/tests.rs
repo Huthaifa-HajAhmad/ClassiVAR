@@ -1,4 +1,4 @@
-use super::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, Preferences, TextSize};
+use super::{Density, InterfaceFont, NumberFont, PanelWidth, Picture, Preferences, RecoveryCopy, TextSize};
 use gpui_kit::component::ThemeMode;
 
 #[test]
@@ -22,6 +22,7 @@ fn older_preferences_keep_their_theme_and_chart_and_gain_readable_defaults() {
     assert_eq!(settings.text_size, TextSize::Normal);
     assert_eq!(settings.density, Density::Comfortable);
     assert_eq!(settings.panel_width, PanelWidth::Balanced);
+    assert_eq!(settings.recovery, RecoveryCopy::Off);
 }
 
 #[test]
@@ -34,6 +35,7 @@ fn preferences_round_trip_without_losing_unrelated_keys() {
         text_size: TextSize::Largest,
         density: Density::Spacious,
         panel_width: PanelWidth::Wide,
+        recovery: RecoveryCopy::On,
     };
     let text = settings.to_text("future=value\ntheme=light\ntheme=dark\n");
     assert_eq!(Preferences::parse(&text), settings);
@@ -43,7 +45,10 @@ fn preferences_round_trip_without_losing_unrelated_keys() {
 
 #[test]
 fn unknown_preferences_use_defaults() {
-    assert_eq!(Preferences::parse("theme=sepia\ntext_size=9000\ndensity=unknown\n"), Preferences::default());
+    assert_eq!(
+        Preferences::parse("theme=sepia\ntext_size=9000\ndensity=unknown\nrecovery_copy=maybe\n"),
+        Preferences::default()
+    );
 }
 
 #[test]

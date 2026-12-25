@@ -59,6 +59,7 @@ mod investigation;
 mod navigation;
 mod panels;
 mod records;
+pub(crate) mod recovery;
 #[cfg(debug_assertions)]
 mod reload;
 mod review_layout;
@@ -164,6 +165,8 @@ pub struct Workbench {
     file_status: Option<Status>,
     /// The case as last saved or opened, to tell whether it has changed since (see `unsaved.rs`).
     saved_case: Option<CaseFile>,
+    /// The copy of unsaved work that survives a crash (see `recovery.rs`).
+    recovery: recovery::Recovery,
     /// The next number for a new record, so removing one cannot create two "Record 2"s.
     next_record: u32,
     /// Counts lookups, so a slow old answer cannot replace a newer one.
@@ -178,12 +181,11 @@ pub struct Workbench {
 impl Workbench {
     pub fn new(rules: &'static RuleSet, window: &mut Window, cx: &mut Context<Self>) -> Self {
         crate::settings::initialize(cx);
-        let mut subscriptions = Vec::new();
-        subscriptions.push(cx.observe_global::<crate::settings::Appearance>(|this, cx| {
+        let mut subscriptions = vec![cx.observe_global::<crate::settings::Appearance>(|this, cx| {
             this.picture = crate::settings::current(cx).picture;
             this.hovered = None;
             cx.notify();
-        }));
+        })];
         let boxes = Boxes::new(&mut subscriptions, window, cx);
         subscriptions.push(watch_keys(cx));
         watch_close(window, cx);
@@ -231,6 +233,7 @@ impl Workbench {
             confirm: None,
             file_status: None,
             saved_case: None,
+            recovery: recovery::Recovery::start(cx),
             next_record: 1,
             lookup_id: 0,
             #[cfg(debug_assertions)]

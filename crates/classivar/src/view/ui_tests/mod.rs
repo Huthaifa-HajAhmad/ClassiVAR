@@ -13,6 +13,7 @@ mod keys;
 mod layout;
 mod onboarding;
 mod polish;
+mod recovery;
 mod settings;
 mod stale;
 mod window;

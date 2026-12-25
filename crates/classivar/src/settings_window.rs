@@ -18,15 +18,17 @@ impl Global for OpenSettings {}
 pub(crate) enum Section {
     Appearance,
     Layout,
+    Recovery,
     Help,
     About,
 }
 impl Section {
-    const ALL: [Self; 4] = [Self::Appearance, Self::Layout, Self::Help, Self::About];
+    const ALL: [Self; 5] = [Self::Appearance, Self::Layout, Self::Recovery, Self::Help, Self::About];
     fn label(self) -> &'static str {
         match self {
             Self::Appearance => "Appearance",
             Self::Layout => "Layout",
+            Self::Recovery => "Recovery",
             Self::Help => "Help",
             Self::About => "About",
         }
@@ -103,7 +105,7 @@ impl SettingsWindow {
         let label = match section {
             Section::Appearance => "Reset appearance",
             Section::Layout => "Reset layout",
-            Section::Help | Section::About => return None,
+            Section::Recovery | Section::Help | Section::About => return None,
         };
         let reset = Button::new("settings-reset").label(label).small().outline().on_click(cx.listener(
             move |_, _, window, cx| {
@@ -113,6 +115,7 @@ impl SettingsWindow {
                         density: p.density,
                         panel_width: p.panel_width,
                         picture: p.picture,
+                        recovery: p.recovery,
                         ..Default::default()
                     },
                     Section::Layout => Preferences {
@@ -120,6 +123,7 @@ impl SettingsWindow {
                         interface_font: p.interface_font,
                         number_font: p.number_font,
                         text_size: p.text_size,
+                        recovery: p.recovery,
                         ..Default::default()
                     },
                     _ => return,
@@ -145,6 +149,7 @@ impl Render for SettingsWindow {
         let content = match self.section {
             Section::Appearance => self.appearance(cx),
             Section::Layout => self.layout(cx),
+            Section::Recovery => self.recovery(cx),
             Section::Help => self.help(cx),
             Section::About => self.about(cx),
         };

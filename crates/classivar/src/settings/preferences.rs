@@ -21,6 +21,7 @@ choices!(InterfaceFont, System, SourceSans => "Source Sans 3", System => "System
 choices!(NumberFont, System, Original => "Original fonts", Plex => "IBM Plex Mono", JetBrains => "JetBrains Mono", System => "System font");
 choices!(TextSize, Normal, Normal => "100%", Larger => "115%", Largest => "130%");
 choices!(Density, Comfortable, Compact => "Compact", Comfortable => "Comfortable", Spacious => "Spacious");
+choices!(RecoveryCopy, Off, Off => "Off", On => "On");
 choices!(PanelWidth, Balanced, Narrow => "Narrow", Balanced => "Balanced", Wide => "Wide");
 
 impl InterfaceFont {
@@ -110,6 +111,7 @@ pub struct Preferences {
     pub text_size: TextSize,
     pub density: Density,
     pub panel_width: PanelWidth,
+    pub recovery: RecoveryCopy,
 }
 
 impl Default for Preferences {
@@ -128,6 +130,7 @@ impl Preferences {
             text_size: value_of(text, "text_size").and_then(TextSize::parse).unwrap_or_default(),
             density: value_of(text, "density").and_then(Density::parse).unwrap_or_default(),
             panel_width: value_of(text, "panel_width").and_then(PanelWidth::parse).unwrap_or_default(),
+            recovery: value_of(text, "recovery_copy").and_then(RecoveryCopy::parse).unwrap_or_default(),
         }
     }
 
@@ -140,6 +143,7 @@ impl Preferences {
             ("text_size", self.text_size.label()),
             ("density", self.density.label()),
             ("panel_width", self.panel_width.label()),
+            ("recovery_copy", self.recovery.label()),
         ];
         values.into_iter().fold(previous.to_string(), |text, (key, value)| with_value(&text, key, value))
     }
