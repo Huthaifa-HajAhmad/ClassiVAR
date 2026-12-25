@@ -64,7 +64,7 @@ Use `python scripts/check_quality.py reports` to check just the reports. Use `py
 
 ### Human review of external rules
 
-Only a qualified reviewer can supply a human approval. Keep the file unverified while reviewing it. Prepare the final file with its intended status, named reviewer and date. Review that exact file. Compute its SHA-256 fingerprint with line endings normalized to LF, for example on Windows with Python 3.11+.
+Only a qualified reviewer can supply a human approval. Give them the [reviewer guide](review/REVIEWER-GUIDE.md): it says what to check and what each verdict means. Keep the file unverified while reviewing it. Prepare the final file with its intended status, named reviewer and date. Review that exact file. Compute its SHA-256 fingerprint with line endings normalized to LF, for example on Windows with Python 3.11+.
 
 ```powershell
 python -c "import hashlib,pathlib,sys; data=pathlib.Path(sys.argv[1]).read_bytes().replace(b'\r\n',b'\n'); print(hashlib.sha256(data).hexdigest())" path\to\rules.toml

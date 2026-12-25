@@ -6,6 +6,7 @@ use std::collections::HashSet;
 
 use crate::model::{Direction, Strength};
 
+use super::check_safety::check_program_rules;
 use super::{Criterion, Cutoff, HELPER_CRITERIA, MAX_POINTS, ReviewStatus, RuleError, RuleSet};
 
 /// The strengths a score or points limit may name, weakest first. Stand-alone is for BA1 only.
@@ -53,7 +54,8 @@ impl RuleSet {
         self.check_combining_table(&known)?;
         self.check_pairs(&known)?;
         self.check_double_counted_pairs(&known)?;
-        self.check_safety_rules(&known)?;
+        check_program_rules("safety rule", &self.safety_rules, &known)?;
+        check_program_rules("calculation", &self.calculations, &known)?;
         self.check_caps(&known)?;
         self.check_predictors(&known)?;
         self.check_functional(&known)?;

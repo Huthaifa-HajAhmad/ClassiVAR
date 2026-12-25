@@ -1,9 +1,9 @@
-//! The load-time checks of the double-counting pairs and the described safety rules.
+//! The load-time checks of the double-counting pairs and the rules the file describes.
 
 use std::collections::HashSet;
 
 use super::check::needs_source;
-use super::{DoubleCountedPair, RuleError, RuleSet, SafetyRuleId};
+use super::{DoubleCountedPair, ProgramRule, ProgramRuleId, RuleError, RuleSet};
 
 impl RuleSet {
     pub(super) fn check_double_counted_pairs(&self, known: &HashSet<&str>) -> Result<(), RuleError> {
@@ -20,24 +20,28 @@ impl RuleSet {
         }
         Ok(())
     }
+}
 
-    /// The file must describe each rule of `SafetyRuleId` once, or a reviewer would
-    /// sign an incomplete list.
-    pub(super) fn check_safety_rules(&self, known: &HashSet<&str>) -> Result<(), RuleError> {
-        for id in SafetyRuleId::ALL {
-            let bad = |problem| Err(RuleError::BadSafetyRule { id: id.name(), problem });
-            let mut described = self.safety_rules.iter().filter(|rule| rule.id == id);
-            let Some(rule) = described.next() else {
-                return bad("the file does not describe it");
-            };
-            if described.next().is_some() {
-                return bad("it is described twice");
-            }
-            if rule.text.trim().is_empty() {
-                return bad("its text is empty");
-            }
-            needs_source(known, format!("safety rule {}", id.name()), &rule.source)?;
+/// The file must describe each rule of this kind once, or a reviewer would sign an
+/// incomplete list.
+pub(super) fn check_program_rules<Id: ProgramRuleId>(
+    kind: &'static str,
+    rules: &[ProgramRule<Id>],
+    known: &HashSet<&str>,
+) -> Result<(), RuleError> {
+    for &id in Id::ALL {
+        let bad = |problem| Err(RuleError::BadProgramRule { kind, id: id.name(), problem });
+        let mut described = rules.iter().filter(|rule| rule.id == id);
+        let Some(rule) = described.next() else {
+            return bad("the file does not describe it");
+        };
+        if described.next().is_some() {
+            return bad("it is described twice");
         }
-        Ok(())
+        if rule.text.trim().is_empty() {
+            return bad("its text is empty");
+        }
+        needs_source(known, format!("{kind} {}", id.name()), &rule.source)?;
     }
+    Ok(())
 }

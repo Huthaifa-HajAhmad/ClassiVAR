@@ -3,6 +3,7 @@
 use super::*;
 use crate::model::{Direction, Strength};
 
+mod calculations;
 mod combining;
 mod de_novo;
 mod functional;

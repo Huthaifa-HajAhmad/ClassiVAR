@@ -13,7 +13,7 @@ vi.mock('../../pkg/classivar_wasm.js', async (importOriginal) => ({
 import { ResultStep } from './ResultStep';
 
 const PEAK16_FINAL12: Assessment = {
-  status: 'UNVERIFIED rules v0.17.0-draft',
+  status: 'UNVERIFIED rules v0.18.0-draft',
   points: 12,
   classification: 'Pathogenic',
   reasons: ['Scored from evidence.'],

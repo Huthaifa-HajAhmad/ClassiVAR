@@ -198,7 +198,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
   it('validates current case before activating custom rules and updates rule_set via onTryChange', async () => {
     const user = userEvent.setup();
     const builtin = await builtinRules();
-    const custom = builtin.replace('version = "0.17.0-draft"', 'version = "9.9.9-custom"');
+    const custom = builtin.replace('version = "0.18.0-draft"', 'version = "9.9.9-custom"');
     const badCase: CaseFile = {
       ...wasmNewCase(),
       today: [{ code: 'PM2', strength: 'moderate' }],
