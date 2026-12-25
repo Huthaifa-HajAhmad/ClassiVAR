@@ -38,10 +38,12 @@ def check_answers(answers):
     for name in {"clingen", "g2p", "panelapp-uk", "panelapp-au"}:
         assert all(item["gene_link"]["rating"] for item in answers[name]["data"]), name
     assert all(item["url"].startswith("https://cspec.genome.network/") for item in answers["cspec"]["data"])
-    scores = {item["measure"]["tool"]: item["measure"]["value"]
+    scores = {(name, item["measure"]["tool"]): item["measure"]["value"]
               for name in ("gnomad", "protvar", "vep") for item in answers[name]["data"]
               if item["measure"]["kind"] == "score"}
-    assert scores["revel"] == 0.828 and scores["alphamissense"] == 0.9916, scores
+    assert scores["gnomad", "revel"] == scores["vep", "revel"] == 0.828, scores
+    assert scores["protvar", "alphamissense"] == 0.9916, scores
+    assert all(item["submission"]["accession"].startswith("SCV") for item in answers["clinvar"]["data"])
 
 
 def check_screens(page):
@@ -59,7 +61,10 @@ def check_missing_answer(page):
     """A request the service cannot answer must read as a failure, never as "nothing found"."""
     page.click("#step-nav-variant")
     page.fill("#variant-input", "CA003404")
-    page.click("#btn-lookup-registry")
+    with page.expect_response("**/api/v1/registry") as answer:
+        page.click("#btn-lookup-registry")
+    assert answer.value.status == 502
+    assert "no recorded answer" in answer.value.json()["message"]
     page.get_by_text("Lookup failed — results could not be retrieved.").wait_for()
     assert page.get_by_text("no matching allele").count() == 0
 
@@ -73,6 +78,7 @@ def run():
         attach_error_monitors(page, errors)
         check_answers(check_variant(page))
         check_screens(page)
+        assert not errors, errors
         check_missing_answer(page)
         browser.close()
     unexpected = [error for error in errors if "502 (Bad Gateway)" not in error]
