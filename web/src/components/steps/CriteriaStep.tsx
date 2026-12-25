@@ -127,7 +127,7 @@ export function CriteriaStep({
   function handleRulesLoaded(nextBundle: RulesBundle): string | null {
     const err = onTryChange({
       ...caseFile,
-      rule_set: { id: nextBundle.meta.id, version: nextBundle.meta.version },
+      rule_set: nextBundle.reference,
     });
     if (err) return err;
     setCustomBundle(nextBundle.meta.isCustom ? nextBundle : null);

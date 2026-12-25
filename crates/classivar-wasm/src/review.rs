@@ -104,13 +104,8 @@ fn build_step_plan(rules: &RuleSet, case: &CaseFile, index: usize, step: &Review
 pub fn review_plan(case_json: &str, open_step: Option<usize>) -> Result<String, String> {
     with_active_rules(|rules, _| {
         let case = CaseFile::from_json(case_json, rules).map_err(|error| error.to_string())?;
-        let rule_mismatch = case.saved_with_other_rules(rules);
-        let rule_mismatch_message = rule_mismatch.then(|| {
-            format!(
-                "This case was saved with rules {} v{} and the engine uses {} v{}, so classes may differ from what you saw.",
-                case.rule_set.id, case.rule_set.version, rules.meta.id, rules.meta.version
-            )
-        });
+        let rule_mismatch = case.rule_match(rules).differs();
+        let rule_mismatch_message = case.rule_set.note(&rules.reference()).filter(|_| rule_mismatch);
         let criteria_states = rules
             .criteria
             .iter()

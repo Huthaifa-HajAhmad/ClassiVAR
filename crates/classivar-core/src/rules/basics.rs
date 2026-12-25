@@ -1,7 +1,7 @@
 //! The small, plain parts of a rule file: who made it, its sources, the points
 //! and the class limits.
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,16 +23,6 @@ pub struct Meta {
     pub reviewed_by: Option<String>,
     /// Required when `status` is `reviewed`: the date of the review, `YYYY-MM-DD`.
     pub reviewed_on: Option<String>,
-}
-
-/// Names one rule set. Saved results and records carry this, so a result can be
-/// matched to the rules that produced it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(deny_unknown_fields)]
-pub struct RuleSetRef {
-    pub id: String,
-    pub version: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

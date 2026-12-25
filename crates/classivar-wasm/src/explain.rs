@@ -99,11 +99,8 @@ fn classified_reasons(assessment: &Assessment) -> Vec<String> {
 /// Warnings from rule version differences, gene-disease status and scoring notes.
 pub fn assessment_warnings(rules: &RuleSet, case: &CaseFile, assessment: &Assessment) -> Vec<String> {
     let mut warnings = Vec::new();
-    if case.saved_with_other_rules(rules) {
-        warnings.push(format!(
-            "This case was saved with rules {} v{} and the engine uses {} v{}, so classes may differ from what you saw.",
-            case.rule_set.id, case.rule_set.version, rules.meta.id, rules.meta.version
-        ));
+    if case.rule_match(rules).differs() {
+        warnings.extend(case.rule_set.note(&rules.reference()));
     }
     match case.gene_decision {
         GeneDecision::Established => {}

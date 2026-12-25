@@ -233,7 +233,7 @@ export function normalizeCaseForSave(file: CaseFile): CaseFile {
     format: file.format,
     app_version: file.app_version,
     saved_on: todayUtcDate(),
-    rule_set: { id: file.rule_set.id, version: file.rule_set.version },
+    rule_set: file.rule_set,
     variant: file.variant.trim(),
     gene: file.gene.trim(),
     gene_decision: file.gene_decision,
