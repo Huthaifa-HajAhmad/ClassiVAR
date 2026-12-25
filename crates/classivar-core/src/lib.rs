@@ -40,8 +40,8 @@ pub use rules::{
     AssayValidation, BA1_SOURCE, Ba1Exception, Criterion, Cutoff, DeNovoPhenotype, DeNovoReading, DeNovoRules,
     DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CRITERIA, LocusBand, LocusChoice, LocusReading,
     LocusRules, NonSegregationRules, NonSegregationSituation, Pm3Reading, Pm3Row, Pm3Rules, PopulationFacts,
-    PopulationFinding, PopulationRules, Predictor, RuleError, RuleSet, RuleSetRef, SegregationKind, YieldStep,
-    max_credible_frequency,
+    PopulationFinding, PopulationRules, Predictor, RuleError, RuleMatch, RuleSet, RuleSetRef, SegregationKind,
+    YieldStep, max_credible_frequency,
 };
 
 /// The longest gene symbol, in characters.

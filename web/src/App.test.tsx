@@ -94,7 +94,7 @@ vi.mock('./engine', () => {
         }
         return item;
       });
-      return { caseFile: { ...caseFile, today }, notes };
+      return { caseFile: { ...caseFile, today }, notes, rulesNote: null, rulesDiffer: false };
     }),
     saveCase: vi.fn((file: CaseFile) => JSON.stringify(file, null, 2)),
     criteria: vi.fn(() => SAMPLE_CRITERIA),

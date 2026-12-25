@@ -16,6 +16,7 @@ mod facts;
 mod path;
 mod population;
 mod read;
+mod reference;
 mod review;
 mod tables;
 #[cfg(test)]
@@ -34,6 +35,7 @@ pub use path::{HELPER_CRITERIA, ReviewStep, helper_criteria};
 pub use population::{
     DiseaseArchitecture, PopulationFacts, PopulationFinding, PopulationRules, max_credible_frequency,
 };
+pub use reference::{RuleMatch, RuleSetRef};
 pub use review::{ReviewItem, Signoff, parse_signoffs};
 pub use tables::*;
 
@@ -231,9 +233,9 @@ impl RuleSet {
         RULES.get_or_init(|| RuleSet::parse(BUILTIN)).as_ref()
     }
 
-    /// The id and version of this rule set.
+    /// The id, version and fingerprint of this rule set.
     pub fn reference(&self) -> RuleSetRef {
-        RuleSetRef { id: self.meta.id.clone(), version: self.meta.version.clone() }
+        RuleSetRef { id: self.meta.id.clone(), version: self.meta.version.clone(), sha256: self.source_hash.clone() }
     }
 
     pub fn criterion(&self, code: &str) -> Option<&Criterion> {

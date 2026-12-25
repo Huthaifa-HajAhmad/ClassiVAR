@@ -224,7 +224,7 @@ impl RuleSet {
             reasons.push(Reason::GeneLinkNotEstablished);
         }
         let evidence_changed = !reasons.is_empty();
-        if let Some(old) = compared.rule_set.as_ref().filter(|old| **old != self.reference()) {
+        if let Some(old) = compared.rule_set.as_ref().filter(|old| old.compare(&self.reference()).differs()) {
             reasons.push(Reason::RuleSetChanged { from: old.clone(), to: self.reference() });
         }
         if let (Some(from), Ok(today)) = (&compared.reported_tier, today_assessment)

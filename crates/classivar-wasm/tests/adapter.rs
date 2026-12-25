@@ -322,6 +322,25 @@ fn erepo_adapter_matches_native_core_on_all_13864_rows() {
 }
 
 #[test]
+fn opening_a_case_says_which_rules_it_was_saved_with() {
+    let open = |case: &CaseFile| -> classivar_wasm::dto::OpenedCaseDto {
+        serde_json::from_str(&engine::open_case(&case.to_json()).unwrap()).unwrap()
+    };
+    let mut case = empty_case();
+    assert_eq!((open(&case).rules_note, open(&case).rules_differ), (None, false));
+
+    case.rule_set.sha256 = None;
+    let unproven = open(&case);
+    assert!(!unproven.rules_differ);
+    assert!(unproven.rules_note.unwrap().contains("fingerprint unknown"));
+
+    case.rule_set.sha256 = Some("0".repeat(64));
+    let changed = open(&case);
+    assert!(changed.rules_differ);
+    assert!(changed.rules_note.unwrap().contains("not identical"));
+}
+
+#[test]
 fn open_case_carries_forward_today_strengths_and_reports_changes() {
     let mut old = empty_case();
     old.today = vec![

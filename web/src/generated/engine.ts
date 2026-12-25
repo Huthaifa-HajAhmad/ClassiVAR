@@ -38,7 +38,15 @@ export type Origin = "unknown" | "documented" | "reconstructed";
  * Names one rule set. Saved results and records carry this, so a result can be
  * matched to the rules that produced it.
  */
-export type RuleSetRef = { id: string, version: string, };
+export type RuleSetRef = { id: string, version: string, 
+/**
+ * Fingerprint (SHA-256 hash) of the rule file, the same one reviewers sign.
+ * Two files can carry the same version by mistake; their fingerprints still
+ * differ, also when only a comment changed. Rules written in program code are
+ * not part of it. Absent in cases saved before fingerprints were recorded, and
+ * for rules that were not read from a file.
+ */
+sha256?: string, };
 
 /**
  * One criterion the curator applied, at the strength they chose.
@@ -221,7 +229,15 @@ export type AssessmentItem = { code: string, points: number, counted: boolean, }
 
 export type Assessment = { status: string, points: number, classification: string | null, reasons: Array<string>, items: Array<AssessmentItem>, warnings: Array<string>, classMinPoints: ClassMinPoints, };
 
-export type OpenedCase = { caseFile: CaseFile, notes: Array<string>, };
+export type OpenedCase = { caseFile: CaseFile, notes: Array<string>, 
+/**
+ * What to say about the rules the case was saved with, when they are not proven to be today's.
+ */
+rulesNote: string | null, 
+/**
+ * The case was saved with other rules, so its class may differ.
+ */
+rulesDiffer: boolean, };
 
 export type RecognizedStatus = "empty" | "valid" | "needs_build" | "problem";
 
@@ -260,7 +276,11 @@ export type ReviewStep = { id: string, name: string, question: string, criteria:
 
 export type ExclusivePair = { a: string, b: string, reason: string, source: string, currentOnly: boolean, };
 
-export type RulesBundle = { meta: RuleMeta, classMinPoints: ClassMinPoints, sources: Array<RuleSource>, criteria: Array<CriterionDetail>, facts: Array<RuleFact>, path: Array<ReviewStep>, exclusivePairs: Array<ExclusivePair>, helpers: HelperTables, };
+export type RulesBundle = { meta: RuleMeta, 
+/**
+ * What a case saved under these rules names.
+ */
+reference: RuleSetRef, classMinPoints: ClassMinPoints, sources: Array<RuleSource>, criteria: Array<CriterionDetail>, facts: Array<RuleFact>, path: Array<ReviewStep>, exclusivePairs: Array<ExclusivePair>, helpers: HelperTables, };
 
 export type ReviewProgress = { reviewed: number, deferred: number, total: number, };
 
