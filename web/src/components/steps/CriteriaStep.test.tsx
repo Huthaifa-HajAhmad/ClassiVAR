@@ -197,7 +197,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
   it('validates current case before activating custom rules and updates rule_set via onTryChange', async () => {
     const user = userEvent.setup();
     const builtin = await builtinRules();
-    const custom = builtin.replace('version = "0.15.2-draft"', 'version = "9.9.9-custom"');
+    const custom = builtin.replace('version = "0.17.0-draft"', 'version = "9.9.9-custom"');
     const badCase: CaseFile = {
       ...wasmNewCase(),
       today: [{ code: 'PM2', strength: 'moderate' }],
@@ -214,7 +214,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
 
     expect(await screen.findByText(/Loaded custom rules: acmg-amp-points v9\.9\.9-custom/i)).toBeInTheDocument();
     expect(changed).toHaveBeenCalledWith(
-      expect.objectContaining({ rule_set: { id: 'acmg-amp-points', version: '9.9.9-custom' } }),
+      expect.objectContaining({ rule_set: { id: 'acmg-amp-points', version: '9.9.9-custom', sha256: expect.stringMatching(/^[0-9a-f]{64}$/) } }),
     );
   });
 

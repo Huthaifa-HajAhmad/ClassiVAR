@@ -139,6 +139,8 @@ pub struct ExclusivePairDto {
 #[cfg_attr(feature = "ts", ts(rename = "RulesBundle"))]
 pub struct RulesBundleDto {
     pub meta: RuleMetaDto,
+    /// What a case saved under these rules names.
+    pub reference: classivar_core::RuleSetRef,
     pub class_min_points: ClassMinPointsDto,
     pub sources: Vec<SourceDto>,
     pub criteria: Vec<CriterionDetailDto>,

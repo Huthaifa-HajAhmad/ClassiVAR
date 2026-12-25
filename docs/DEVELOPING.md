@@ -113,12 +113,13 @@ It is Windows-only because it drives UI Automation. The paths it does **not** co
 
 | You want to change… | Edit |
 |---|---|
-| criterion wording, points, caps, class limits, exclusivity, PVS1 guide | `rules/acmg-amp-points.toml` |
+| criterion wording, points, caps, class limits, exclusivity, double-counting cautions, PVS1 guide | `rules/acmg-amp-points.toml` |
 | the shape of the rule file (types) | `crates/classivar-core/src/rules/` (`basics.rs`, `criterion.rs`, `tables.rs`) |
 | how rules are checked at load | `crates/classivar-core/src/rules/check*.rs` |
 | how a score or count is read against a table | `crates/classivar-core/src/rules/read.rs` |
 | scoring, conflicts, caps, warnings | `crates/classivar-core/src/assess/` (`mod.rs`, `item.rs`, `pairs.rs`) |
-| the 2015 combining table | `crates/classivar-core/src/assess/classic.rs` |
+| the rows of the 2015 combining table | `rules/acmg-amp-points.toml` (`[[combining_table]]`) |
+| how the table is read and explained | `crates/classivar-core/src/combining_table.rs`, `combining_table/explain.rs` |
 | reported-variant comparison and verdict | `crates/classivar-core/src/reevaluate.rs` |
 | saved-case JSON and version checks | `crates/classivar-core/src/case.rs` |
 | ClinGen/G2P/PanelApp access | `crates/classivar-sources/src/` |

@@ -50,7 +50,10 @@ impl RuleSet {
         let known = self.known_sources()?;
         self.check_criteria(&known)?;
         self.check_path(&known)?;
+        self.check_combining_table(&known)?;
         self.check_pairs(&known)?;
+        self.check_double_counted_pairs(&known)?;
+        self.check_safety_rules(&known)?;
         self.check_caps(&known)?;
         self.check_predictors(&known)?;
         self.check_functional(&known)?;

@@ -8,8 +8,7 @@ use crate::engine::{today_limits, with_active_rules};
 use classivar_core::combining_table::{Counts, explain as table};
 use classivar_core::reevaluate::explain as words;
 use classivar_core::{
-    Assessment, CaseFile, Condition, ConditionMatch, RuleSet, SavedRecord, Submission, TABLE_ROWS, TableRow,
-    comparison_index,
+    Assessment, CaseFile, Condition, ConditionMatch, RuleSet, SavedRecord, Submission, TableRow, comparison_index,
 };
 
 /// Compare today's evidence with the chosen earlier report, or with the latest one.
@@ -25,7 +24,7 @@ pub fn combining_table(case_json: &str) -> Result<String, String> {
     with_active_rules(|rules, _| {
         let case = CaseFile::from_json(case_json, rules).map_err(|error| error.to_string())?;
         let result = rules.assess_today(&case.today, today_limits(rules, &case)).map_err(|error| error.to_string())?;
-        let dto = table::is_shown(&result).then(|| table_dto(&result));
+        let dto = table::is_shown(&result).then(|| table_dto(rules, &result));
         serde_json::to_string(&dto).map_err(|error| error.to_string())
     })
 }
@@ -100,14 +99,15 @@ fn submission(record: &SavedRecord, condition: ConditionMatch) -> Option<Submiss
     })
 }
 
-fn table_dto(result: &Assessment) -> CombiningTableDto {
+fn table_dto(rules: &RuleSet, result: &Assessment) -> CombiningTableDto {
     let counts = Counts::from_items(&result.items);
     let given: Vec<_> = result.table_rows.iter().map(|row| row.class).collect();
-    let line = |row: &'static TableRow| TableLineDto {
+    let line = |row: &TableRow| TableLineDto {
         text: row.text(),
-        met: result.table_rows.contains(&row),
+        met: result.table_rows.contains(row),
         notes: row
             .added_by
+            .as_ref()
             .map(|by| format!("added by {by}"))
             .into_iter()
             .chain(table::hint(row, &counts, &given))
@@ -117,8 +117,8 @@ fn table_dto(result: &Assessment) -> CombiningTableDto {
     let groups = table::GROUPS.into_iter().map(|class| TableGroupDto {
         class_key: class,
         label: class.label().to_string(),
-        met: table::tally(class, &result.table_rows).0,
-        rows: TABLE_ROWS.iter().filter(|row| row.class == class).map(line).collect(),
+        met: table::tally(class, &result.table_rows, &rules.combining_table).0,
+        rows: rules.combining_table.iter().filter(|row| row.class == class).map(line).collect(),
     });
     CombiningTableDto { summary: table::summary(result), groups: groups.collect() }
 }
