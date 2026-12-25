@@ -16,11 +16,10 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::combining_table::{self, TableRow};
+use crate::combining_table::{self, Counts, TableRow};
 use crate::model::{Class, Direction, Strength};
 use crate::rules::{RuleSet, RuleSetRef};
 use classic::classic_class;
-use pairs::double_counting_warnings;
 
 pub use ba1_exception::TodayLimits;
 
@@ -191,14 +190,14 @@ impl RuleSet {
         let points_class =
             if has_stand_alone_benign(&items) { Class::Benign } else { self.class_for_points(total_points) };
         let has_evidence = items.iter().any(|i| i.counted);
-        let table_rows = combining_table::met_rows(&items);
-        let (pathogenic_side, benign_side) = combining_table::sides(&table_rows);
+        let table_rows = combining_table::met_by(&self.combining_table, &Counts::from_items(&items));
+        let sides = combining_table::sides(table_rows.iter().copied());
 
         let mut assessment = Assessment(result::Details {
             rule_set: self.reference(),
             // Contradictory evidence gets no class from either method.
-            classic_class: (has_evidence && conflicts.is_empty()).then(|| classic_class(&table_rows)),
-            table_rows,
+            classic_class: (has_evidence && conflicts.is_empty()).then(|| classic_class(sides)),
+            table_rows: table_rows.into_iter().cloned().collect(),
             has_evidence,
             pathogenic_points,
             benign_points,
@@ -209,7 +208,7 @@ impl RuleSet {
             combination_overuse: self.combination_overuse(&items),
             // BA1 against pathogenic evidence: withheld when a pathogenic rule is met, or when the
             // pathogenic points alone reach Likely pathogenic (PVS1 alone meets no row).
-            both_sides_met: (pathogenic_side.is_some() && benign_side.is_some())
+            both_sides_met: (sides.0.is_some() && sides.1.is_some())
                 || (has_stand_alone_benign(&items)
                     && self.class_min(Class::LikelyPathogenic).is_some_and(|min| pathogenic_points >= min)),
             warnings,
@@ -242,7 +241,7 @@ impl RuleSet {
             items.push(item);
             warnings.extend(notes);
         }
-        warnings.extend(double_counting_warnings(&items));
+        warnings.extend(self.double_counting_warnings(&items));
         Ok((items, warnings, seen))
     }
 

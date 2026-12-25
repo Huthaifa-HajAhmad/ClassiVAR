@@ -1,7 +1,7 @@
 //! The small, plain parts of a rule file: who made it, its sources, the points
 //! and the class limits.
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,16 +23,6 @@ pub struct Meta {
     pub reviewed_by: Option<String>,
     /// Required when `status` is `reviewed`: the date of the review, `YYYY-MM-DD`.
     pub reviewed_on: Option<String>,
-}
-
-/// Names one rule set. Saved results and records carry this, so a result can be
-/// matched to the rules that produced it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-#[serde(deny_unknown_fields)]
-pub struct RuleSetRef {
-    pub id: String,
-    pub version: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -99,4 +89,66 @@ pub struct CombinationCap {
     pub max_points: i32,
     pub reason: String,
     pub source: String,
+}
+
+/// Two criteria that may count one observation twice. Both still count; the curator gets a note.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DoubleCountedPair {
+    pub a: String,
+    pub b: String,
+    /// What to tell the curator.
+    pub reason: String,
+    pub source: String,
+    /// True when the caution is this program's own and the source does not state it.
+    #[serde(default)]
+    pub program_choice: bool,
+}
+
+/// A rule about when a class is lowered, fixed or not shown. The program code applies
+/// it; the rule file only describes it, so a reviewer can sign it and no rule file can
+/// switch it off.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SafetyRule {
+    pub id: SafetyRuleId,
+    pub text: String,
+    pub source: String,
+    /// True when the rule goes further than its source.
+    #[serde(default)]
+    pub program_choice: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafetyRuleId {
+    /// See `assess/gene_limit.rs`.
+    DoubtfulGeneLink,
+    /// See `assess/ba1_exception.rs`.
+    Ba1Exception,
+    /// The next three: see `RuleSet::assess_as`.
+    StandAloneBenign,
+    StandAloneBenignConflict,
+    BothSidesMet,
+}
+
+impl SafetyRuleId {
+    pub const ALL: [Self; 5] = [
+        Self::DoubtfulGeneLink,
+        Self::Ba1Exception,
+        Self::StandAloneBenign,
+        Self::StandAloneBenignConflict,
+        Self::BothSidesMet,
+    ];
+
+    /// The id as the rule file writes it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DoubtfulGeneLink => "doubtful_gene_link",
+            Self::Ba1Exception => "ba1_exception",
+            Self::StandAloneBenign => "stand_alone_benign",
+            Self::StandAloneBenignConflict => "stand_alone_benign_conflict",
+            Self::BothSidesMet => "both_sides_met",
+        }
+    }
 }

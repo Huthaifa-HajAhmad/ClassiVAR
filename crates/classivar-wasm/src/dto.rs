@@ -85,6 +85,10 @@ pub struct OpenedCaseDto {
     #[cfg_attr(feature = "ts", ts(as = "classivar_core::CaseFile"))]
     pub case_file: serde_json::Value,
     pub notes: Vec<String>,
+    /// What to say about the rules the case was saved with, when they are not proven to be today's.
+    pub rules_note: Option<String>,
+    /// The case was saved with other rules, so its class may differ.
+    pub rules_differ: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -99,6 +99,20 @@ fn a_strength_changed_by_the_curator_is_not_called_a_rule_change() {
 }
 
 #[test]
+fn only_a_move_from_the_2015_strength_to_todays_strength_is_a_rule_change() {
+    let reasons = |code: &str, from, to| {
+        rules().evidence_reasons(&record("Lab A", 2021, Class::Vus, &[(code, from)]), &applied(&[(code, to)]))
+    };
+    let changed = |code: &str, from, to| vec![Reason::StrengthChanged { code: code.into(), from, to }];
+    // PP3 ends at its rule strength, but the rules never gave it another one.
+    assert_eq!(reasons("PP3", Moderate, Supporting), changed("PP3", Moderate, Supporting));
+    // PM2 ends at today's strength, but did not start at its 2015 strength.
+    assert_eq!(reasons("PM2", Strong, Supporting), changed("PM2", Strong, Supporting));
+    // PM2 starts at its 2015 strength, but does not end at today's.
+    assert_eq!(reasons("PM2", Moderate, Strong), changed("PM2", Moderate, Strong));
+}
+
+#[test]
 fn no_verdict_without_records_or_without_todays_evidence() {
     assert_eq!(rules().reevaluate(&[], &applied(&[("PM2", Supporting)])).verdict, None);
     assert_eq!(rules().reevaluate(&sketch_records(), &[]).verdict, None);
@@ -164,16 +178,29 @@ fn a_discouraged_criterion_still_counts_in_an_old_record_but_not_today() {
 #[test]
 fn a_changed_rule_set_is_a_reason() {
     let mut old = record("Lab A", 2020, Class::Vus, &[("PM2", Supporting)]);
-    old.rule_set = Some(RuleSetRef { id: "acmg-amp-points".into(), version: "0.0.1".into() });
+    old.rule_set = Some(RuleSetRef { id: "acmg-amp-points".into(), version: "0.0.1".into(), sha256: None });
     let r = rules().reevaluate(&[old], &applied(&[("PM2", Supporting)]));
     assert!(matches!(r.reasons.as_slice(), [Reason::RuleSetChanged { .. }]));
+}
+
+#[test]
+fn another_copy_of_the_same_rule_version_is_a_reason_that_says_so() {
+    let today = applied(&[("PM2", Supporting)]);
+    let mut old = record("Lab A", 2020, Class::Vus, &[("PM2", Supporting)]);
+    old.rule_set = Some(RuleSetRef { sha256: Some("0".repeat(64)), ..rules().reference() });
+    let r = rules().reevaluate(std::slice::from_ref(&old), &today);
+    let [reason] = r.reasons.as_slice() else { panic!("one reason, not {:?}", r.reasons) };
+    assert!(explain::reason_text(reason, "Lab A", rules()).contains("not identical"));
+
+    old.rule_set = Some(RuleSetRef { sha256: None, ..rules().reference() });
+    assert!(rules().reevaluate(&[old], &today).reasons.is_empty(), "an unknown copy is not a proven change");
 }
 
 #[test]
 fn a_changed_rule_set_alone_is_not_an_upgrade() {
     // Same evidence and a different class: only the rules differ, so say so.
     let mut old = record("Lab A", 2020, Class::LikelyPathogenic, &[("PVS1", VeryStrong), ("PM1", Moderate)]);
-    old.rule_set = Some(RuleSetRef { id: "acmg-amp-points".into(), version: "0.0.1".into() });
+    old.rule_set = Some(RuleSetRef { id: "acmg-amp-points".into(), version: "0.0.1".into(), sha256: None });
     let r = rules().reevaluate(&[old], &applied(&[("PVS1", VeryStrong), ("PM1", Moderate)]));
     assert!(matches!(r.reasons.as_slice(), [Reason::RuleSetChanged { .. }]));
     assert_eq!(r.verdict, Some(Verdict::FrameworkDiffers));

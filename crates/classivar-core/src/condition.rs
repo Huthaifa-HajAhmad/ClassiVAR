@@ -143,6 +143,33 @@ mod tests {
     }
 
     #[test]
+    fn every_inheritance_has_its_own_name_and_the_short_form_clingen_uses() {
+        let shown = Inheritance::ALL.map(|i| (i.label(), i.short()));
+        assert_eq!(
+            shown,
+            [
+                ("Autosomal dominant", "AD"),
+                ("Autosomal recessive", "AR"),
+                ("X-linked", "XL"),
+                ("Semidominant", "SD"),
+                ("Mitochondrial", "MT"),
+                ("Not known", "?"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_damaged_mondo_id_proves_nothing() {
+        let named = |mondo| condition("Cystic fibrosis", Some(mondo));
+        let other = condition("Mucoviscidosis", Some("MONDO:0009061"));
+        for damaged in ["MONDO:1", "ORPHA:0009061", "MONDO:000906x", ""] {
+            assert_eq!(Condition::compare(Some(&named(damaged)), Some(&other)), ConditionMatch::Unknown, "{damaged:?}");
+        }
+        // The same name still settles it, whatever the ids say.
+        assert_eq!(Condition::compare(Some(&named("MONDO:1")), Some(&named("MONDO:2"))), ConditionMatch::Same);
+    }
+
+    #[test]
     fn names_can_prove_sameness_but_not_difference() {
         let a = condition("Cystic  fibrosis", None);
         assert_eq!(Condition::compare(Some(&a), Some(&condition("cystic fibrosis", None))), ConditionMatch::Same);
@@ -157,6 +184,8 @@ mod tests {
         assert_eq!(Inheritance::from_clingen("AD"), Inheritance::AutosomalDominant);
         assert_eq!(Inheritance::from_clingen(" ar "), Inheritance::AutosomalRecessive);
         assert_eq!(Inheritance::from_clingen("XL"), Inheritance::XLinked);
+        assert_eq!(Inheritance::from_clingen("SD"), Inheritance::Semidominant);
+        assert_eq!(Inheritance::from_clingen("MT"), Inheritance::Mitochondrial);
         assert_eq!(Inheritance::from_clingen("UD"), Inheritance::Unknown);
         assert_eq!(Inheritance::from_clingen(""), Inheritance::Unknown);
         for inheritance in Inheritance::ALL {

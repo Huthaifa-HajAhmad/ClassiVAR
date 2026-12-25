@@ -1,5 +1,7 @@
 // A release build is a window app: no console window opens behind it on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable))]
 
 mod crash_log;
 mod design;
@@ -129,6 +131,7 @@ pub(crate) fn window_options(cx: &mut App) -> WindowOptions {
 
 fn die(message: String) -> ! {
     eprintln!("ClassiVAR could not start: {message}");
+    crash_log::record("start", &message);
     std::process::exit(2);
 }
 
@@ -144,13 +147,13 @@ fn main() {
         look::install_fonts(cx);
         settings::initialize(cx);
         let mode = settings::current(cx).theme;
-        theme::install(mode, cx);
+        theme::install(mode, cx).unwrap_or_else(|e| die(e));
         #[cfg(debug_assertions)]
         if let Some(set) = dev.theme {
             theme::apply_theme_set(set, mode, cx);
         }
         let options = window_options(cx);
-        open_window(options, cx, move |window, cx| {
+        let opened = open_window(options, cx, move |window, cx| {
             cx.new(|cx| {
                 #[allow(unused_mut)]
                 let mut workbench = Workbench::new(rules, window, cx);
@@ -163,8 +166,10 @@ fn main() {
                 }
                 workbench
             })
-        })
-        .expect("could not open the window");
+        });
+        if let Err(error) = opened {
+            die(format!("could not open the window: {error}"));
+        }
     });
 }
 

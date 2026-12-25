@@ -1,7 +1,5 @@
 //! Starts the local lookup service. It answers only this computer (127.0.0.1).
 
-#![forbid(unsafe_code)]
-
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     // The browser tests choose a free port, so they never talk to a service that already runs.

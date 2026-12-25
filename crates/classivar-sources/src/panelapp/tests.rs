@@ -121,3 +121,8 @@ fn live_unknown_gene_is_empty_not_an_error() {
     let gene = lookup_gene(Instance::England, "NOTAGENE1").unwrap();
     assert!(gene.value.entries.is_empty());
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(SAMPLE, |body| parse_page(body, "BRCA1").is_ok());
+}

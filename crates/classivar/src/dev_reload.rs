@@ -109,13 +109,12 @@ pub fn start_watcher(watch: DevWatch, window: &mut Window, cx: &mut Context<Work
     if watch.theme_path.is_none() && watch.rules_path.is_none() {
         return None;
     }
-    let mut state = Some(PollState::from_watch(watch));
+    let mut state = PollState::from_watch(watch);
     Some(cx.spawn_in(window, async move |this, cx| {
         loop {
             cx.background_executor().timer(POLL_INTERVAL).await;
-            let current = state.take().expect("poll state is present");
-            let (next, theme, rules) = cx.background_spawn(async move { current.poll() }).await;
-            state = Some(next);
+            let (next, theme, rules) = cx.background_spawn(async move { state.poll() }).await;
+            state = next;
             if let Some((path, parsed)) = theme {
                 let alive = this.update(cx, |this, cx| apply_theme_poll(this, &path, parsed, cx)).is_ok();
                 if !alive {
@@ -263,7 +262,7 @@ mod tests {
         let (state, theme, rules) = PollState::from_watch(watch).poll();
         assert!(theme.is_none() && rules.is_none(), "nothing changed yet");
 
-        file.write(edited(RULES_TOML, "version = \"0.15.2-draft\"", "version = \"0.15.0-poll\"").as_bytes());
+        file.write(edited(RULES_TOML, "version = \"0.17.0-draft\"", "version = \"0.15.0-poll\"").as_bytes());
         let (state, _, rules) = state.poll();
         let Some(Ok(rules)) = rules else { panic!("valid rules are returned") };
         assert_eq!(rules.meta.version, "0.15.0-poll");

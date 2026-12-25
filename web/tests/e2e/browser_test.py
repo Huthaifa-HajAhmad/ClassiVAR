@@ -137,6 +137,8 @@ def open_and_save(page) -> None:
         "buffer": json.dumps(REAL_RYR1_CASE).encode(),
     })
     page.get_by_text("Opened").wait_for()
+    # The published case was written before cases recorded a rule fingerprint.
+    page.get_by_text("Rule fingerprint unknown").wait_for()
     page.click("#step-nav-result")
     page.get_by_text("Different condition (MONDO IDs differ)").wait_for()
     assert page.get_by_text(EXPECTED_RULE_STATUS).first.is_visible()

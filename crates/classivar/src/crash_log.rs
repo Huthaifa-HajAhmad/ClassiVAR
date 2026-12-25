@@ -1,4 +1,5 @@
-//! A panic closes the window at once, so its message and backtrace are also
+//! A panic or a failed start closes the program at once, and a released Windows
+//! program has no console. So the message (for a panic also the backtrace) is
 //! written to `crash.log` in the program's settings folder (the newest last):
 //! `%APPDATA%\\ClassiVAR` on Windows, `~/Library/Application Support/ClassiVAR` on
 //! macOS. The file holds the program's own message only, never the case on screen,
@@ -30,18 +31,19 @@ pub(crate) fn append_capped(path: &Path, text: &str) -> std::io::Result<()> {
     file.write_all(text.as_bytes())
 }
 
+/// Add one failure to `crash.log`.
+pub fn record(kind: &str, message: &str) {
+    if let Some(dir) = folder() {
+        let text = format!("--- ClassiVAR {} {kind} ---\n{message}\n", env!("CARGO_PKG_VERSION"));
+        // A report that cannot be written is dropped: the program is already failing.
+        let _ = append_capped(&dir.join("crash.log"), &text);
+    }
+}
+
 pub fn install() {
     let default = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let text = format!(
-            "--- ClassiVAR {} panic ---\n{info}\n{}\n",
-            env!("CARGO_PKG_VERSION"),
-            std::backtrace::Backtrace::force_capture()
-        );
-        if let Some(dir) = folder() {
-            // A panic report that cannot be written is dropped: the program is already failing.
-            let _ = append_capped(&dir.join("crash.log"), &text);
-        }
+        record("panic", &format!("{info}\n{}", std::backtrace::Backtrace::force_capture()));
         default(info);
     }));
 }

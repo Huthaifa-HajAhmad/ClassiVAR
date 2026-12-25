@@ -1,6 +1,6 @@
 # Release review for research use
 
-**Rules 0.15.2-draft remain UNVERIFIED.** This is a software and source comparison. No qualified human approval is on file. The app explains the evidence a curator chooses. It cannot establish the correct criteria for a patient or support clinical reporting.
+**Rules 0.17.0-draft remain UNVERIFIED.** This is a software and source comparison. No qualified human approval is on file. The app explains the evidence a curator chooses. It cannot establish the correct criteria for a patient or support clinical reporting.
 
 ## What the evidence shows
 
@@ -36,7 +36,7 @@ The remaining 8,901 scored. The engine withheld 197 classes, including 16 PS2 an
 
 The ten guided steps cover all 28 criteria once each. This checks completeness of navigation. It does not establish that the order of the steps, the two optional questions or the wording of all 17 hints has been independently validated. [Walker et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/) discuss exceptions to the general splicing guidance, including gene-specific intronic boundaries.
 
-As of 2026-12-13 all 85 items have an AI source comparison. For the ten steps and two optional questions this covers how the categories map to the criteria. Their order and presentation are app choices. The 17 hints were compared with the cited recommendations. The RNA guidance now distinguishes splicing evidence from separate protein effects as specified in [Walker et al., Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/). The optional answers influence which hints are shown. They never determine which evidence counts.
+As of 2026-12-13 all 85 items of that time had an AI source comparison. The 13 entries that moved from code or were first described on 2026-12-25 are marked "not checked". For the ten steps and two optional questions this covers how the categories map to the criteria. Their order and presentation are app choices. The 17 hints were compared with the cited recommendations. The RNA guidance now distinguishes splicing evidence from separate protein effects as specified in [Walker et al., Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/). The optional answers influence which hints are shown. They never determine which evidence counts.
 
 The [ACMG statement, page 2](https://doi.org/10.1016/j.gim.2026.102583) describes high and middle uncertainty in words. The low-tier observation in [Bennett et al., Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12181064/) applies to Mendelian outcomes in four laboratories during their study. These sources supply no numerical ranges in ClassiVAR. No item has human approval.
 
