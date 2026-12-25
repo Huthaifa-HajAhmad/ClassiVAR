@@ -8,7 +8,6 @@
 //! Lookups block while they wait for the network. Call them from a background
 //! thread, not from the screen.
 
-#![forbid(unsafe_code)]
 // A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
@@ -16,6 +15,8 @@ pub mod allele_registry;
 pub mod clingen;
 pub mod clinvar;
 pub mod cspec;
+#[cfg(test)]
+mod damaged;
 mod date;
 mod finding;
 pub mod g2p;

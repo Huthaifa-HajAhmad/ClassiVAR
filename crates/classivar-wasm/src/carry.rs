@@ -12,5 +12,10 @@ pub(crate) fn open_case_with_carry_forward(rules: &RuleSet, text: &str) -> Resul
     case.today = today;
     case.check(rules).map_err(|error| error.to_string())?;
     let case_file = serde_json::to_value(&case).map_err(|error| error.to_string())?;
-    Ok(OpenedCaseDto { case_file, notes: open_notes(&changes) })
+    Ok(OpenedCaseDto {
+        case_file,
+        notes: open_notes(&changes),
+        rules_note: case.rule_set.note(&rules.reference()),
+        rules_differ: case.rule_match(rules).differs(),
+    })
 }

@@ -108,7 +108,43 @@ impl std::fmt::Display for ReportDate {
 
 #[cfg(test)]
 mod tests {
-    use super::is_calendar_date;
+    use super::{ReportDate, is_calendar_date};
+
+    #[test]
+    fn february_ends_on_the_28th_or_on_the_29th_in_a_leap_year() {
+        for real in ["2023-02-28", "2024-02-29", "2000-02-29"] {
+            assert!(is_calendar_date(real), "{real}");
+        }
+        for made_up in ["2023-02-29", "2024-02-30", "1900-02-29", "2024-02-00", "0000-02-01"] {
+            assert!(!is_calendar_date(made_up), "{made_up}");
+        }
+    }
+
+    #[test]
+    fn a_report_is_later_only_when_the_dates_prove_it() {
+        let date = |text: &str| ReportDate::from_evaluation(Some(text));
+        let (year_2020, year_2021) = (ReportDate::year(2020), ReportDate::year(2021));
+        for (later, earlier) in [
+            (year_2021, year_2020),
+            (date("2021-01-01"), year_2020),
+            (year_2021, date("2020-12-31")),
+            (date("2020-02-01"), date("2020-01-31")),
+            (date("2020-01-02"), date("2020-01-01")),
+        ] {
+            assert!(later.definitely_after(earlier), "{later} is after {earlier}");
+            assert!(!earlier.definitely_after(later), "{earlier} is not after {later}");
+        }
+        // A year alone cannot settle the order inside that year, and an unknown date settles nothing.
+        for (a, b) in [
+            (year_2020, date("2020-12-31")),
+            (year_2020, year_2020),
+            (date("2020-05-05"), date("2020-05-05")),
+            (ReportDate::unknown(), date("2020-05-05")),
+            (ReportDate::unknown(), ReportDate::unknown()),
+        ] {
+            assert!(!a.definitely_after(b) && !b.definitely_after(a), "{a} and {b} have no proven order");
+        }
+    }
 
     #[test]
     fn real_dates_pass() {
