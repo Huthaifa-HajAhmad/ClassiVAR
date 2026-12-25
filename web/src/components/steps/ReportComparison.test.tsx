@@ -54,6 +54,29 @@ describe('ReportComparison', () => {
     expect(commit.mock.calls[1]?.[0].comparison_record).toBeUndefined();
   });
 
+  it('names an unknown date, and shows the latest report when the saved choice cannot be compared', () => {
+    const other: SavedRecord = {
+      ...withCriteria, condition: { name: 'Malignant hyperthermia', mondo: 'MONDO:0007783', inheritance: 'unknown' },
+    };
+    const file = caseWith([other, { ...withoutCriteria, year: null }, withCriteria]);
+    file.condition = { name: 'RYR1-related myopathy', mondo: 'MONDO:0100150', inheritance: 'unknown' };
+    show({ ...file, comparison_record: 0 });
+    expect(screen.getByRole('option', { name: 'Lab from 2016 · Date unknown' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Compare with')).toHaveDisplayValue('Latest report');
+  });
+
+  it('says so when the criteria are the same, and calls the verdict a candidate', () => {
+    const file = caseWith([{ ...withCriteria, criteria: REAL_RYR1_CASE.today }]);
+    show(file);
+    expect(screen.getByText('No differences from this report.')).toBeInTheDocument();
+    expect(screen.getByText(/not a decision/)).toBeInTheDocument();
+  });
+
+  it('names no action that the browser does not have', () => {
+    show({ ...caseWith([withCriteria]), today: [] });
+    expect(screen.getByText('Apply your evidence to get a verdict.')).toBeInTheDocument();
+  });
+
   it('shows nothing for a case without reports', () => {
     show(caseWith([]));
     expect(screen.queryByRole('region')).not.toBeInTheDocument();

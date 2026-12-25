@@ -149,6 +149,7 @@ export function useCaseSession() {
       if (session && next.rule_set !== session.caseFile.rule_set) {
         setCriteriaList(criteria());
         past.current = [];
+        typing.current = null;
       } else if (session && !continuesTyping(session.caseFile, next)) {
         past.current = [...past.current.slice(-99), session];
       }

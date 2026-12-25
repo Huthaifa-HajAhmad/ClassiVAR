@@ -98,7 +98,7 @@ pub fn open_notes(changes: &[Change]) -> Vec<String> {
                 format!("{code} at {} has no allowed strength no stronger than it.", strength.label())
             }
             Change::GuideRebuilt(code) => {
-                format!("{code} had no saved strength-guide answer. The only answer that fits was filled in; check it.")
+                format!("{code} had no saved strength-guide answer that fits. The only answer that fits was filled in; check it.")
             }
         })
         .collect()

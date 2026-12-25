@@ -19,7 +19,7 @@ pub fn no_verdict_hint(today: &Assessment, has_records: bool) -> &'static str {
     } else if !today.combination_overuse.is_empty() {
         "Two of your criteria together exceed a published combined limit. Lower or remove one of them; there is no class to compare."
     } else {
-        "Apply your evidence, or start from the compared report's evidence, to get a verdict."
+        "Apply your evidence to get a verdict."
     }
 }
 
