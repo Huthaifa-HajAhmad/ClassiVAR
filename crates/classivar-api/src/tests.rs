@@ -173,7 +173,13 @@ fn g2p_and_panelapp_rows_suggest_an_inheritance_but_never_a_gene_answer() {
 
 #[test]
 fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
-    let finding = |measure| Finding { source: "Ensembl VEP".into(), text: "text".into(), pmids: vec![], measure };
+    let finding = |measure| Finding {
+        source: "Ensembl VEP".into(),
+        text: "text".into(),
+        pmids: vec![],
+        measure,
+        population: None,
+    };
     let score = |tool| Some(Measure::Score { tool, value: 0.828 });
     assert!(shown_from_vep(&finding(score(Tool::Revel))));
     assert!(shown_from_vep(&finding(score(Tool::SpliceAi))));

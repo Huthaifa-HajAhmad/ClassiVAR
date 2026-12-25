@@ -5,6 +5,8 @@ import {
   readPredictor,
   type HelperTables,
 } from '../../reviewEngine';
+import type { CachedFinding } from '../../lib/prefetch';
+import { FoundScoreValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
 import { HelperReadingBar } from './HelperReadingBar';
 import {
@@ -14,16 +16,21 @@ import {
   parseOptionalNumber,
   readSafely,
 } from './HelperValidation';
+import { NumberField } from './NumberField';
+import { PredictorResult } from './PredictorResult';
 
 export function PredictorHelperForm({
   tables,
+  found,
   actions,
 }: {
   tables: HelperTables;
+  found: readonly CachedFinding[];
   actions: HelperActions;
 }) {
   const [toolId, setToolId] = useState(tables.predictors[0]?.id ?? '');
   const [scoreText, setScoreText] = useState('');
+  const [copied, setCopied] = useState({ score: '', origin: '' });
   const [eligibleConfirmed, setEligibleConfirmed] = useState(false);
 
   const tool = tables.predictors.find((p) => p.id === toolId) ?? null;
@@ -60,6 +67,7 @@ export function PredictorHelperForm({
             onChange={(e) => {
               setToolId(e.target.value);
               setEligibleConfirmed(false);
+              setScoreText('');
             }}
             aria-label="Prediction tool"
           >
@@ -70,19 +78,23 @@ export function PredictorHelperForm({
             ))}
           </select>
         </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Score
-          <input
-            id="helper-predictor-score"
-            className="input"
-            type="number"
-            step="any"
-            value={scoreText}
-            onChange={(e) => setScoreText(e.target.value)}
-            aria-label="Predictor score"
-          />
-        </label>
+        <NumberField
+          id="helper-predictor-score"
+          label="Score"
+          spokenLabel="Predictor score"
+          step="any"
+          value={scoreText}
+          onChange={setScoreText}
+        />
       </div>
+      <FoundScoreValues
+        findings={found}
+        toolId={toolId}
+        onUse={(score, origin) => {
+          setScoreText(score);
+          setCopied({ score, origin });
+        }}
+      />
       {tool?.note ? <p className="t-caption">{tool.note}</p> : null}
       {tool?.eligibility ? (
         <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
@@ -98,24 +110,14 @@ export function PredictorHelperForm({
       {error ? (
         <HelperInputError id="helper-predictor-error" message={error} />
       ) : tool && score !== null ? (
-        reading ? (
-          <HelperReadingBar
-            id="btn-helper-predictor-apply"
-            reading={reading}
-            reason={`${tool.name} score ${score} (${tool.reference})`}
-            rivals={actions.rivalsFor(reading.code)}
-            kept={actions.isKept(reading.code)}
-            onApply={actions.onApply}
-            onReplace={actions.onReplace}
-            onKeep={actions.onKeep}
-            onReconsider={actions.onReconsider}
-            disabled={Boolean(tool.eligibility) && !eligibleConfirmed}
-          />
-        ) : (
-          <span className="t-caption">
-            Score {score} falls outside calibrated limits or between thresholds (no reading).
-          </span>
-        )
+        <PredictorResult
+          tool={tool}
+          score={score}
+          origin={copied.score === scoreText ? copied.origin : ''}
+          reading={reading}
+          disabled={Boolean(tool.eligibility) && !eligibleConfirmed}
+          actions={actions}
+        />
       ) : null}
     </div>
   );

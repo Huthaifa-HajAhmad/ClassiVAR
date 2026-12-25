@@ -18,6 +18,7 @@ mod error;
 mod facts;
 mod path;
 mod population;
+mod population_groups;
 mod program_rules;
 mod read;
 mod reference;
@@ -41,6 +42,7 @@ pub use path::{HELPER_CRITERIA, ReviewStep, helper_criteria};
 pub use population::{
     DiseaseArchitecture, PopulationFacts, PopulationFinding, PopulationRules, max_credible_frequency,
 };
+pub use population_groups::{ContinentalGroup, ContinentalReading, GroupCount, GroupFrequency};
 pub use program_rules::{Calculation, CalculationId, ProgramRule, ProgramRuleId, SafetyRule, SafetyRuleId};
 pub use read::pp1_sharing_problem;
 pub use reference::{RuleMatch, RuleSetRef};

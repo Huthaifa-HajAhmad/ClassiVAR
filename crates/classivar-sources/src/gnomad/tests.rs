@@ -124,3 +124,25 @@ fn live_ryr1_gnomad_findings() {
 fn damaged_answers_are_refused_or_read_without_a_panic() {
     crate::damaged::survives(RYR1_FIXTURE, |body| read_reply(200, body, ryr1()).is_ok());
 }
+
+const RYR1_GROUPS: &str = include_str!("../../tests/fixtures/gnomad-ryr1-groups.json");
+
+#[test]
+fn exomes_and_genomes_together_carry_a_count_for_each_whole_group() {
+    let items = read_reply(200, RYR1_GROUPS, ryr1()).unwrap();
+    let joint = items.iter().find(|f| f.source == "gnomAD v4.1 exomes and genomes together").unwrap();
+    let counts = joint.population.as_ref().unwrap();
+    let ids: Vec<_> = counts.groups.iter().map(|group| group.id.as_str()).collect();
+    assert_eq!(ids, ["remaining", "amr", "fin", "ami", "eas", "mid", "sas", "asj", "afr", "nfe"]);
+    let total = |of: fn(&GroupCount) -> u64| counts.groups.iter().map(of).sum::<u64>();
+    assert_eq!((total(|g| g.observed), total(|g| g.tested)), (1, 1_613_550), "no person is counted twice");
+    assert_eq!((counts.filtering_frequency, counts.quality_warnings.len()), (None, 0));
+    assert!(items.iter().filter(|f| f.source != joint.source).all(|f| f.population.is_none()));
+}
+
+#[test]
+fn a_group_with_more_copies_than_alleles_is_a_failed_lookup() {
+    let damaged = RYR1_GROUPS.replacen(r#""id":"afr","ac":1,"#, r#""id":"afr","ac":75033,"#, 1);
+    assert_ne!(damaged, RYR1_GROUPS);
+    assert!(read_reply(200, &damaged, ryr1()).is_err());
+}

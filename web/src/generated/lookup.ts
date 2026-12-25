@@ -12,6 +12,36 @@ export type Tool = "revel" | "alphamissense" | "spliceai" | "pangolin" | "cadd" 
 export type Measure = { "kind": "score", tool: Tool, value: number, } | { "kind": "frequency", value: number, } | { "kind": "absent" } | { "kind": "no_coverage" } | { "kind": "citations" };
 
 /**
+ * How often one group carries the allele.
+ */
+export type GroupCount = { 
+/**
+ * The source's own id, for example `afr` in gnomAD.
+ */
+id: string, 
+/**
+ * Copies of the allele that were seen.
+ */
+observed: number, 
+/**
+ * Alleles tested at the site (the allele number).
+ */
+tested: number, };
+
+/**
+ * One allele in a population dataset, group by group.
+ */
+export type PopulationCounts = { groups: Array<GroupCount>, 
+/**
+ * The highest filtering allele frequency (FAF95) of any group. None when the source gives none.
+ */
+filtering_frequency: number | null, 
+/**
+ * Quality warnings of the source, in its own words. Empty when the record passed.
+ */
+quality_warnings: Array<string>, };
+
+/**
  * How well a source says the gene-disease link is supported.
  */
 export type Support = "high" | "some" | "low" | "unknown";
@@ -69,7 +99,11 @@ gene_link?: GeneLink,
 /**
  * From the variant annotation sources.
  */
-measure?: Measure, pmids?: Array<number>, };
+measure?: Measure, 
+/**
+ * From gnomAD, with a count for each group.
+ */
+population?: PopulationCounts, pmids?: Array<number>, };
 
 /**
  * A lookup that worked. An empty `data` means the source has no record.

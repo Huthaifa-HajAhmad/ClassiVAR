@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import type { CachedFinding } from '../../lib/prefetch';
 import type { Inheritance } from '../../lib/types';
 import { readPopulation, type HelperTables } from '../../reviewEngine';
+import { FoundPopulationValues, type PopulationValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
 import { HelperReadingBar } from './HelperReadingBar';
 import {
@@ -11,16 +13,19 @@ import {
   readSafely,
   SAFE_COUNT_MAX,
 } from './HelperValidation';
+import { NumberField } from './NumberField';
 
 export function PopulationHelperForm({
   tables,
   defaultInheritance,
   ba1Exception,
+  found,
   actions,
 }: {
   tables: HelperTables;
   defaultInheritance: Inheritance | null;
   ba1Exception: boolean;
+  found: readonly CachedFinding[];
   actions: HelperActions;
 }) {
   const [frequency, setFrequency] = useState('');
@@ -35,6 +40,17 @@ export function PopulationHelperForm({
   const [geneBa1, setGeneBa1] = useState('');
   const [geneBs1, setGeneBs1] = useState('');
   const [genePm2, setGenePm2] = useState('');
+  const [copied, setCopied] = useState<PopulationValues | null>(null);
+
+  function useFound(values: PopulationValues) {
+    setFrequency(values.frequency);
+    setAlleles(values.alleles);
+    setFaf95(values.faf95);
+    setAbsent(false);
+    setCopied(values);
+  }
+  // A changed box is the curator's own number, so the source is no longer named.
+  const unchanged = copied?.frequency === frequency && copied.alleles === alleles && copied.faf95 === faf95;
 
   const outcome = useMemo(() => {
     if (!tables.population) return { result: null, error: null };
@@ -116,43 +132,30 @@ export function PopulationHelperForm({
           This variant is on ClinGen&apos;s BA1 exception list (July 2018). Do not apply BA1.
         </div>
       ) : null}
+      <FoundPopulationValues findings={found} onUse={useFound} />
       <div className="row" style={{ flexWrap: 'wrap', gap: '10px' }}>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Highest continental allele frequency
-          <input
-            id="helper-pop-af"
-            className="input"
-            type="number"
-            step="any"
-            value={frequency}
-            onChange={(e) => setFrequency(e.target.value)}
-            aria-label="Highest continental allele frequency"
-          />
-        </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Alleles tested in that group (allele number)
-          <input
-            id="helper-pop-alleles"
-            className="input"
-            type="number"
-            min="0"
-            value={alleles}
-            onChange={(e) => setAlleles(e.target.value)}
-            aria-label="Alleles tested in that group (allele number)"
-          />
-        </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Filtering AF (FAF95)
-          <input
-            id="helper-pop-faf95"
-            className="input"
-            type="number"
-            step="any"
-            value={faf95}
-            onChange={(e) => setFaf95(e.target.value)}
-            aria-label="Filtering allele frequency FAF95"
-          />
-        </label>
+        <NumberField
+          id="helper-pop-af"
+          label="Highest continental allele frequency"
+          step="any"
+          value={frequency}
+          onChange={setFrequency}
+        />
+        <NumberField
+          id="helper-pop-alleles"
+          label="Alleles tested in that group (allele number)"
+          min="0"
+          value={alleles}
+          onChange={setAlleles}
+        />
+        <NumberField
+          id="helper-pop-faf95"
+          label="Filtering AF (FAF95)"
+          spokenLabel="Filtering allele frequency FAF95"
+          step="any"
+          value={faf95}
+          onChange={setFaf95}
+        />
       </div>
       <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
         <input
@@ -255,7 +258,7 @@ export function PopulationHelperForm({
                 <HelperReadingBar
                   id={`btn-helper-pop-${finding.code}`}
                   reading={finding.reading}
-                  reason={`Population helper: ${finding.why}`}
+                  reason={`Population helper: ${finding.why}${unchanged ? ` ${copied.origin}.` : ''}`}
                   rivals={actions.rivalsFor(finding.reading.code)}
                   kept={actions.isKept(finding.reading.code)}
                   onApply={actions.onApply}

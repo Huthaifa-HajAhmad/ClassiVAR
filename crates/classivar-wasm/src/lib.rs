@@ -102,6 +102,11 @@ pub fn read_functional_controls_json(
 }
 
 #[wasm_bindgen]
+pub fn read_population_groups_json(groups_json: &str) -> Result<String, JsValue> {
+    review::read_population_groups(groups_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
 pub fn read_oddspath_json(value: f64) -> Result<String, JsValue> {
     review::read_oddspath(value).map_err(|e| JsValue::from_str(&e))
 }

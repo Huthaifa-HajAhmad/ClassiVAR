@@ -27,6 +27,8 @@ pub struct PopulationRules {
     pub ba1_frequency: f64,
     /// ... in a dataset with at least this many observed alleles at the site (2,000).
     pub ba1_min_alleles: u64,
+    /// The groups whose highest frequency is read from a source that counts each group.
+    pub continental_groups: Vec<super::ContinentalGroup>,
     pub bs1_source: String,
     pub pm2_source: String,
     /// Cautions shown with the helper, in the sources' words.
@@ -273,6 +275,7 @@ impl RuleSet {
         if !(table.ba1_frequency > 0.0 && table.ba1_frequency < 1.0) || table.ba1_min_alleles == 0 {
             return bad("ba1_frequency must lie between 0 and 1 and ba1_min_alleles must be at least 1");
         }
+        self.check_continental_groups()?;
         let is = |code: &str, direction: crate::model::Direction| {
             self.criterion(code).is_some_and(|c| c.direction == direction && !c.discouraged)
         };

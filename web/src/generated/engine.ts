@@ -330,6 +330,24 @@ export type LocusChoice = { pp1: EvidenceReading | null, pp4: EvidenceReading | 
 
 export type LocusReading = { pp1Points: number, pp4Points: number, sum: number, total: number, capped: boolean, belowTextMinimum: boolean, choices: Array<LocusChoice>, };
 
+/**
+ * One continental group's frequency.
+ */
+export type GroupFrequency = { label: string, observed: number, tested: number, frequency: number, };
+
+/**
+ * The highest continental frequency, and what the curator must know beside it.
+ */
+export type ContinentalReading = { highest: GroupFrequency, 
+/**
+ * A group with a higher frequency but too few alleles for BA1.
+ */
+too_small: GroupFrequency | null, 
+/**
+ * Copies seen only in groups that do not count, such as founder populations.
+ */
+observed_elsewhere: number, };
+
 export type NonSegregationReading = { situationId: string, applies: boolean, text: string, reading: EvidenceReading | null, };
 
 export type DeNovoReading = { points: number, evidence: EvidenceReading | null, pm6: EvidenceReading | null, loweredForRecessive: boolean, };

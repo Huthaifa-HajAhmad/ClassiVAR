@@ -1,14 +1,15 @@
 //! gnomAD v4.1 (`gnomad_r4`) GraphQL lookup for one exact GRCh38 genomic substitution.
-//! Reports exome/genome AC/AN/AF/homozygotes/FAF95 and REVEL/SpliceAI/Pangolin predictors.
+//! Reports exome/genome AC/AN/AF/homozygotes/FAF95, both together with a count for each group, and REVEL/SpliceAI/Pangolin predictors.
 use crate::finding::score_from_text;
-use crate::{Finding, Measure, SourceError, Tool};
+use crate::{Finding, Measure, PopulationCounts, SourceError, Tool};
+use classivar_core::rules::GroupCount;
 use classivar_core::variant::Substitution;
 use serde::Deserialize;
 use serde_json::json;
 
 const ENDPOINT: &str = "https://gnomad.broadinstitute.org/api";
 const MAX_BYTES: u64 = 512 * 1024;
-const QUERY: &str = "query($v:String!){variant(variantId:$v,dataset:gnomad_r4){variant_id exome{ac an af homozygote_count filters faf95{popmax popmax_population}} genome{ac an af homozygote_count filters faf95{popmax popmax_population}} in_silico_predictors{id value flags}}}";
+const QUERY: &str = "query($v:String!){variant(variantId:$v,dataset:gnomad_r4){variant_id joint{ac an homozygote_count filters faf95{popmax popmax_population} populations{id ac an}} exome{ac an af homozygote_count filters faf95{popmax popmax_population}} genome{ac an af homozygote_count filters faf95{popmax popmax_population}} in_silico_predictors{id value flags}}}";
 
 pub fn lookup(allele: Substitution) -> Result<Vec<Finding>, SourceError> {
     let id = format!("{}-{}-{}-{}", allele.chromosome(), allele.position(), allele.reference(), allele.alternate());
@@ -39,6 +40,8 @@ struct Variant {
     variant_id: String,
     exome: Option<Subset>,
     genome: Option<Subset>,
+    /// Exomes and genomes together.
+    joint: Option<Subset>,
     #[serde(default)]
     in_silico_predictors: Vec<Predictor>,
 }
@@ -52,6 +55,15 @@ struct Subset {
     #[serde(default)]
     filters: Vec<String>,
     faf95: Option<Faf95>,
+    #[serde(default)]
+    populations: Vec<Group>,
+}
+
+#[derive(Deserialize)]
+struct Group {
+    id: String,
+    ac: u64,
+    an: u64,
 }
 
 #[derive(Deserialize)]
@@ -131,6 +143,30 @@ fn format_subset(label: &str, s: Subset) -> Result<Finding, SourceError> {
     Ok(Finding::new(label, text, Some(Measure::Frequency { value })))
 }
 
+/// The whole dataset with a count for each genetic ancestry group. gnomAD also splits each
+/// group by sex (`afr_XX`, `XX`) and repeats the total with an empty id; those are left out.
+fn joint_finding(joint: Subset) -> Result<Finding, SourceError> {
+    let whole_group = |group: &&Group| !group.id.is_empty() && !group.id.contains('_') && !group.id.starts_with('X');
+    let groups: Vec<_> = joint
+        .populations
+        .iter()
+        .filter(whole_group)
+        .map(|group| GroupCount { id: group.id.clone(), observed: group.ac, tested: group.an })
+        .collect();
+    if groups.iter().any(|group| group.observed > group.tested) {
+        return Err(SourceError::Unexpected("gnomAD allele count exceeds allele number in a group".into()));
+    }
+    let counts = PopulationCounts {
+        groups,
+        filtering_frequency: joint.faf95.as_ref().and_then(|faf| faf.popmax),
+        quality_warnings: joint.filters.clone(),
+    };
+    let has_data = joint.an > 0 && !counts.groups.is_empty();
+    let mut finding = format_subset("gnomAD v4.1 exomes and genomes together", joint)?;
+    finding.population = has_data.then_some(counts);
+    Ok(finding)
+}
+
 fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
     let mut out = Vec::new();
     if let Some(ex) = variant.exome {
@@ -138,6 +174,9 @@ fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
     }
     if let Some(ge) = variant.genome {
         out.push(format_subset("gnomAD v4.1 genomes", ge)?);
+    }
+    if let Some(joint) = variant.joint {
+        out.push(joint_finding(joint)?);
     }
     for pred in variant.in_silico_predictors {
         let (source, tool, range) = match pred.id.as_str() {

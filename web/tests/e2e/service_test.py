@@ -57,6 +57,17 @@ def check_screens(page):
     assert page.get_by_text("No class yet").first.is_visible(), "a lookup never counts a criterion"
 
 
+def check_worksheet(page):
+    """The worksheet takes gnomAD's highest continental group: 1 of 75,032 alleles, not 1 of 1.6 million."""
+    page.click("#step-nav-criteria")
+    page.click("#btn-group-population")
+    page.click("#btn-helper-pop-use-found")
+    assert float(page.locator("#helper-pop-af").input_value()) == 1 / 75032
+    assert page.locator("#helper-pop-alleles").input_value() == "75032"
+    assert not page.locator("#helper-pop-absent").is_checked()
+    assert page.get_by_text("No class yet").first.is_visible(), "copying a value never counts a criterion"
+
+
 def check_missing_answer(page):
     """A request the service cannot answer must read as a failure, never as "nothing found"."""
     page.click("#step-nav-variant")
@@ -78,6 +89,7 @@ def run():
         attach_error_monitors(page, errors)
         check_answers(check_variant(page))
         check_screens(page)
+        check_worksheet(page)
         assert not errors, errors
         check_missing_answer(page)
         browser.close()

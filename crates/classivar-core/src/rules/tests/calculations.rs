@@ -33,7 +33,8 @@ fn near(value: Option<f64>, expected: f64) {
 fn the_program_does_what_each_described_calculation_says() {
     for calculation in &RuleSet::builtin().unwrap().calculations {
         match calculation.id {
-            CalculationId::PopulationBa1
+            CalculationId::PopulationGroup
+            | CalculationId::PopulationBa1
             | CalculationId::CredibleFrequencyDominant
             | CalculationId::CredibleFrequencyRecessive
             | CalculationId::PopulationBs1
@@ -62,6 +63,14 @@ fn population_case(id: CalculationId) {
         ..Default::default()
     };
     match id {
+        CalculationId::PopulationGroup => {
+            let count = |id: &str, observed, tested| GroupCount { id: id.into(), observed, tested };
+            let counts =
+                [count("afr", 40, 2000), count("nfe", 30, 2000), count("sas", 100, 1999), count("fin", 900, 2000)];
+            let read = RuleSet::builtin().unwrap().continental_frequency(&counts).unwrap();
+            assert_eq!((read.highest.observed, read.highest.frequency), (40, 0.02));
+            assert_eq!((read.too_small.unwrap().observed, read.observed_elsewhere), (100, 900));
+        }
         CalculationId::PopulationBa1 => {
             assert_eq!(population(common(0.051, 2000))[0], Some(Strength::StandAlone));
             assert_eq!(population(common(0.05, 2000))[0], None, "the limit itself is not above it");

@@ -1,4 +1,4 @@
-import type { LookupItem, Measure } from '../generated/lookup';
+import type { LookupItem, Measure, PopulationCounts } from '../generated/lookup';
 import type { LookupEndpoint } from './types';
 
 /** The typed field that every record of a source carries. */
@@ -19,6 +19,21 @@ function isMeasure(measure: Measure): boolean {
   return !('value' in measure) || Number.isFinite(measure.value);
 }
 
+function isPopulation({ groups, filtering_frequency, quality_warnings }: PopulationCounts): boolean {
+  return (
+    Array.isArray(groups) &&
+    groups.every(({ observed, tested }) => Number.isSafeInteger(observed) && Number.isSafeInteger(tested)) &&
+    (filtering_frequency === null || Number.isFinite(filtering_frequency)) &&
+    Array.isArray(quality_warnings)
+  );
+}
+
+function hasReadableValues({ measure, population, pmids }: LookupItem): boolean {
+  return (
+    (!measure || (isMeasure(measure) && Array.isArray(pmids))) && (!population || isPopulation(population))
+  );
+}
+
 /**
  * Checked once, where the answer arrives. A page and a service from different versions
  * must fail here; otherwise a record without its values would look like "nothing found".
@@ -29,7 +44,7 @@ export function isLookupItems(endpoint: LookupEndpoint, data: unknown): data is 
     typeof item?.title === 'string' &&
     typeof item.detail === 'string' &&
     Boolean(item[field]) &&
-    (!item.measure || (isMeasure(item.measure) && Array.isArray(item.pmids))) &&
+    hasReadableValues(item) &&
     (!item.url || item.url.startsWith('https://'));
   return Array.isArray(data) && data.every(isItem);
 }

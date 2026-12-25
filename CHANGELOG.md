@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The browser's population and prediction worksheets can take a value that a lookup found, with one click. The population worksheet takes gnomAD's highest continental group and its allele number, not the overall frequency, and says when a founder group carries the variant, when a small group is higher and when gnomAD gives a quality warning. Nothing is applied for you, and "Absent" is never answered for you. The saved reason names the source and the date until you change a number.
+- Choosing another prediction tool clears the typed score, because each tool has its own scale.
+- Rules 0.19.0-draft, still UNVERIFIED: the rule file names the gnomAD groups that count as continental. A custom rule file with a `[population]` section needs `continental_groups` and the calculation `population_group`; copy them from the built-in file. Update the browser app and the lookup service together.
 - Corrected in the browser: the PP1/PP4 worksheet counted family evidence (PP1) when only one gene can cause the phenotype, and could offer PP4 from family evidence alone. It now counts PP1 only after you say that more than one gene can cause the phenotype, and refuses it when several variants lie on one allele, as the desktop app does. Please check a case where you applied PP1 or PP4 from this worksheet.
 - The desktop app can keep a recovery copy of unsaved work (Settings, Recovery). It is off by default, because the copy holds the whole case and is not encrypted. After a crash the app offers to restore or delete the copy. Saving, clearing or closing the case deletes it. Work is copied within about a second, and two running programs each keep their own copies.
 - Case files have layout number 3. Older versions of the app now say that such a file comes from a newer ClassiVAR, instead of showing a technical message. Every older case file still opens.

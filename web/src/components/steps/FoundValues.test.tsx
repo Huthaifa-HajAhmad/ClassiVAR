@@ -1,0 +1,115 @@
+import { engineBytes } from '../../test-fixtures/engineBytes';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { PopulationCounts } from '../../generated/lookup';
+import type { CachedFinding } from '../../lib/prefetch';
+import initWasm from '../../pkg/classivar_wasm.js';
+import { rulesBundle, type HelperTables } from '../../reviewEngine';
+import { HelperPanel } from './HelperPanel';
+
+// RYR1 19-38500636-C-T in gnomAD v4.1, as the lookup service sends it.
+const RYR1_GROUPS: PopulationCounts = {
+  groups: [
+    { id: 'nfe', observed: 0, tested: 1180010 },
+    { id: 'afr', observed: 1, tested: 75032 },
+    { id: 'fin', observed: 0, tested: 63916 },
+  ],
+  filtering_frequency: null,
+  quality_warnings: [],
+};
+
+function finding(patch: Partial<CachedFinding>): CachedFinding {
+  return {
+    endpoint: 'gnomad',
+    source: 'gnomAD v4.1',
+    fetchedOn: '2026-12-25',
+    title: 'gnomAD v4.1 exomes and genomes together',
+    detail: '',
+    measure: { kind: 'frequency', value: 6.2e-7 },
+    pmids: [],
+    ...patch,
+  };
+}
+
+const box = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+describe('Values found by a lookup', () => {
+  let tables: HelperTables;
+  const onApply = vi.fn();
+
+  beforeAll(async () => {
+    await initWasm({ module_or_path: await engineBytes() });
+    tables = rulesBundle().helpers;
+  });
+
+  function show(helperKey: 'population' | 'predictor', findings: CachedFinding[]) {
+    onApply.mockClear();
+    render(
+      <HelperPanel
+        stepId={helperKey}
+        helperKey={helperKey}
+        tables={tables}
+        defaultInheritance={null}
+        ba1Exception={false}
+        found={{ population: findings, predictors: findings, 'variant-type': [] }}
+        actions={{ rivalsFor: () => [], isKept: () => false, onApply, onReplace: vi.fn(), onKeep: vi.fn(), onReconsider: vi.fn() }}
+      />,
+    );
+  }
+
+  it('copies the highest continental group, never the overall frequency, and applies nothing', () => {
+    show('population', [finding({ population: RYR1_GROUPS })]);
+    expect(box('helper-pop-af').value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    expect(Number(box('helper-pop-af').value)).toBe(1 / 75032);
+    expect(box('helper-pop-alleles').value).toBe('75032');
+    expect(box('helper-pop-faf95').value).toBe('');
+    expect(screen.getByText(/is not above 0.05/)).toBeInTheDocument();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('names the source in the reason until the curator changes a number', () => {
+    const groups = [{ id: 'afr', observed: 6000, tested: 75032 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups } })]);
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/gnomAD v4.1 exomes and genomes together, read 2026-12-25/);
+    fireEvent.change(box('helper-pop-af'), { target: { value: '0.07' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
+    expect(onApply.mock.lastCall?.[2]).not.toMatch(/gnomAD/);
+  });
+
+  it('says when a founder group carries the variant, a small group is higher or the record has a warning', () => {
+    const groups = [
+      { id: 'eas', observed: 0, tested: 40000 },
+      { id: 'amr', observed: 3, tested: 1000 },
+      { id: 'asj', observed: 7, tested: 29606 },
+    ];
+    show('population', [finding({ population: { groups, filtering_frequency: 0.0001, quality_warnings: ['AC0'] } })]);
+    expect(screen.getByText(/also seen 7 times/i)).toHaveTextContent(/not absent/);
+    expect(screen.getByText(/too few alleles for BA1: Admixed American/)).toBeInTheDocument();
+    expect(screen.getByText(/quality warning: AC0/)).toBeInTheDocument();
+  });
+
+  it('never answers "absent" for the curator', () => {
+    show('population', [finding({ measure: { kind: 'absent' } })]);
+    expect(screen.getByText(/does not prove that the site was tested/)).toBeInTheDocument();
+    expect(box('helper-pop-absent').checked).toBe(false);
+    expect(screen.queryByRole('button', { name: /copy/i })).not.toBeInTheDocument();
+  });
+
+  it('offers a score only for the chosen tool, and clears it when the tool changes', () => {
+    show('predictor', [
+      finding({ title: 'REVEL (gnomAD v4.1)', measure: { kind: 'score', tool: 'revel', value: 0.828 } }),
+      finding({ title: 'AlphaMissense', source: 'ProtVar', measure: { kind: 'score', tool: 'alphamissense', value: 0.9916 } }),
+    ]);
+    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'revel' } });
+    expect(screen.getAllByRole('button', { name: /copy the found score/i })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /found score 0.828/i }));
+    fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/REVEL \(gnomAD v4.1\), read 2026-12-25/);
+    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'alphamissense' } });
+    expect(box('helper-predictor-score').value).toBe('');
+    expect(screen.getByRole('button', { name: /copy the found score/i })).toHaveTextContent(/0.9916 \(AlphaMissense, ProtVar/);
+  });
+});
