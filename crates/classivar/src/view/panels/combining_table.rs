@@ -9,7 +9,7 @@ use classivar_core::combining_table::{
     Counts,
     explain::{GROUPS, hint, pips, summary, tally},
 };
-use classivar_core::{Assessment, Class, TABLE_ROWS, TableRow};
+use classivar_core::{Assessment, Class, TableRow};
 
 use super::*;
 
@@ -19,13 +19,13 @@ use super::*;
 fn table_line(row: &TableRow, met: bool, hint: Option<String>, counts: &Counts, cx: &App) -> Div {
     let theme = cx.theme();
     let (ink, muted) = (theme.foreground, theme.muted_foreground);
-    let colour = direction_colour(row.side);
+    let colour = direction_colour(row.side());
     let mark =
         div().size(px(18.)).flex_none().flex().items_center().justify_center().rounded_full().when(met, |mark| {
             mark.bg(colour)
                 .child(crate::look::caption(cx).text_color(direction_ink()).font_weight(FontWeight::BOLD).child("✓"))
         });
-    let notes: Vec<String> = row.added_by.map(|by| format!("added by {by}")).into_iter().chain(hint).collect();
+    let notes: Vec<String> = row.added_by.as_ref().map(|by| format!("added by {by}")).into_iter().chain(hint).collect();
     let words = div()
         .flex_1()
         .min_w_0()
@@ -68,17 +68,17 @@ impl Workbench {
         // again is worth no hint: adding to it would change nothing.
         let given: Vec<Class> = result.table_rows.iter().map(|row| row.class).collect();
         let groups = GROUPS.into_iter().map(|class| {
-            let rows = TABLE_ROWS
-                .iter()
-                .filter(|row| row.class == class)
-                .map(|row| table_line(row, result.table_rows.contains(&row), hint(row, &counts, &given), &counts, cx));
+            let rows =
+                self.rules.combining_table.iter().filter(|row| row.class == class).map(|row| {
+                    table_line(row, result.table_rows.contains(row), hint(row, &counts, &given), &counts, cx)
+                });
             crate::look::card(cx)
                 .flex_1()
                 .min_w(px(300.))
                 .flex()
                 .flex_col()
                 .gap_1()
-                .child(group_head(class, tally(class, &result.table_rows), cx))
+                .child(group_head(class, tally(class, &result.table_rows, &self.rules.combining_table), cx))
                 .children(rows)
         });
         div()

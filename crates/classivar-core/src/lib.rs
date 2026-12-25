@@ -29,7 +29,7 @@ pub use case::{
     MAX_REVIEW_ENTRIES, MAX_REVIEW_NAME_CHARS, MAX_SOURCE_CHARS, MAX_VARIANT_CHARS, MAX_YEAR, MIN_YEAR, Progress,
     RecordSource, ReviewState, SavedRecord,
 };
-pub use combining_table::{Need, ROWS as TABLE_ROWS, TableRow};
+pub use combining_table::{Need, TableRow};
 pub use condition::{Condition, ConditionMatch, Inheritance, MAX_CONDITION_CHARS, is_mondo_id};
 pub use date::{ReportDate, is_calendar_date};
 pub use model::{Category, Class, Direction, Strength};

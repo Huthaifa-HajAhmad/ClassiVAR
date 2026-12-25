@@ -1,6 +1,6 @@
 # Release review for research use
 
-**Rules 0.15.2-draft remain UNVERIFIED.** This is a software and source comparison. No qualified human approval is on file. The app explains the evidence a curator chooses. It cannot establish the correct criteria for a patient or support clinical reporting.
+**Rules 0.16.0-draft remain UNVERIFIED.** This is a software and source comparison. No qualified human approval is on file. The app explains the evidence a curator chooses. It cannot establish the correct criteria for a patient or support clinical reporting.
 
 ## What the evidence shows
 
