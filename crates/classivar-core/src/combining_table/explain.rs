@@ -1,6 +1,6 @@
 //! What the 2015 table says about an assessment, in words both apps show.
 
-use super::{Counts, ROWS, TableRow, sides};
+use super::{Counts, TableRow, sides};
 use crate::assess::Assessment;
 use crate::model::{Class, Direction};
 
@@ -9,7 +9,7 @@ pub const GROUPS: [Class; 4] = [Class::Pathogenic, Class::LikelyPathogenic, Clas
 
 /// One met row in words, for example "≥2 Strong (Pathogenic)".
 fn met_text(row: &TableRow) -> String {
-    let addition = row.added_by.map(|by| format!(", {by} addition")).unwrap_or_default();
+    let addition = row.added_by.as_ref().map(|by| format!(", {by} addition")).unwrap_or_default();
     format!("{} ({}{addition})", row.text(), row.class.label())
 }
 
@@ -37,11 +37,11 @@ pub fn summary(result: &Assessment) -> String {
     // A weaker row on the same side (Likely pathogenic next to Pathogenic) adds nothing to
     // the sentence; the picture still marks it.
     let (pathogenic_class, benign_class) = sides(&result.table_rows);
-    let deciding = |row: &&&TableRow| match row.side {
+    let deciding = |row: &&TableRow| match row.side() {
         Direction::Pathogenic => Some(row.class) == pathogenic_class,
         Direction::Benign => Some(row.class) == benign_class,
     };
-    let met: Vec<_> = result.table_rows.iter().filter(deciding).map(|row| met_text(row)).collect();
+    let met: Vec<_> = result.table_rows.iter().filter(deciding).map(met_text).collect();
     let both_sides = pathogenic_class.is_some() && benign_class.is_some();
     let note = if both_sides { " Rows are met on both sides, which the 2015 guidance calls uncertain." } else { "" };
     let ending = match result.class() {
@@ -88,10 +88,10 @@ pub fn pips(row: &TableRow, counts: &Counts) -> Vec<(usize, usize)> {
         .collect()
 }
 
-/// Rows the evidence meets in one class group, and how many rows the group has.
-pub fn tally(class: Class, met: &[&TableRow]) -> (usize, usize) {
-    let rows = ROWS.iter().filter(|row| row.class == class).count();
-    (met.iter().filter(|row| row.class == class).count(), rows)
+/// Rows the evidence meets in one class group, and how many rows the group has in the `table`.
+pub fn tally(class: Class, met: &[TableRow], table: &[TableRow]) -> (usize, usize) {
+    let of_class = |rows: &[TableRow]| rows.iter().filter(|row| row.class == class).count();
+    (of_class(met), of_class(table))
 }
 
 #[cfg(test)]
@@ -167,8 +167,12 @@ mod tests {
         assert!(!is_shown(&contradiction));
     }
 
+    fn table() -> &'static [TableRow] {
+        &RuleSet::builtin().unwrap().combining_table
+    }
+
     fn row(text: &str) -> &'static TableRow {
-        ROWS.iter().find(|row| row.text() == text).expect(text)
+        table().iter().find(|row| row.text() == text).expect(text)
     }
 
     #[test]
@@ -185,13 +189,12 @@ mod tests {
     }
 
     fn hint_for(row_text: &str, counts: &Counts, given: &[Class]) -> Option<String> {
-        let row = ROWS.iter().find(|row| row.text() == row_text).expect(row_text);
-        hint(row, counts, given)
+        hint(row(row_text), counts, given)
     }
 
     /// The classes these counts already give, the way the drawing works it out.
     fn given_for(counts: &Counts) -> Vec<Class> {
-        met_by(counts).iter().map(|row| row.class).collect()
+        met_by(table(), counts).iter().map(|row| row.class).collect()
     }
 
     #[test]

@@ -5,6 +5,8 @@
 
 use serde::Deserialize;
 
+use crate::combining_table::TableRow;
+
 use super::{ReviewStatus, RuleSet};
 
 /// One entry a reviewer signs off, with what it holds in a few words.
@@ -70,12 +72,12 @@ impl RuleSet {
                     t.pathogenic, t.likely_pathogenic, t.vus, t.likely_benign
                 ),
             ),
-            item(
-                "combining_table".into(),
-                "Richards 2015 Table 5 with the Tavtigian 2020 points, ClinGen 2020 and Pejaver 2022 rows".into(),
-            ),
-            item("vus_tiers".into(), self.vus_tiers.iter().map(|t| t.name.clone()).collect::<Vec<_>>().join(", ")),
         ];
+        items.extend(self.combining_table_items());
+        items.push(item(
+            "vus_tiers".into(),
+            self.vus_tiers.iter().map(|t| t.name.clone()).collect::<Vec<_>>().join(", "),
+        ));
         for c in &self.criteria {
             let ceiling = c.allowed_strengths().last().map_or("-", |s| s.label());
             items.push(item(
@@ -98,6 +100,19 @@ impl RuleSet {
         items.extend(self.predictors.iter().map(|x| item(format!("predictor:{}", x.id), x.name.clone())));
         items.extend(self.table_items());
         items.extend(self.guided_items());
+        items
+    }
+
+    /// The 2015 rows as one entry, and each later addition as its own: an addition
+    /// rests on another source, so a reviewer decides on it separately.
+    fn combining_table_items(&self) -> Vec<ReviewItem> {
+        let words = |row: &TableRow| format!("{} = {}", row.text(), row.class.label());
+        let original: Vec<_> = self.combining_table.iter().filter(|row| row.added_by.is_none()).map(words).collect();
+        let mut items = vec![ReviewItem { id: "combining_table".into(), summary: original.join("; ") }];
+        items.extend(self.combining_table.iter().filter(|row| row.added_by.is_some()).map(|row| ReviewItem {
+            id: format!("combining_addition:{}", row.text()),
+            summary: format!("{} (added by {})", words(row), row.added_by.as_deref().unwrap_or_default()),
+        }));
         items
     }
 
