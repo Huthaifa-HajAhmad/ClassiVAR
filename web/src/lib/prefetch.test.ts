@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLookupCache, performLookup } from './api';
 import { EMPTY_CASE } from '../test-fixtures/variantIntake';
-import type { VariantIdentity } from './types';
+import { clingenItem, frequencyItem, g2pItem, panelItem, scoreItem } from '../test-fixtures/lookupItems';
+import type { LookupItem, VariantIdentity } from './types';
 import {
   isSingleSubstitutionGrch38,
   prefetchForGene,
@@ -25,7 +26,7 @@ const CUX2_IDENTITY: VariantIdentity = {
   checked_on: '2026-12-22',
 };
 
-function okFetch(dataByProvider: Record<string, Array<{ title: string; detail: string; disease_id?: string }>>) {
+function okFetch(dataByProvider: Record<string, LookupItem[]>) {
   return vi.fn().mockImplementation(async (url: string) => {
     const provider = url.split('/').pop() ?? '';
     return {
@@ -61,12 +62,12 @@ describe('context-aware prefetch and cache readers', () => {
 
   it('prefetches gene, GRCh38 SNV, and optional ClinVar endpoints into memory cache only', async () => {
     const fetchMock = okFetch({
-      clingen: [{ title: 'Epilepsy', detail: 'Moderate · AD · MONDO:0100062', disease_id: 'MONDO:0100062' }],
-      g2p: [{ title: 'CUX2-related DEE', detail: 'strong · monoallelic_autosomal · undetermined' }],
-      'panelapp-uk': [{ title: 'DDG2P', detail: 'v8.3 · green (high) · MONOALLELIC' }],
-      gnomad: [{ title: 'gnomAD v4.1', detail: 'Absent from gnomAD v4.1 exomes and genomes' }],
-      protvar: [{ title: 'AlphaMissense (ProtVar)', detail: 'CUX2 O14529 (Tyr93His): 0.8583 (PATHOGENIC)' }],
-      vep: [{ title: 'SIFT (Ensembl VEP)', detail: 'deleterious, score 0' }],
+      clingen: [clingenItem('Epilepsy', 'MONDO:0100062', 'autosomal_dominant')],
+      g2p: [g2pItem('CUX2-related DEE', 'autosomal_dominant')],
+      'panelapp-uk': [panelItem('DDG2P', 'autosomal_dominant')],
+      gnomad: [{ title: 'gnomAD v4.1', detail: 'Absent from gnomAD v4.1 exomes and genomes', measure: { kind: 'absent' } }],
+      protvar: [scoreItem('AlphaMissense (ProtVar)', 'alphamissense', 0.8583)],
+      vep: [scoreItem('REVEL (Ensembl VEP)', 'revel', 0.828)],
     });
     vi.stubGlobal('fetch', fetchMock);
     const ticks: number[] = [];
@@ -101,9 +102,9 @@ describe('context-aware prefetch and cache readers', () => {
 
   it('prefetches all five gene endpoints and aggregates cached suggestions and counts', async () => {
     const fetchMock = okFetch({
-      clingen: [{ title: 'Epilepsy', detail: 'Moderate · AD · MONDO:0100062', disease_id: 'MONDO:0100062' }],
-      g2p: [{ title: 'CUX2-related DEE', detail: 'strong · monoallelic_autosomal · undetermined' }],
-      'panelapp-uk': [{ title: 'DDG2P', detail: 'v8.3 · green (high) · MONOALLELIC' }],
+      clingen: [clingenItem('Epilepsy', 'MONDO:0100062', 'autosomal_dominant')],
+      g2p: [g2pItem('CUX2-related DEE', 'autosomal_dominant')],
+      'panelapp-uk': [panelItem('DDG2P', 'autosomal_dominant')],
       'panelapp-au': [],
       cspec: [],
     });
@@ -126,22 +127,21 @@ describe('context-aware prefetch and cache readers', () => {
     vi.stubGlobal(
       'fetch',
       okFetch({
-        clingen: [{ title: 'Epilepsy', detail: 'Moderate · AD · MONDO:0100062', disease_id: 'MONDO:0100062' }],
+        clingen: [clingenItem('Epilepsy', 'MONDO:0100062', 'autosomal_dominant')],
         gnomad: [
-          { title: 'gnomAD v4.1 exomes', detail: '1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes' },
-          { title: 'REVEL (gnomAD v4.1)', detail: 'Computational prediction · score 0.828' },
-          { title: 'SpliceAI (gnomAD v4.1)', detail: 'Computational prediction · score 0.00' },
+          frequencyItem('gnomAD v4.1 exomes', 6.843e-7),
+          scoreItem('REVEL (gnomAD v4.1)', 'revel', 0.828),
+          scoreItem('SpliceAI (gnomAD v4.1)', 'spliceai', 0),
         ],
         protvar: [
-          { title: 'AlphaMissense (ProtVar)', detail: 'CUX2 O14529 (Tyr93His): 0.8583 (PATHOGENIC)' },
-          { title: 'popEVE (ProtVar)', detail: 'CUX2 O14529 (Tyr93His) · missense · score -3.824' },
-          { title: 'EVE (ProtVar)', detail: 'CUX2 O14529 (Tyr93His) · missense · score 7.509' },
-          { title: 'ESM-1v (ProtVar)', detail: 'CUX2 O14529 (Tyr93His) · missense · score -2.821' },
+          scoreItem('AlphaMissense (ProtVar)', 'alphamissense', 0.8583),
+          scoreItem('popEVE (ProtVar)', 'popeve', -3.824),
+          scoreItem('EVE (ProtVar)', 'eve', 7.509),
+          scoreItem('ESM-1v (ProtVar)', 'esm1v', -2.821),
         ],
         vep: [
-          { title: 'REVEL (Ensembl VEP)', detail: 'CUX2 NM_015267.4: score 0.828' },
-          { title: 'SIFT (Ensembl VEP)', detail: 'deleterious_low_confidence, score 0' },
-          { title: 'PubMed (Ensembl VEP)', detail: 'rs1045885107 is cited in 1 PubMed record' },
+          scoreItem('REVEL (Ensembl VEP)', 'revel', 0.828),
+          { title: 'PubMed (Ensembl VEP)', detail: 'rs1045885107 is cited in 1 PubMed record', measure: { kind: 'citations' }, pmids: [12059893] },
         ],
       }),
     );
@@ -166,7 +166,7 @@ describe('context-aware prefetch and cache readers', () => {
     expect(ctx.byCategory['variant-type'].map((f) => f.title)).toEqual(['PubMed (Ensembl VEP)']);
   });
 
-  it('buckets deterministically by endpoint/title and tracks failed prefetches', async () => {
+  it('sorts by what was measured, not by words in the text, and tracks failed prefetches', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockImplementation(async (url: string) => {
@@ -178,7 +178,7 @@ describe('context-aware prefetch and cache readers', () => {
               ok: true,
               source: 'EMBL-EBI ProtVar',
               fetched_on: '2026-12-22',
-              data: [{ title: 'popEVE (ProtVar)', detail: 'Score relative to population reference' }],
+              data: [scoreItem('popEVE (ProtVar)', 'popeve', -3.824, 'Score relative to population reference')],
             }),
           };
         }

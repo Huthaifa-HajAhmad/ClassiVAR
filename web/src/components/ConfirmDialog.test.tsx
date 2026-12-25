@@ -46,4 +46,15 @@ describe('ConfirmDialog focus handling', () => {
     await user.keyboard('{Escape}');
     expect(opener).toHaveFocus();
   });
+
+  it('closes on a click beside the dialog, not on a click inside it', async () => {
+    const user = userEvent.setup();
+    render(<DialogHarness />);
+    await user.click(screen.getByRole('button', { name: 'Open dialog' }));
+
+    await user.click(screen.getByText('Are you sure?'));
+    const dialog = screen.getByRole('alertdialog');
+    await user.click(dialog.parentElement!);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

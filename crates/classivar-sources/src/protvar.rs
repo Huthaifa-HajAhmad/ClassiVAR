@@ -1,6 +1,6 @@
 //! EMBL-EBI ProtVar annotations for one exact GRCh38 genomic substitution.
 //! Prefers the canonical UniProt isoform and marks non-canonical fallbacks explicitly.
-use crate::{Finding, SourceError};
+use crate::{Finding, Measure, SourceError, Tool};
 use classivar_core::variant::Substitution;
 use serde::Deserialize;
 
@@ -144,13 +144,11 @@ fn check_finite(value: Option<f64>, label: &str) -> Result<Option<f64>, SourceEr
 fn push_popeve_finding(change: &str, iso: &Isoform, out: &mut Vec<Finding>) -> Result<(), SourceError> {
     let Some(pe) = &iso.pop_eve_score else { return Ok(()) };
     let cons = iso.consequences.as_deref().unwrap_or("variant");
-    for (name, val) in [("popEVE", pe.popeve), ("EVE", pe.eve), ("ESM-1v", pe.esm1v)] {
-        if let Some(v) = check_finite(val, name)? {
-            out.push(Finding {
-                source: format!("{name} (ProtVar)"),
-                text: format!("{change} · {cons} · score {v:.3}"),
-                pmids: Vec::new(),
-            });
+    let scores = [("popEVE", Tool::PopEve, pe.popeve), ("EVE", Tool::Eve, pe.eve), ("ESM-1v", Tool::Esm1v, pe.esm1v)];
+    for (name, tool, val) in scores {
+        if let Some(value) = check_finite(val, name)? {
+            let text = format!("{change} · {cons} · score {value:.3}");
+            out.push(Finding::new(format!("{name} (ProtVar)"), text, Some(Measure::Score { tool, value })));
         }
     }
     Ok(())
@@ -162,11 +160,8 @@ fn collect_gene_findings(gene: GeneHit, out: &mut Vec<Finding>) -> Result<(), So
         if cadd < 0.0 {
             return Err(SourceError::Unexpected("ProtVar reported an invalid CADD score".into()));
         }
-        out.push(Finding {
-            source: "CADD (ProtVar)".into(),
-            text: format!("{symbol} · PHRED-scaled score {cadd}"),
-            pmids: Vec::new(),
-        });
+        let measure = Measure::Score { tool: Tool::Cadd, value: cadd };
+        out.push(Finding::new("CADD (ProtVar)", format!("{symbol} · PHRED-scaled score {cadd}"), Some(measure)));
     }
     let Some(iso) = gene.isoforms.iter().find(|i| i.canonical).or_else(|| gene.isoforms.first()) else {
         return Ok(());
@@ -185,11 +180,8 @@ fn collect_gene_findings(gene: GeneHit, out: &mut Vec<Finding>) -> Result<(), So
             return Err(SourceError::Unexpected("ProtVar reported an out-of-range AlphaMissense score".into()));
         }
         let cls = am.class.as_deref().unwrap_or("unspecified");
-        out.push(Finding {
-            source: "AlphaMissense (ProtVar)".into(),
-            text: format!("{change}: {score:.4} ({cls})"),
-            pmids: Vec::new(),
-        });
+        let measure = Measure::Score { tool: Tool::AlphaMissense, value: score };
+        out.push(Finding::new("AlphaMissense (ProtVar)", format!("{change}: {score:.4} ({cls})"), Some(measure)));
     }
     push_popeve_finding(&change, iso, out)
 }

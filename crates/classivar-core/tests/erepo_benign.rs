@@ -83,7 +83,7 @@ fn vus_to_benign_cases_match_exact_baseline_and_mechanism() {
             assert!(!a.both_sides_met, "{}: pathogenic evidence is below LP and meets no table row", row.allele);
             assert!(a.conflicts.is_empty() && a.combination_overuse.is_empty(), "{}", row.allele);
             assert!(a.warnings.contains(&Warning::ConflictingEvidence), "{}", row.allele);
-            assert!(a.table_rows.iter().all(|r| r.side == Direction::Benign), "{}", row.allele);
+            assert!(a.table_rows.iter().all(|r| r.side() == Direction::Benign), "{}", row.allele);
             assert!(!rules.on_ba1_exception_list(Some(&row.allele)), "{}: not on BA1 exception list", row.allele);
             assert_eq!(
                 rules.assess_today(&applied, TodayLimits::default()).unwrap().class(),

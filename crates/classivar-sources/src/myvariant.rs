@@ -1,5 +1,5 @@
 //! MyVariant.info annotations for one exact GRCh38 genomic substitution.
-use crate::{Finding, SourceError};
+use crate::{Finding, Measure, SourceError, Tool};
 use classivar_core::variant::Substitution;
 use serde::Deserialize;
 
@@ -99,19 +99,15 @@ fn parse(body: &str, allele: Substitution) -> Result<Vec<Finding>, SourceError> 
                 return Err(SourceError::Unexpected("ALFA allele count exceeds coverage".into()));
             }
             if an > 0 {
-                results.push(Finding {
-                    source: "ALFA · dbNSFP".into(),
-                    text: format!("Population sample · {ac} of {an} copies carried the alternate allele."),
-                    pmids: vec![],
-                });
+                let text = format!("Population sample · {ac} of {an} copies carried the alternate allele.");
+                let measure = Measure::Frequency { value: ac as f64 / an as f64 };
+                results.push(Finding::new("ALFA · dbNSFP", text, Some(measure)));
             }
         }
         if let Some(score) = data.cadd.and_then(|s| s.phred) {
-            results.push(Finding {
-                source: "CADD · dbNSFP".into(),
-                text: format!("Computational prediction · PHRED-scaled score {score}"),
-                pmids: vec![],
-            });
+            let text = format!("Computational prediction · PHRED-scaled score {score}");
+            let measure = Measure::Score { tool: Tool::Cadd, value: score };
+            results.push(Finding::new("CADD · dbNSFP", text, Some(measure)));
         }
     }
     if let Some(DbSnp { rsid, citations: Some(citations) }) = r.dbsnp {
@@ -144,6 +140,7 @@ fn references(rsid: String, citations: Citations) -> Result<Finding, SourceError
         source: format!("dbSNP · {rsid}"),
         text: format!("Publications linked to the site · {shown} {list}"),
         pmids,
+        measure: Some(Measure::Citations),
     })
 }
 
@@ -158,6 +155,9 @@ mod tests {
     fn the_real_ryr1_record_retains_counts_and_separates_publications_from_predictions() {
         let results = parse(RESPONSE, allele()).unwrap();
         assert_eq!(results.len(), 3);
+        assert_eq!(results[0].measure, Some(Measure::Frequency { value: 0.0 }));
+        assert_eq!(results[1].measure, Some(Measure::Score { tool: Tool::Cadd, value: 22.6 }));
+        assert_eq!(results[2].measure, Some(Measure::Citations));
         assert!(results[0].text.contains("0 of 476"));
         assert!(results[1].text.contains("22.6"));
         assert_eq!(results[2].pmids, [12059893, 12434264, 16958617, 20301565]);
@@ -190,5 +190,10 @@ mod tests {
     fn live_ryr1_public_annotations() {
         let results = lookup(allele()).unwrap();
         assert!(results.iter().any(|f| !f.pmids.is_empty()));
+    }
+
+    #[test]
+    fn damaged_answers_are_refused_or_read_without_a_panic() {
+        crate::damaged::survives(RESPONSE, |body| parse(body, allele()).is_ok());
     }
 }

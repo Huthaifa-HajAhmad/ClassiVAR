@@ -7,7 +7,7 @@ import {
   todayUtcDate,
 } from './caseHelpers';
 import { isValidPubmedId } from './clinvarFilters';
-import type { ClinVarSubmissionItem, Condition, SavedRecord } from './types';
+import type { Submission, Condition, SavedRecord } from './types';
 
 export {
   type ClinVarClassFilter,
@@ -97,7 +97,7 @@ function sanitizeCondition(condition: Condition | null): Condition | null {
   };
 }
 
-function recordFromSubmission(submission: ClinVarSubmissionItem, today: string): SavedRecord {
+function recordFromSubmission(submission: Submission, today: string): SavedRecord {
   const evaluated = isValidCalendarDate(submission.last_evaluated) ? submission.last_evaluated : null;
   const stated = submission.stated_criteria?.trim();
   const narrative = submission.narrative
@@ -121,7 +121,7 @@ function recordFromSubmission(submission: ClinVarSubmissionItem, today: string):
   };
 }
 
-function isRecordLimited(original: ClinVarSubmissionItem, record: SavedRecord): boolean {
+function isRecordLimited(original: Submission, record: SavedRecord): boolean {
   const origDate = original.last_evaluated?.trim() || null;
   const origMondo = original.condition?.mondo?.trim() || undefined;
   return (
@@ -163,7 +163,7 @@ export function existingClinVarAccessions(records: SavedRecord[]): Set<string> {
 }
 
 export function planClinVarImport(
-  submissions: ClinVarSubmissionItem[],
+  submissions: Submission[],
   options: ClinVarImportOptions,
 ): ClinVarImportPlan {
   const maxRecords = options.maxRecords ?? MAX_RECORDS;

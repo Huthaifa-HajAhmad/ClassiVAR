@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { clingenItem, g2pItem, panelItem } from '../test-fixtures/lookupItems';
 import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
 import {
   collectInheritanceSuggestions,
   collectMondoSuggestions,
   filterSuggestions,
-  parseGeneLookupSuggestions,
+  geneLookupSuggestions,
   recognizeVariantNotation,
   suggestConditionsFromReports,
   suggestGenesForCase,
@@ -117,60 +118,48 @@ describe('intake suggestions', () => {
     expect(mondos.map((m) => m.mondo)).toEqual(['MONDO:0007783', 'MONDO:0100150']);
   });
 
-  it('parses ClinGen, G2P, and PanelApp lookup responses into sourced suggestions without auto-deciding', () => {
-    const clingen = parseGeneLookupSuggestions('clingen', {
+  it('turns ClinGen, G2P and PanelApp records into sourced suggestions without auto-deciding', () => {
+    const clingen = geneLookupSuggestions('clingen', {
       ok: true,
       source: 'ClinGen Gene-Disease Validity',
       fetched_on: '2026-12-21',
       data: [
-        {
-          title: 'RYR1-related myopathy',
-          detail: 'Definitive · AR · MONDO:0100150 · Congenital Myopathies GCEP · 2026-01-10',
-          disease_id: 'MONDO:0100150',
-        },
-        {
-          title: 'Malignant hyperthermia susceptibility',
-          detail: 'Definitive · AD · Malignant Hyperthermia GCEP · 2023-05-01',
-        },
-        {
-          title: 'ClinGen API structured ID only',
-          detail: 'Strong · AD · Panel · 2025-01-01',
-          disease_id: 'MONDO:0007783',
-        },
+        clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive'),
+        clingenItem('Malignant hyperthermia susceptibility', null, 'autosomal_dominant'),
+        clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive'),
       ],
     });
-    expect(clingen.conditions).toHaveLength(3);
+    expect(clingen.conditions).toHaveLength(2);
     expect(clingen.conditions[0]).toMatchObject({
       name: 'RYR1-related myopathy',
       mondo: 'MONDO:0100150',
       inheritance: 'autosomal_recessive',
       validityHint: 'established',
+      validityLabel: 'Definitive',
       provenance: 'retrieved',
     });
-    expect(clingen.conditions[1]!.inheritance).toBe('autosomal_dominant');
-    expect(clingen.conditions[2]!.mondo).toBe('MONDO:0007783');
+    expect(clingen.conditions[1]!.mondo).toBeUndefined();
 
-    const panel = parseGeneLookupSuggestions('panelapp-uk', {
+    const g2p = geneLookupSuggestions('g2p', {
+      ok: true,
+      source: 'Gene2Phenotype (EMBL-EBI)',
+      fetched_on: '2026-12-21',
+      data: [g2pItem('RYR1-related myopathy', 'autosomal_dominant')],
+    });
+    expect(g2p.conditions[0]!.inheritance).toBe('autosomal_dominant');
+    expect(g2p.conditions[0]!.validityHint).toBeUndefined();
+
+    const panel = geneLookupSuggestions('panelapp-uk', {
       ok: true,
       source: 'PanelApp England',
       fetched_on: '2026-12-21',
-      data: [
-        {
-          title: 'Congenital myopathy',
-          detail: 'v4.0 · Green · BOTH monoallelic and biallelic, autosomal or pseudoautosomal',
-        },
-      ],
+      data: [panelItem('Congenital myopathy', 'unknown'), panelItem('Malignant hyperthermia', 'autosomal_dominant')],
     });
     expect(panel.conditions).toHaveLength(0);
-    expect(panel.inheritances).toHaveLength(1);
-    expect(panel.inheritances[0]!.inheritance).toBe('semidominant');
+    expect(panel.inheritances.map((i) => i.context)).toEqual(['Malignant hyperthermia']);
 
-    const combinedInh = collectInheritanceSuggestions(clingen.conditions, panel.inheritances);
-    expect(combinedInh.map((i) => i.inheritance)).toEqual([
-      'autosomal_recessive',
-      'autosomal_dominant',
-      'semidominant',
-    ]);
+    const combined = collectInheritanceSuggestions(clingen.conditions, panel.inheritances);
+    expect(new Set(combined.map((i) => i.inheritance))).toEqual(new Set(['autosomal_recessive', 'autosomal_dominant']));
   });
 
   it('filters suggestions case-insensitively across multiple terms', () => {

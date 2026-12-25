@@ -40,7 +40,7 @@ pub struct Details {
     /// The rows of the 2015 table that the counted evidence meets, strongest
     /// first. Empty when none is met (the table then gives VUS). Unlike
     /// `classic_class`, it is filled even when the evidence contradicts itself.
-    pub table_rows: Vec<&'static TableRow>,
+    pub table_rows: Vec<TableRow>,
     /// Only set when official VUS tier ranges exist in the rule file.
     pub vus_tier: Option<String>,
     /// Criteria that contradict each other. The class is withheld until they are resolved.

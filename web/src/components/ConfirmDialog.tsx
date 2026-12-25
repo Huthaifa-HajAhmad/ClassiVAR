@@ -63,8 +63,13 @@ export function ConfirmDialog({
 
   if (!open) return null;
 
+  function closeOnBackdrop(event: React.MouseEvent) {
+    // A click inside the dialog arrives here too, but with another target.
+    if (event.target === event.currentTarget) onCancel();
+  }
+
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onCancel}>
+    <div className="modal-backdrop" role="presentation" onClick={closeOnBackdrop}>
       <div
         ref={dialogRef}
         className="cv-panel modal-panel"
@@ -72,7 +77,6 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-body"
-        onClick={(e) => e.stopPropagation()}
       >
         <h2 id="confirm-dialog-title" className="t-heading">
           {title}

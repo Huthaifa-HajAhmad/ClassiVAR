@@ -122,4 +122,9 @@ mod tests {
     fn live_unknown_gene_is_empty() {
         assert!(lookup_gene("NOTAGENE1").unwrap().value.records.is_empty());
     }
+
+    #[test]
+    fn damaged_answers_are_refused_or_read_without_a_panic() {
+        crate::damaged::survives(SAMPLE, |body| parse_summary(body).is_ok());
+    }
 }

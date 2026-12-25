@@ -1,3 +1,4 @@
+import { isLookupItems } from './lookupShape';
 import type {
   CachedLookupEntry,
   GenomeBuild,
@@ -225,11 +226,11 @@ export async function performLookup(
     typeof payload === 'object' &&
     payload !== null &&
     'ok' in payload &&
-    typeof (payload as { ok: unknown }).ok === 'boolean'
+    typeof payload.ok === 'boolean'
   ) {
     const typed = payload as LookupResponse;
     if (typed.ok) {
-      if (!Array.isArray(typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
+      if (!isLookupItems(endpoint, typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
         return recordFailure(`${ENDPOINT_LABELS[endpoint]} returned an unexpected response shape.`);
       }
       lookupFailures.delete(cacheKey);

@@ -1,50 +1,29 @@
 import { describe, expect, it } from 'vitest';
+import type { Tool } from '../generated/lookup';
 import { resetCustomRules, setCustomRules } from '../reviewEngine';
 import { builtinRules } from '../test-fixtures/engineBytes';
-import { scoreBadgeForItem } from './scoreBadge';
+import { badgeForItem } from './scoreBadge';
 
-describe('scoreBadgeForItem', () => {
+const scored = (tool: Tool, value: number) => badgeForItem({ measure: { kind: 'score', tool, value } });
+
+describe('badgeForItem', () => {
   it('colors calibrated REVEL, AlphaMissense and SpliceAI scores using PP3/BP4 bands', () => {
-    expect(scoreBadgeForItem('REVEL (gnomAD v4.1)', 'Computational prediction · score 0.828')).toEqual({
-      label: 'PP3 Moderate',
-      cls: 'panel-red',
-    });
-    expect(scoreBadgeForItem('REVEL (Ensembl VEP)', 'CUX2 NM_015267.4: score 0.405')).toEqual({
-      label: '0.405 · Indeterminate',
-      cls: 'panel-amber',
-    });
-    expect(scoreBadgeForItem('REVEL (Ensembl VEP)', 'score 0.120')).toEqual({
-      label: 'BP4 Moderate',
-      cls: 'panel-green',
-    });
-    expect(scoreBadgeForItem('AlphaMissense (ProtVar)', 'CUX2 O14529 (Tyr93His): 0.8583 (PATHOGENIC)')).toEqual({
-      label: 'PP3 Supporting',
-      cls: 'panel-red',
-    });
-    expect(scoreBadgeForItem('SpliceAI (Ensembl VEP)', 'CUX2: max delta 0.25 (AG 0.00, AL 0.25)')).toEqual({
-      label: 'Δ 0.25 · PP3 Supporting',
-      cls: 'panel-red',
-    });
-    expect(scoreBadgeForItem('SpliceAI (gnomAD v4.1)', 'Computational prediction · score 0.00')).toEqual({
-      label: 'Δ 0.00 · BP4 Supporting',
-      cls: 'panel-green',
-    });
-  });
-
-  it('reads a score written with an exponent as the number it is', () => {
-    expect(scoreBadgeForItem('REVEL (Ensembl VEP)', 'score 1.0e-2')).toEqual(
-      scoreBadgeForItem('REVEL (Ensembl VEP)', 'score 0.010'),
-    );
-    expect(scoreBadgeForItem('AlphaMissense (ProtVar)', 'CUX2: 9.0E-2 (BENIGN)')?.cls).toBe('panel-green');
+    expect(scored('revel', 0.828)).toEqual({ label: 'PP3 Moderate', cls: 'panel-red' });
+    expect(scored('revel', 0.405)).toEqual({ label: '0.405 · Indeterminate', cls: 'panel-amber' });
+    expect(scored('spliceai', 0.19999)?.label).toBe('Δ 0.19999 · Indeterminate');
+    expect(scored('revel', 0.12)).toEqual({ label: 'BP4 Moderate', cls: 'panel-green' });
+    expect(scored('alphamissense', 0.8583)).toEqual({ label: 'PP3 Supporting', cls: 'panel-red' });
+    expect(scored('spliceai', 0.25)).toEqual({ label: 'Δ 0.25 · PP3 Supporting', cls: 'panel-red' });
+    expect(scored('spliceai', 0)).toEqual({ label: 'Δ 0 · BP4 Supporting', cls: 'panel-green' });
   });
 
   it('shows tools without a calibrated table as a plain number, with no colour that suggests a class', () => {
     const neutral = (label: string) => ({ label, cls: 'neutral' });
-    expect(scoreBadgeForItem('CADD (ProtVar)', 'CUX2 · PHRED-scaled score 26.6')).toEqual(neutral('PHRED 26.6'));
-    expect(scoreBadgeForItem('popEVE (ProtVar)', 'CUX2 · missense · score -3.824')).toEqual(neutral('-3.824'));
-    expect(scoreBadgeForItem('EVE (ProtVar)', 'CUX2 · missense · score 7.509')).toEqual(neutral('7.509'));
-    expect(scoreBadgeForItem('ESM-1v (ProtVar)', 'CUX2 · missense · score -2.821')).toEqual(neutral('-2.821'));
-    expect(scoreBadgeForItem('Pangolin (gnomAD v4.1)', 'Computational prediction · score -0.0200')).toEqual(neutral('Δ -0.0200'));
+    expect(scored('cadd', 26.6)).toEqual(neutral('PHRED 26.6'));
+    expect(scored('popeve', -3.82418)).toEqual(neutral('-3.824'));
+    expect(scored('eve', 7.509)).toEqual(neutral('7.509'));
+    expect(scored('esm1v', -2.821)).toEqual(neutral('-2.821'));
+    expect(scored('pangolin', -0.02)).toEqual(neutral('Δ -0.02'));
   });
 
   it('follows the loaded rule file, not the published limits', async () => {
@@ -53,24 +32,29 @@ describe('scoreBadgeForItem', () => {
     expect(higherLimit).not.toBe(builtin);
     try {
       setCustomRules(higherLimit);
-      expect(scoreBadgeForItem('REVEL (gnomAD v4.1)', 'score 0.700')).toEqual({ label: '0.700 · Indeterminate', cls: 'panel-amber' });
+      expect(scored('revel', 0.7)).toEqual({ label: '0.7 · Indeterminate', cls: 'panel-amber' });
     } finally {
       resetCustomRules();
     }
-    expect(scoreBadgeForItem('REVEL (gnomAD v4.1)', 'score 0.700')?.label).toBe('PP3 Supporting');
+    expect(scored('revel', 0.7)?.label).toBe('PP3 Supporting');
   });
 
-  it('colors gnomAD v4.1 population statuses and gene-validity ratings', () => {
-    expect(
-      scoreBadgeForItem('gnomAD v4.1', 'Absent from gnomAD v4.1 exomes and genomes (12-111263815-T-C)'),
-    ).toEqual({ label: 'Absent · 0 alleles', cls: 'panel-amber' });
-    expect(scoreBadgeForItem('gnomAD v4.1 exomes', '100 of 1000 alleles (AF 0.100)')).toEqual({
-      label: 'AF 0.100',
-      cls: 'neutral',
-    });
-    expect(scoreBadgeForItem('Epilepsy', 'Definitive · AD · MONDO:0100062')).toEqual({
+  it('tells absent, not covered and a measured frequency apart', () => {
+    expect(badgeForItem({ measure: { kind: 'absent' } })).toEqual({ label: 'Absent · 0 alleles', cls: 'panel-amber' });
+    expect(badgeForItem({ measure: { kind: 'no_coverage' } })).toEqual({ label: 'AN = 0 · No coverage', cls: 'panel-amber' });
+    expect(badgeForItem({ measure: { kind: 'frequency', value: 6.84339e-7 } })).toEqual({ label: 'AF 6.843e-7', cls: 'neutral' });
+    expect(badgeForItem({ measure: { kind: 'frequency', value: 0 } })?.label).toBe('AF 0');
+    expect(badgeForItem({ measure: { kind: 'citations' } })).toBeNull();
+  });
+
+  it('shows a gene rating in the words of its source', () => {
+    const link = { disease_id: null, inheritance: 'unknown', suggested_decision: null } as const;
+    expect(badgeForItem({ gene_link: { ...link, rating: 'Definitive', support: 'high' } })).toEqual({
       label: 'Definitive',
       cls: 'panel-green',
     });
+    expect(badgeForItem({ gene_link: { ...link, rating: 'red (low)', support: 'low' } })?.cls).toBe('panel-red');
+    expect(badgeForItem({ gene_link: { ...link, rating: 'not rated', support: 'unknown' } })?.cls).toBe('neutral');
+    expect(badgeForItem({})).toBeNull();
   });
 });

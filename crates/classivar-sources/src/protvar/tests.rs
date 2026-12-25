@@ -53,6 +53,8 @@ fn recorded_ryr1_reply_reads_canonical_alphamissense_and_cadd() {
     assert_eq!(items[0].text, "RYR1 · PHRED-scaled score 22.6");
     assert_eq!(items[1].source, "AlphaMissense (ProtVar)");
     assert_eq!(items[1].text, "RYR1 P21817 (Arg2452Trp): 0.9916 (PATHOGENIC)");
+    assert_eq!(items[0].measure, Some(Measure::Score { tool: Tool::Cadd, value: 22.6 }));
+    assert_eq!(items[1].measure, Some(Measure::Score { tool: Tool::AlphaMissense, value: 0.9916 }));
     assert!(items.iter().all(|f| !f.text.contains("[non-canonical]")));
     assert!(items.iter().all(|f| f.pmids.is_empty()));
 }
@@ -103,4 +105,9 @@ fn live_ryr1_protvar_findings() {
     let items = lookup(ryr1()).expect("ProtVar answers");
     assert!(items.iter().any(|f| f.source == "AlphaMissense (ProtVar)" && f.text.contains("P21817")), "{items:?}");
     assert!(items.iter().any(|f| f.source == "CADD (ProtVar)" && f.text.contains("RYR1")), "{items:?}");
+}
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(RYR1_FIXTURE, |body| read_reply(200, body, ryr1()).is_ok());
 }

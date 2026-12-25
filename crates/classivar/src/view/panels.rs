@@ -36,7 +36,6 @@ mod helper_cards;
 mod helpers;
 mod report_picker;
 mod review_summary;
-mod source_inheritance;
 mod step_bar;
 
 pub(super) use helpers::POPULATION_BOXES;

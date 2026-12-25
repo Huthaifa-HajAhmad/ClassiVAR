@@ -275,21 +275,13 @@ impl Workbench {
 /// change, or was saved under other rules, asks for attention.
 fn open_status(rules: &RuleSet, case: &CaseFile, adjusted: &[String]) -> Status {
     let mut notes = vec!["Opened.".to_string()];
-    let other_rules = case.saved_with_other_rules(rules);
-    if other_rules {
-        notes.push(format!(
-            "It was saved with rules {} v{} and the program now uses v{}, so classes may differ from what you saw.",
-            case.rule_set.id,
-            case.rule_set.version,
-            rules.reference().version
-        ));
-    }
+    notes.extend(case.rule_set.note(&rules.reference()));
     if !adjusted.is_empty() {
         notes.push(format!("Adjusted to today's limits: {}.", adjusted.join(", ")));
     }
     notes.push("Check the gene again to refresh the gene sources.".to_string());
     let text = notes.join(" ");
-    if other_rules || !adjusted.is_empty() { Status::attention(text) } else { Status::done(text) }
+    if case.rule_match(rules).differs() || !adjusted.is_empty() { Status::attention(text) } else { Status::done(text) }
 }
 
 #[cfg(test)]
@@ -366,6 +358,11 @@ mod tests {
         let status = open_status(rules, &older, &[]);
         assert_eq!(status.tone, Tone::Attention);
         assert!(status.text.contains("saved with rules"), "{}", status.text);
+        older.rule_set = rules.reference();
+        older.rule_set.sha256 = None;
+        let unproven = open_status(rules, &older, &[]);
+        assert_eq!(unproven.tone, Tone::Done);
+        assert!(unproven.text.contains("fingerprint unknown"), "{}", unproven.text);
         let adjusted = open_status(rules, &case(rules), &["PP3 lowered to Strong.".to_string()]);
         assert_eq!(adjusted.tone, Tone::Attention);
         assert!(adjusted.text.contains("Adjusted to today's limits: PP3 lowered to Strong."), "{}", adjusted.text);

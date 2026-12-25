@@ -1,6 +1,8 @@
 use super::*;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
+use classivar_sources::{clingen, g2p, panelapp};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 #[tokio::test]
@@ -39,33 +41,35 @@ async fn rejects_invalid_queries_before_contacting_sources() {
 #[test]
 fn a_timeout_differs_from_a_successful_empty_lookup() {
     let (status, Json(error)) = reply(Err(Failure::Source(SourceError::Timeout)));
+    let error = sent(&error);
     assert_eq!(status, StatusCode::BAD_GATEWAY);
     assert_eq!(error["ok"], false);
     assert!(error.get("data").is_none());
     let (_, Json(found)) = reply(Ok(Fetched { source: "ClinVar", fetched_on: "2026-11-21".into(), value: vec![] }));
-    assert_eq!(found, json!({"ok":true,"source":"ClinVar","fetched_on":"2026-11-21","data":[]}));
+    assert_eq!(sent(&found), json!({"ok":true,"source":"ClinVar","fetched_on":"2026-11-21","data":[]}));
+}
+
+/// The item as the browser receives it.
+fn sent(value: &impl Serialize) -> Value {
+    serde_json::to_value(value).unwrap()
 }
 
 #[test]
 fn reports_keep_the_labs_date_and_citations_separate_from_counted_evidence() {
     let xml = include_str!("../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
     let variation = clinvar::parse_variation(xml).unwrap().unwrap();
-    let submission =
-        variation.submissions.into_iter().find(|s| s.last_evaluated.is_some() && !s.pubmed_ids.is_empty()).unwrap();
-    let date = submission.last_evaluated.clone().unwrap();
-    let pmid = submission.pubmed_ids[0].clone();
-    let result = report(submission);
-    let detail = result["detail"].as_str().unwrap();
-    assert!(detail.contains(&date));
-    assert!(detail.contains(&pmid));
-    assert!(result.get("criteria").is_none());
+    let submission = variation.submissions.iter().find(|s| s.last_evaluated.is_some() && !s.pubmed_ids.is_empty());
+    let submission = submission.unwrap();
+    let detail = submission_detail(submission);
+    assert!(detail.contains(submission.last_evaluated.as_deref().unwrap()));
+    assert!(detail.contains(&submission.pubmed_ids[0]));
 }
 
 #[test]
 fn clinvar_variation_items_preserve_envelope_and_expose_structured_submissions() {
     let xml = include_str!("../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
     let variation = clinvar::parse_variation(xml).unwrap().unwrap();
-    let items = variation_reports(variation, 17677);
+    let items: Vec<Value> = variation_reports(variation, 17677).iter().map(sent).collect();
     assert_eq!(items.len(), 4);
 
     for item in &items {
@@ -109,36 +113,74 @@ async fn lookup_responses_send_no_store_cache_control() {
     assert_eq!(response.headers().get("cache-control").and_then(|v| v.to_str().ok()), Some("no-store"));
 }
 
+fn curation(disease: &str, disease_id: &str, inheritance: &str, classification: &str) -> clingen::Curation {
+    clingen::Curation {
+        disease: disease.into(),
+        disease_id: disease_id.into(),
+        inheritance: inheritance.into(),
+        classification: classification.into(),
+        report_url: String::new(),
+        classified_on: "2024-01-01".into(),
+        expert_panel: "Congenital Myopathies".into(),
+    }
+}
+
 #[test]
-fn clingen_rows_preserve_disease_id_in_detail_and_field() {
-    use classivar_sources::clingen;
-    let result = clingen::ClinGenGene {
-        symbol: "RYR1".into(),
-        curations: vec![
-            clingen::Curation {
-                disease: "RYR1-related myopathy".into(),
-                disease_id: "MONDO:0100150".into(),
-                inheritance: "AR".into(),
-                classification: "Definitive".into(),
-                report_url: String::new(),
-                classified_on: "2024-01-01".into(),
-                expert_panel: "Congenital Myopathies".into(),
-            },
-            clingen::Curation {
-                disease: "Unmapped disorder".into(),
-                disease_id: String::new(),
-                inheritance: "AD".into(),
-                classification: "Limited".into(),
-                report_url: String::new(),
-                classified_on: "2024-02-01".into(),
-                expert_panel: "Panel".into(),
-            },
-        ],
-    };
-    let rows = genes::clingen_rows(result);
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0]["disease_id"], "MONDO:0100150");
-    assert!(rows[0]["detail"].as_str().unwrap().contains("MONDO:0100150"));
-    assert!(rows[1].get("disease_id").is_none());
-    assert!(!rows[1]["detail"].as_str().unwrap().contains("·  ·"));
+fn a_clingen_rating_is_sent_in_words_and_as_values() {
+    let rated = sent(&genes::clingen_row(curation("RYR1-related myopathy", "MONDO:0100150", "AR", "Definitive")));
+    assert_eq!(rated["detail"], "Definitive · AR · MONDO:0100150 · Congenital Myopathies · 2024-01-01");
+    assert_eq!(
+        rated["gene_link"],
+        json!({
+            "disease_id": "MONDO:0100150",
+            "inheritance": "autosomal_recessive",
+            "rating": "Definitive",
+            "support": "high",
+            "suggested_decision": "established",
+        })
+    );
+    let unmapped = sent(&genes::clingen_row(curation("Unmapped disorder", "", "AD", "Limited")));
+    assert!(unmapped["gene_link"]["disease_id"].is_null());
+    assert_eq!(unmapped["gene_link"]["suggested_decision"], "not_established");
+    let other_id = sent(&genes::clingen_row(curation("Unmapped disorder", "OMIM:145600", "AD", "Limited")));
+    assert!(other_id["gene_link"]["disease_id"].is_null(), "only a MONDO id can become the case's condition id");
+    assert!(!unmapped["detail"].as_str().unwrap().contains("·  ·"));
+}
+
+#[test]
+fn g2p_and_panelapp_rows_suggest_an_inheritance_but_never_a_gene_answer() {
+    let record: g2p::G2pRecord = serde_json::from_value(json!({
+        "disease": "BRCA1-related cancer", "genotype": "monoallelic_autosomal", "confidence": "definitive",
+    }))
+    .unwrap();
+    let row = sent(&genes::g2p_row(record));
+    assert_eq!(row["gene_link"]["inheritance"], "autosomal_dominant");
+    assert_eq!(row["gene_link"]["support"], "high");
+    assert!(row["gene_link"]["suggested_decision"].is_null());
+
+    let row = sent(&genes::panel_row(panelapp::PanelEntry {
+        panel_id: 1,
+        panel_name: "Congenital myopathy".into(),
+        panel_version: "4.0".into(),
+        confidence: panelapp::Confidence::Amber,
+        mode_of_inheritance: "BOTH monoallelic and biallelic, autosomal or pseudoautosomal".into(),
+        phenotypes: Vec::new(),
+    }));
+    assert_eq!(row["gene_link"]["inheritance"], "unknown", "both modes is not one inheritance");
+    assert_eq!(row["gene_link"]["rating"], "amber (some)");
+    assert!(row["gene_link"]["suggested_decision"].is_null());
+}
+
+#[test]
+fn vep_sends_only_what_the_browser_shows_and_annotations_carry_their_number() {
+    let finding = |measure| Finding { source: "Ensembl VEP".into(), text: "text".into(), pmids: vec![], measure };
+    let score = |tool| Some(Measure::Score { tool, value: 0.828 });
+    assert!(shown_from_vep(&finding(score(Tool::Revel))));
+    assert!(shown_from_vep(&finding(score(Tool::SpliceAi))));
+    assert!(shown_from_vep(&finding(Some(Measure::Citations))));
+    assert!(!shown_from_vep(&finding(score(Tool::Sift))));
+    assert!(!shown_from_vep(&finding(Some(Measure::Frequency { value: 0.1 }))));
+    assert!(!shown_from_vep(&finding(None)));
+    let item = sent(&annotation(finding(score(Tool::Revel))));
+    assert_eq!(item["measure"], json!({"kind": "score", "tool": "revel", "value": 0.828}));
 }

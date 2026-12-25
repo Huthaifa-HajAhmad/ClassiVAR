@@ -110,3 +110,8 @@ fn live_brca1_has_a_definitive_rating() {
     let gene = lookup_gene("BRCA1").unwrap();
     assert!(gene.value.curations.iter().any(|c| c.classification == "Definitive"));
 }
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    crate::damaged::survives(SAMPLE, |body| parse_file(body).is_ok());
+}

@@ -1,10 +1,17 @@
 # Which code `cargo mutants -p classivar-core` changes, line by line, to check that a test
-# notices. These files decide points, classes and how saved evidence is carried forward.
+# notices. These files decide points, classes, which reports are compared, how the
+# worksheets read a value, and how saved evidence is carried forward.
 examine_globs = [
   "crates/classivar-core/src/assess/*.rs",
   "crates/classivar-core/src/combining_table.rs",
   "crates/classivar-core/src/carry.rs",
   "crates/classivar-core/src/case/next_step.rs",
+  "crates/classivar-core/src/condition.rs",
+  "crates/classivar-core/src/date.rs",
+  "crates/classivar-core/src/reevaluate.rs",
+  "crates/classivar-core/src/reevaluate/choose.rs",
+  "crates/classivar-core/src/rules/population.rs",
+  "crates/classivar-core/src/rules/read.rs",
 ]
 timeout_multiplier = 5.0
 # Changes that cannot alter a result, and test code.

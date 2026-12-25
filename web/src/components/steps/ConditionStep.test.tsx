@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LookupItem } from '../../generated/lookup';
+import { clingenItem, g2pItem, panelItem } from '../../test-fixtures/lookupItems';
 import { clearLookupCache, performLookup } from '../../lib/api';
 import type { CaseFile } from '../../lib/types';
 import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
@@ -80,10 +82,7 @@ describe('ConditionStep Phase 3 intake', () => {
           fetched_on: '2026-12-21',
           data: url.endsWith('/clingen')
             ? [
-                {
-                  title: 'RYR1-related myopathy',
-                  detail: 'Definitive · AR · MONDO:0100150 · Congenital Myopathies GCEP · 2026-01-10',
-                },
+                clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive'),
               ]
             : [],
         }),
@@ -147,10 +146,7 @@ describe('ConditionStep Phase 3 intake', () => {
         source: 'ClinGen Gene-Disease Validity',
         fetched_on: '2026-12-21',
         data: [
-          {
-            title: 'RYR1-related myopathy',
-            detail: 'Definitive · AR · MONDO:0100150 · Congenital Myopathies GCEP · 2026-01-10',
-          },
+          clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive'),
         ],
       }),
     });
@@ -286,10 +282,10 @@ describe('ConditionStep Phase 3 intake', () => {
       'fetch',
       vi.fn().mockImplementation(async (url: string) => {
         const provider = url.split('/').pop() ?? '';
-        const byProvider: Record<string, Array<{ title: string; detail: string; disease_id?: string }>> = {
-          clingen: [{ title: 'Genetic DEE', detail: 'Moderate · AD · MONDO:0100062 · Epilepsy GCEP · 2023-05-16', disease_id: 'MONDO:0100062' }],
-          g2p: [{ title: 'CUX2-related DEE', detail: 'strong · monoallelic_autosomal · undetermined' }],
-          'panelapp-uk': [{ title: 'Early onset epilepsy', detail: 'v9.1 · green (high) · MONOALLELIC' }],
+        const byProvider: Record<string, LookupItem[]> = {
+          clingen: [clingenItem('Genetic DEE', 'MONDO:0100062', 'autosomal_dominant')],
+          g2p: [g2pItem('CUX2-related DEE', 'autosomal_dominant')],
+          'panelapp-uk': [panelItem('Early onset epilepsy', 'autosomal_dominant')],
         };
         return {
           ok: true,

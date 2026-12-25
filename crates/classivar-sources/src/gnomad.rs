@@ -1,6 +1,7 @@
 //! gnomAD v4.1 (`gnomad_r4`) GraphQL lookup for one exact GRCh38 genomic substitution.
 //! Reports exome/genome AC/AN/AF/homozygotes/FAF95 and REVEL/SpliceAI/Pangolin predictors.
-use crate::{Finding, SourceError};
+use crate::finding::score_from_text;
+use crate::{Finding, Measure, SourceError, Tool};
 use classivar_core::variant::Substitution;
 use serde::Deserialize;
 use serde_json::json;
@@ -75,13 +76,10 @@ fn read_reply(status: u16, body: &str, allele: Substitution) -> Result<Vec<Findi
     let data = reply.data.ok_or_else(|| SourceError::Unexpected("gnomAD reply omitted data".into()))?;
     let Some(variant) = data.variant else {
         if !reply.errors.is_empty() && reply.errors.iter().all(|e| e.message == "Variant not found") {
-            return Ok(vec![Finding {
-                source: "gnomAD v4.1".into(),
-                text: format!(
-                    "Absent from gnomAD v4.1 exomes and genomes ({expected}, 0 observed alleles). Verify site coverage before applying PM2."
-                ),
-                pmids: Vec::new(),
-            }]);
+            let text = format!(
+                "Absent from gnomAD v4.1 exomes and genomes ({expected}, 0 observed alleles). Verify site coverage before applying PM2."
+            );
+            return Ok(vec![Finding::new("gnomAD v4.1", text, Some(Measure::Absent))]);
         }
         if reply.errors.is_empty() {
             return Err(SourceError::Unexpected("gnomAD returned no variant record without Variant not found".into()));
@@ -117,11 +115,8 @@ fn format_subset(label: &str, s: Subset) -> Result<Finding, SourceError> {
     let filter_note =
         if s.filters.is_empty() { String::new() } else { format!(" [QC filters: {}]", s.filters.join(", ")) };
     if s.an == 0 {
-        return Ok(Finding {
-            source: label.into(),
-            text: format!("0 called alleles (AN = 0){filter_note} · verify site coverage before applying PM2"),
-            pmids: Vec::new(),
-        });
+        let text = format!("0 called alleles (AN = 0){filter_note} · verify site coverage before applying PM2");
+        return Ok(Finding::new(label, text, Some(Measure::NoCoverage)));
     }
     let af_text = af.map(|v| format!(" (AF {v:.3e})")).unwrap_or_default();
     let hom_text = s.homozygote_count.map(|h| format!(", {h} homozygotes")).unwrap_or_default();
@@ -130,11 +125,10 @@ fn format_subset(label: &str, s: Subset) -> Result<Finding, SourceError> {
         (Some(v), None) => format!(", FAF95 popmax {v:.3e}"),
         (None, _) => String::new(),
     };
-    Ok(Finding {
-        source: label.into(),
-        text: format!("{} of {} alleles{af_text}{hom_text}{faf_text}{filter_note}", s.ac, s.an),
-        pmids: Vec::new(),
-    })
+    let text = format!("{} of {} alleles{af_text}{hom_text}{faf_text}{filter_note}", s.ac, s.an);
+    // gnomAD may leave the frequency out. The two counts still give it.
+    let value = af.unwrap_or(s.ac as f64 / s.an as f64);
+    Ok(Finding::new(label, text, Some(Measure::Frequency { value })))
 }
 
 fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
@@ -146,24 +140,21 @@ fn build_findings(variant: Variant) -> Result<Vec<Finding>, SourceError> {
         out.push(format_subset("gnomAD v4.1 genomes", ge)?);
     }
     for pred in variant.in_silico_predictors {
-        let source = match pred.id.as_str() {
-            "revel_max" => "REVEL (gnomAD v4.1)",
-            "spliceai_ds_max" => "SpliceAI (gnomAD v4.1)",
-            "pangolin_largest_ds" => "Pangolin (gnomAD v4.1)",
+        let (source, tool, range) = match pred.id.as_str() {
+            "revel_max" => ("REVEL (gnomAD v4.1)", Tool::Revel, 0.0..=1.0),
+            "spliceai_ds_max" => ("SpliceAI (gnomAD v4.1)", Tool::SpliceAi, 0.0..=1.0),
+            // Pangolin is negative when the variant weakens a splice site.
+            "pangolin_largest_ds" => ("Pangolin (gnomAD v4.1)", Tool::Pangolin, -1.0..=1.0),
             _ => continue,
         };
-        out.push(Finding {
-            source: source.into(),
-            text: format!("Computational prediction · score {}", pred.value),
-            pmids: Vec::new(),
-        });
+        let value = score_from_text(&pred.value, range)
+            .ok_or_else(|| SourceError::Unexpected(format!("{source}: '{}' is not a possible score", pred.value)))?;
+        let text = format!("Computational prediction · score {}", pred.value);
+        out.push(Finding::new(source, text, Some(Measure::Score { tool, value })));
     }
     if out.is_empty() {
-        out.push(Finding {
-            source: "gnomAD v4.1".into(),
-            text: "Listed in gnomAD v4.1 with no exome or genome allele counts (AN = 0). Verify site coverage before applying PM2.".into(),
-            pmids: Vec::new(),
-        });
+        let text = "Listed in gnomAD v4.1 with no exome or genome allele counts (AN = 0). Verify site coverage before applying PM2.";
+        out.push(Finding::new("gnomAD v4.1", text, Some(Measure::NoCoverage)));
     }
     Ok(out)
 }

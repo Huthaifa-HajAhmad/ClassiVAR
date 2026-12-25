@@ -1,0 +1,5 @@
+{
+ "request": "https://www.ebi.ac.uk/gene2phenotype/api/gene/RYR1/summary/",
+ "status": 200,
+ "body": "{\"gene_symbol\":\"RYR1\",\"records_summary\":[{\"disease\":\"RYR1-related minicore myopathy with external ophthalmoplegia\",\"genotype\":\"biallelic_autosomal\",\"confidence\":\"definitive\",\"panels\":[\"DD\"],\"variant_consequence\":[\"absent gene product\"],\"variant_type\":[],\"molecular_mechanism\":\"loss of function\",\"last_updated\":\"2015-07-22\",\"stable_id\":\"G2P00884\"}]}"
+}

@@ -85,6 +85,8 @@ export function InterpretationPane({
         type="button"
         id="interp-resize-handle"
         className={`interp-handle${dragging ? ' is-dragging' : ''}`}
+        // ARIA (the accessibility standard) allows a separator that can receive the focus: it works like a slider.
+        // eslint-disable-next-line jsx-a11y-x/no-interactive-element-to-noninteractive-role
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize interpretation panel"

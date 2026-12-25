@@ -43,10 +43,10 @@ pub fn apply_theme_set(set: ThemeSet, mode: ThemeMode, cx: &mut App) {
 }
 
 /// Install the ClassiVAR themes, then switch to `mode`. The file is built into
-/// the program and a test parses it, so it cannot be invalid in a release.
-pub fn install(mode: ThemeMode, cx: &mut App) {
-    let set = parse_themes(THEMES).expect("the built-in theme file is valid");
-    apply_theme_set(set, mode, cx);
+/// the program and a test parses it, so a release never sees the error.
+pub fn install(mode: ThemeMode, cx: &mut App) -> Result<(), String> {
+    apply_theme_set(parse_themes(THEMES)?, mode, cx);
+    Ok(())
 }
 
 /// The pairs the screens depend on, and the lowest contrast each may have:

@@ -1,4 +1,5 @@
 use super::*;
+use crate::{Measure, Tool};
 
 const RS1801133_A: &str = include_str!("../../tests/fixtures/vep-rs1801133-a-grch38.json");
 const RS1801133_C: &str = include_str!("../../tests/fixtures/vep-rs1801133-c-grch38.json");
@@ -162,6 +163,8 @@ fn extracts_revel_and_spliceai_and_rejects_out_of_range_scores() {
     let findings = read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).unwrap();
     assert!(finding(&findings, "REVEL").text.contains("score 0.405"));
     assert!(finding(&findings, "SpliceAI").text.contains("max delta 0.25"));
+    assert_eq!(finding(&findings, "REVEL").measure, Some(Measure::Score { tool: Tool::Revel, value: 0.405 }));
+    assert_eq!(finding(&findings, "SpliceAI").measure, Some(Measure::Score { tool: Tool::SpliceAi, value: 0.25 }));
     doc[0]["transcript_consequences"]
         .as_array_mut()
         .unwrap()
@@ -169,4 +172,10 @@ fn extracts_revel_and_spliceai_and_rejects_out_of_range_scores() {
         .find(|t| t["mane_select"].is_string() && t["variant_allele"] == "A")
         .unwrap()["revel"] = serde_json::json!(1.5);
     assert!(read(200, &doc.to_string(), &change("1", 11796321, "G", "A")).is_err());
+}
+
+#[test]
+fn damaged_answers_are_refused_or_read_without_a_panic() {
+    let snv = change("1", 11_796_321, "G", "A");
+    crate::damaged::survives(RS1801133_A, |body| read(200, body, &snv).is_ok());
 }

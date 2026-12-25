@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const env = loadEnv('', '.', 'CLASSIVAR_');
 
 export default defineConfig({
   plugins: [
@@ -19,7 +22,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8787',
+        target: `http://127.0.0.1:${env.CLASSIVAR_API_PORT ?? '8787'}`,
         changeOrigin: false,
       },
     },

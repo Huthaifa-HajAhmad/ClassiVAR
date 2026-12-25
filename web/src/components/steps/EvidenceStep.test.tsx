@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { frequencyItem, scoreItem } from '../../test-fixtures/lookupItems';
 import { clearLookupCache } from '../../lib/api';
 import type { CaseFile } from '../../lib/types';
 import { REAL_RYR1_CASE } from '../../test-fixtures/realCase';
@@ -31,7 +32,7 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
             ok: true,
             source: 'Ensembl VEP',
             fetched_on: '2026-12-22',
-            data: [{ title: 'REVEL (Ensembl VEP)', detail: 'RYR1 NM_000540.3: score 0.828' }],
+            data: [scoreItem('REVEL (Ensembl VEP)', 'revel', 0.828, 'RYR1 NM_000540.3: score 0.828')],
           }),
         };
       }
@@ -43,7 +44,7 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
             ok: true,
             source: 'gnomAD v4.1',
             fetched_on: '2026-12-22',
-            data: [{ title: 'gnomAD v4.1 exomes', detail: '1 of 1461264 alleles' }],
+            data: [frequencyItem('gnomAD v4.1 exomes', 6.843e-7, '1 of 1461264 alleles')],
           }),
         };
       }
@@ -55,7 +56,7 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
             ok: true,
             source: 'EMBL-EBI ProtVar',
             fetched_on: '2026-12-22',
-            data: [{ title: 'AlphaMissense (ProtVar)', detail: '0.9916 (PATHOGENIC)' }],
+            data: [scoreItem('AlphaMissense (ProtVar)', 'alphamissense', 0.9916, '0.9916 (PATHOGENIC)')],
           }),
         };
       }
@@ -135,7 +136,7 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
           ok: true,
           source: 'gnomAD v4.1',
           fetched_on: '2026-12-22',
-          data: [{ title: 'gnomAD v4.1 exomes', detail: '2 of 1000 alleles' }],
+          data: [frequencyItem('gnomAD v4.1 exomes', 0.002, '2 of 1000 alleles')],
         }),
       }),
     );

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { scoreItem } from '../test-fixtures/lookupItems';
 import { clearLookupCache, performLookup } from '../lib/api';
 import { LookupCard } from './LookupCard';
 
@@ -26,7 +27,7 @@ describe('LookupCard', () => {
           ok: true,
           source: 'gnomAD v4.1',
           fetched_on: '2026-12-21',
-          data: [{ title: `CADD · run ${count}`, detail: 'PHRED 22.6' }],
+          data: [scoreItem(`CADD · run ${count}`, 'cadd', 22.6)],
         }),
       };
     });

@@ -2,14 +2,12 @@
 //! evidence form, one source under the other. Every record is a button; a click
 //! takes it as the condition of what is being edited (today's case, or the open
 //! earlier report), and Back returns to the form.
-//! The inheritance read from PanelApp's and G2P's wording is a plain tested
-//! function; the curator can change it afterwards.
+//! The curator can change the inheritance afterwards.
 
-use classivar_core::Condition;
+use classivar_core::{Condition, Inheritance, MAX_CONDITION_CHARS};
 use classivar_sources::clingen::Curation;
 use classivar_sources::panelapp::PanelAppGene;
 
-use super::source_inheritance::{inheritance_from_g2p, inheritance_from_panelapp, named};
 use super::*;
 use crate::view::variant::curation_is_chosen;
 
@@ -198,7 +196,7 @@ impl Workbench {
             .iter()
             .enumerate()
             .map(|(i, r)| {
-                let condition = named(&r.disease, inheritance_from_g2p(&r.genotype));
+                let condition = named(&r.disease, r.inheritance());
                 Row {
                     id: format!("pick-g2p-{i}"),
                     name: r.disease.clone(),
@@ -269,6 +267,11 @@ fn row_body(name: String, meta: String, rating: Option<Div>, tick: Icon, cx: &Ap
     div().w_full().flex().items_start().gap_3().py_2().child(words).child(tick)
 }
 
+/// A condition by name only, from a source that gives no MONDO id.
+fn named(name: &str, inheritance: Inheritance) -> Condition {
+    Condition { name: name.trim().chars().take(MAX_CONDITION_CHARS).collect(), mondo: None, inheritance }
+}
+
 /// PanelApp's panels as rows, each with its traffic-light rating in words and colour.
 fn panel_rows(key: &str, lookup: &Lookup<PanelAppGene>, chosen: Option<&Condition>) -> Vec<Row> {
     let Lookup::Done(found) = lookup else { return Vec::new() };
@@ -278,7 +281,7 @@ fn panel_rows(key: &str, lookup: &Lookup<PanelAppGene>, chosen: Option<&Conditio
         .iter()
         .enumerate()
         .map(|(i, e)| {
-            let condition = named(&e.panel_name, inheritance_from_panelapp(&e.mode_of_inheritance));
+            let condition = named(&e.panel_name, e.inheritance());
             let (back, text) = crate::design::panel_rating(e.confidence);
             let mode = if e.mode_of_inheritance.is_empty() { "inheritance not given" } else { &e.mode_of_inheritance };
             Row {

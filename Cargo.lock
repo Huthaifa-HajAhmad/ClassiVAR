@@ -1050,6 +1050,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+ "ts-rs",
 ]
 
 [[package]]
@@ -1074,6 +1075,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "ts-rs",
  "ureq",
 ]
 

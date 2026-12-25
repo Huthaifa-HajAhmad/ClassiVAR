@@ -1,7 +1,8 @@
+import type { Measure, Tool } from '../generated/lookup';
 import { getCachedLookup, getLookupFailure, lookupCacheKey, performLookup } from './api';
 import { isSingleSubstitutionGrch38, isValidGeneSymbol } from './caseHelpers';
 import {
-  parseGeneLookupSuggestions,
+  geneLookupSuggestions,
   type ConditionSuggestion,
   type InheritanceSuggestion,
 } from './intake';
@@ -25,6 +26,7 @@ export interface CachedFinding {
   fetchedOn: string;
   title: string;
   detail: string;
+  measure: Measure;
   pmids: string[];
 }
 
@@ -120,19 +122,20 @@ export function readCachedGeneSuggestions(gene: string): CachedGeneSummary {
     const cached = getCachedLookup(endpoint, clean);
     if (!cached) continue;
     counts[endpoint] = cached.response.data.length;
-    const parsed = parseGeneLookupSuggestions(endpoint, cached.response);
-    conditions.push(...parsed.conditions);
-    inheritances.push(...parsed.inheritances);
+    const suggested = geneLookupSuggestions(endpoint, cached.response);
+    conditions.push(...suggested.conditions);
+    inheritances.push(...suggested.inheritances);
   }
   return { counts, conditions, inheritances, loading };
 }
 
-function classifyFinding(endpoint: 'gnomad' | 'protvar' | 'vep', title: string): PrefetchCategory {
-  if (endpoint === 'protvar') return 'predictors';
-  if (endpoint === 'gnomad') return title.startsWith('gnomAD') ? 'population' : 'predictors';
-  if (/^(?:REVEL|SpliceAI)\b/i.test(title)) return 'predictors';
-  return 'variant-type';
-}
+const CATEGORY_OF_MEASURE: Record<Measure['kind'], PrefetchCategory> = {
+  score: 'predictors',
+  frequency: 'population',
+  absent: 'population',
+  no_coverage: 'population',
+  citations: 'variant-type',
+};
 
 export interface CachedStepContext {
   readyCount: number;
@@ -148,29 +151,24 @@ function collectVariantFindings(
 ): void {
   if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return;
   const query = hgvs.trim();
-  let hasGnomadRevel = false;
-  let hasGnomadSpliceAi = false;
+  const scoredByGnomad = new Set<Tool>();
   for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
     const cached = getCachedLookup(endpoint, query);
-    if (!cached) continue;
-    for (const item of cached.response.data) {
-      if (endpoint === 'gnomad') {
-        if (/^REVEL\b/i.test(item.title)) hasGnomadRevel = true;
-        if (/^SpliceAI\b/i.test(item.title)) hasGnomadSpliceAi = true;
+    for (const { title, detail, measure, pmids = [] } of cached?.response.data ?? []) {
+      if (!cached || !measure) continue;
+      if (measure.kind === 'score') {
+        // Ensembl repeats scores that gnomAD already gave.
+        if (endpoint === 'vep' && scoredByGnomad.has(measure.tool)) continue;
+        if (endpoint === 'gnomad') scoredByGnomad.add(measure.tool);
       }
-      if (endpoint === 'vep') {
-        if (/^(?:SIFT|PolyPhen|gnomAD|1000 Genomes)\b/i.test(item.title)) continue;
-        if (hasGnomadRevel && /^REVEL\b/i.test(item.title)) continue;
-        if (hasGnomadSpliceAi && /^SpliceAI\b/i.test(item.title)) continue;
-      }
-      const cat = classifyFinding(endpoint, item.title);
-      byCategory[cat].push({
+      byCategory[CATEGORY_OF_MEASURE[measure.kind]].push({
         endpoint,
         source: cached.response.source,
         fetchedOn: cached.response.fetched_on,
-        title: item.title,
-        detail: item.detail,
-        pmids: (item.pmids ?? []).map(String),
+        title,
+        detail,
+        measure,
+        pmids: pmids.map(String),
       });
     }
   }

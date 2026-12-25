@@ -9,7 +9,7 @@ import sys
 # Existing files and functions can shrink. Remove each exception when it meets the limit.
 FILES = {}
 FUNCTIONS = {
-    ("case.rs", "check", 50): 57,
+    ("case.rs", "check", 50): 53,
     ("view.rs", "new", 50): 63,
     ("view/panels/criterion_row.rs", "criterion_row", 50): 55,
     ("view/panels/focus.rs", "focus_page", 50): 55,
@@ -49,6 +49,7 @@ GENERATED = {
     "docs/review/REVIEW-PACKET.md": ["-p", "classivar-core", "--example", "review_packet"],
     "docs/review/BENCHMARK-erepo.md": ["-p", "classivar-core", "--example", "erepo_benchmark"],
     "web/src/generated/engine.ts": ["-p", "classivar-wasm", "--features", "ts", "--example", "ts_types"],
+    "web/src/generated/lookup.ts": ["-p", "classivar-api", "--features", "ts", "--example", "lookup_types"],
 }
 
 

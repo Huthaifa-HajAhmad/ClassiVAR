@@ -161,12 +161,56 @@ fn a_population_table_that_cannot_be_read_as_written_is_refused() {
     let builtin = super::super::BUILTIN;
     for (old, new) in [
         ("ba1_frequency = 0.05", "ba1_frequency = 5.0"),
+        ("ba1_frequency = 0.05", "ba1_frequency = 1.0"),
+        ("ba1_frequency = 0.05", "ba1_frequency = 0.0"),
         ("ba1_min_alleles = 2000", "ba1_min_alleles = 0"),
         ("bs1_source = \"whiffin2017\"", "bs1_source = \"nowhere\""),
     ] {
         assert!(builtin.contains(old), "{old}");
         assert!(RuleSet::parse(&builtin.replacen(old, new, 1)).is_err(), "{new} must be refused");
     }
+}
+
+#[test]
+fn a_population_table_needs_each_of_its_three_criteria_as_written() {
+    let known = rules().sources.iter().map(|s| s.id.as_str()).collect();
+    let refused = |code: &str, change: fn(&mut crate::rules::Criterion)| {
+        let mut changed = rules().clone();
+        change(changed.criteria.iter_mut().find(|c| c.code == code).expect("a built-in criterion"));
+        changed.check_population(&known).is_err()
+    };
+    assert!(rules().check_population(&known).is_ok());
+    assert!(refused("BA1", |c| c.strength = Strength::Strong), "BA1 must be stand-alone");
+    assert!(refused("BS1", |c| c.direction = crate::model::Direction::Pathogenic), "BS1 must be benign");
+    assert!(refused("BS1", |c| c.discouraged = true), "BS1 must not be discouraged");
+    assert!(refused("PM2", |c| c.direction = crate::model::Direction::Benign), "PM2 must be pathogenic");
+    assert!(refused("PM2", |c| c.discouraged = true), "PM2 must not be discouraged");
+}
+
+#[test]
+fn a_frequency_above_one_gives_no_evidence() {
+    let facts = PopulationFacts {
+        frequency: Some(1.5),
+        filtering_frequency: Some(1.5),
+        alleles: Some(200_000),
+        gene_bs1: Some(0.01),
+        ..Default::default()
+    };
+    assert!(read(facts).iter().all(|finding| finding.reading.is_none()));
+}
+
+#[test]
+fn a_variant_that_meets_bs1_never_gets_pm2_as_well() {
+    let facts = PopulationFacts {
+        frequency: Some(3e-5),
+        filtering_frequency: Some(2e-5),
+        gene_bs1: Some(1e-5),
+        gene_pm2: Some(1e-4),
+        ..Default::default()
+    };
+    let findings = read(facts);
+    assert_eq!(found(&findings, "BS1"), Some(Strength::Strong));
+    assert_eq!(found(&findings, "PM2"), None);
 }
 
 #[test]
@@ -231,4 +275,14 @@ fn zero_or_invalid_architecture_reports_clearly_for_bs1() {
     let findings = read(facts);
     assert_eq!(found(&findings, "BS1"), None);
     assert!(findings[1].why.contains("above 0"), "{}", findings[1].why);
+}
+
+#[test]
+fn bs1_asks_for_the_disease_facts_when_no_formula_can_use_them() {
+    let why = |inheritance, architecture| {
+        read(PopulationFacts { inheritance: Some(inheritance), architecture, ..Default::default() })[1].why.clone()
+    };
+    // Valid numbers, but the paper gives no formula for X-linked disease.
+    assert!(why(Inheritance::XLinked, Some(hcm())).starts_with("Give the disease's"));
+    assert!(why(Inheritance::AutosomalDominant, None).starts_with("Give the disease's"));
 }
