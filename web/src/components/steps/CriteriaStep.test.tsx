@@ -149,7 +149,8 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     render(<Harness initial={wasmNewCase()} />);
 
     await user.click(document.getElementById('btn-group-predictors')!);
-    await user.selectOptions(screen.getByLabelText(/prediction tool/i), 'revel');
+    await user.selectOptions(screen.getByLabelText(/^prediction tool$/i), 'revel');
+    await user.click(screen.getByRole('button', { name: 'Use this tool' }));
     await user.type(screen.getByLabelText(/predictor score/i), '0.95');
     expect(await screen.findByRole('button', { name: /apply pp3 strong/i })).toBeInTheDocument();
 
@@ -276,7 +277,14 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     expect(screen.getByText('gnomAD v4.1 exomes')).toBeInTheDocument();
     expect(screen.queryByText(/^gnomAD v4\.1$/)).toBeNull();
     await user.click(document.getElementById('btn-group-predictors')!);
+    expect(screen.getByText(/2 prediction scores found/)).toBeInTheDocument();
+    expect(screen.queryByText(/0\.8583|0\.828|PP3 (Supporting|Moderate)/)).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/^prediction tool$/i), 'revel');
+    await user.click(screen.getByRole('button', { name: 'Use this tool' }));
+    expect(screen.getByText('PP3 Moderate')).toBeInTheDocument();
+    // The other tool shows its number, and no strength.
     expect(screen.getByText(/0\.8583 \(PATHOGENIC\)/i)).toBeInTheDocument();
+    expect(screen.queryByText('PP3 Supporting')).not.toBeInTheDocument();
     await user.click(document.getElementById('btn-criteria-suggested')!);
     expect(screen.getByText(/Retrieved reference \(not auto-counted\)/i)).toBeInTheDocument();
     expect(screen.getByText(/0 counted — not confidence in a class/i)).toBeInTheDocument();

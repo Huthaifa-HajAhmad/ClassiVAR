@@ -27,8 +27,6 @@ pub(super) enum PhenotypeGenes {
 /// The predictor helper (PP3 and BP4).
 pub(super) struct PredictorState {
     pub(super) open: bool,
-    /// Which tool of `rules.predictors` the helper reads.
-    pub(super) tool: usize,
     /// True when the curator confirmed the selected tool's extra condition.
     pub(super) eligible: bool,
     pub(super) input: Entity<InputState>,
@@ -154,8 +152,7 @@ impl Helpers {
         let mut boxed = |placeholder: &str, window: &mut Window, cx: &mut Context<Workbench>| {
             new_box(placeholder.to_string(), subscriptions, window, cx)
         };
-        let predictor =
-            PredictorState { open: false, tool: 0, eligible: false, input: boxed("Score, e.g. 0.85", window, cx) };
+        let predictor = PredictorState { open: false, eligible: false, input: boxed("Score, e.g. 0.85", window, cx) };
         let locus = LocusState {
             open: false,
             kind: 0,
@@ -208,7 +205,6 @@ impl Helpers {
     /// Close every helper and forget what was typed. A helper belongs to the variant on screen.
     pub(super) fn reset(&mut self, window: &mut Window, cx: &mut Context<Workbench>) {
         self.predictor.open = false;
-        self.predictor.tool = 0;
         self.predictor.eligible = false;
         self.functional.open = false;
         self.functional.route = AssayRoute::Controls;
@@ -273,6 +269,17 @@ impl Workbench {
                 self.count_today(code.to_string(), Choice::with_reason(strength, reason.clone()));
             }
         }
+    }
+
+    /// Save the one prediction tool this case uses. Another tool has its own scale and its
+    /// own condition, so the typed score and the confirmation do not carry over.
+    pub(super) fn choose_prediction_tool(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.review.prediction_tool.as_deref() != Some(id) {
+            self.review.prediction_tool = Some(id.to_string());
+            self.helpers.predictor.eligible = false;
+            clear_box(&self.helpers.predictor.input, window, cx);
+        }
+        cx.notify();
     }
 
     /// Forget what the helpers hold, and any strength waiting for its reason.

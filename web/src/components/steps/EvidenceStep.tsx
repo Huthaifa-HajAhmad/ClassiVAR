@@ -5,14 +5,17 @@ import {
   isObservationAlreadyKept,
   isSingleSubstitutionGrch38,
 } from '../../lib/caseHelpers';
+import { choosePredictionTool, chosenTool } from '../../lib/predictionTool';
 import { SOURCE_COVERAGE } from '../../lib/sourceCoverage';
 import type { Assessment, CaseFile, LookupItem, StepId } from '../../lib/types';
+import { rulesBundle } from '../../reviewEngine';
 import { IconChevronRight, IconExternalLink } from '../Icons';
 import { LookupCard } from '../LookupCard';
 import { PageFrame } from '../PageFrame';
 import { BackgroundRetrievalPanel } from './BackgroundRetrievalPanel';
 import { LabReportsSection } from './LabReportsSection';
 import { ObservationSection } from './ObservationSection';
+import { PredictionToolChoice } from './PredictionToolChoice';
 
 interface EvidenceStepProps {
   caseFile: CaseFile;
@@ -26,6 +29,24 @@ const COVERAGE_STATUS_LABELS = {
   partial: 'Partial',
   not_integrated: 'External link only',
 } as const;
+
+const VARIANT_SOURCES = [
+  {
+    endpoint: 'gnomad',
+    buttonLabel: 'Check gnomAD v4.1',
+    emptyText: 'gnomAD v4.1 returned no data for this GRCh38 HGVS.',
+  },
+  {
+    endpoint: 'protvar',
+    buttonLabel: 'Check ProtVar',
+    emptyText: 'EMBL-EBI ProtVar returned no protein mappings for this GRCh38 HGVS.',
+  },
+  {
+    endpoint: 'vep',
+    buttonLabel: 'Check REVEL & SpliceAI',
+    emptyText: 'Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 SNV.',
+  },
+] as const;
 
 function variantCoordSlug(hgvs: string): string | null {
   if (!isSingleSubstitutionGrch38(hgvs)) return null;
@@ -42,6 +63,8 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
   );
   const [showCoverage, setShowCoverage] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const { predictors } = rulesBundle().helpers;
+  const tool = chosenTool(caseFile.review, predictors);
 
   useEffect(() => {
     if (caseFile.identity?.grch38) setHgvsQuery(caseFile.identity.grch38);
@@ -124,41 +147,24 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
           </div>
         ) : null}
 
-        <LookupCard
-          id="gnomad"
-          endpoint="gnomad"
-          query={hgvsQuery}
-          buttonLabel="Check gnomAD v4.1"
-          emptyText="gnomAD v4.1 returned no data for this GRCh38 HGVS."
-          actionLabel="Keep as observation"
-          disabledActionLabel="Kept"
-          isActionDisabled={(item, res) => isKept(item, res.source, hgvsQuery)}
-          onAction={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
+        <PredictionToolChoice
+          tools={predictors}
+          chosen={tool}
+          onChoose={(toolId) => onChange(choosePredictionTool(caseFile, toolId))}
         />
-
-        <LookupCard
-          id="protvar"
-          endpoint="protvar"
-          query={hgvsQuery}
-          buttonLabel="Check ProtVar"
-          emptyText="EMBL-EBI ProtVar returned no protein mappings for this GRCh38 HGVS."
-          actionLabel="Keep as observation"
-          disabledActionLabel="Kept"
-          isActionDisabled={(item, res) => isKept(item, res.source, hgvsQuery)}
-          onAction={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
-        />
-
-        <LookupCard
-          id="vep"
-          endpoint="vep"
-          query={hgvsQuery}
-          buttonLabel="Check REVEL & SpliceAI"
-          emptyText="Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 SNV."
-          actionLabel="Keep as observation"
-          disabledActionLabel="Kept"
-          isActionDisabled={(item, res) => isKept(item, res.source, hgvsQuery)}
-          onAction={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
-        />
+        {VARIANT_SOURCES.map((source) => (
+          <LookupCard
+            key={source.endpoint}
+            id={source.endpoint}
+            {...source}
+            query={hgvsQuery}
+            predictionTool={tool?.id ?? null}
+            actionLabel="Keep as observation"
+            disabledActionLabel="Kept"
+            isActionDisabled={(item, res) => isKept(item, res.source, hgvsQuery)}
+            onAction={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
+          />
+        ))}
 
         <div className="source-links" aria-label="External reference browsers">
           <span className="t-label">Open externally:</span>

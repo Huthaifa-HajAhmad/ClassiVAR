@@ -18,6 +18,7 @@ export interface HelperActions {
   onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => void;
   onKeep: (code: string) => void;
   onReconsider: (code: string) => void;
+  onChooseTool: (toolId: string) => void;
 }
 
 function LocusSummary({

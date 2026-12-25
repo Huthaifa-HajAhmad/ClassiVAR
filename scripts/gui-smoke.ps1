@@ -543,6 +543,8 @@ try {
     # The predictor helper turns a REVEL score into PP3 at the published strength.
     Scroll-List-To-Top
     Open-Helper "Computational" "Open the predictor score helper"
+    # The score box appears only after the curator chooses a tool.
+    Click-Button "REVEL"
     Set-BoxText "Predictor score" "0.95"
     Click-Button-Like "Apply PP3 Strong*"
     # A score between the limits gives no button, and REVEL 0.01 is Strong benign

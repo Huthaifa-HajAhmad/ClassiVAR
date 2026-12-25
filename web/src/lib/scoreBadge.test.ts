@@ -4,7 +4,8 @@ import { resetCustomRules, setCustomRules } from '../reviewEngine';
 import { builtinRules } from '../test-fixtures/engineBytes';
 import { badgeForItem } from './scoreBadge';
 
-const scored = (tool: Tool, value: number) => badgeForItem({ measure: { kind: 'score', tool, value } });
+const scored = (tool: Tool, value: number, chosen: Tool | null = tool) =>
+  badgeForItem({ measure: { kind: 'score', tool, value } }, chosen);
 
 describe('badgeForItem', () => {
   it('colors calibrated REVEL, AlphaMissense and SpliceAI scores using PP3/BP4 bands', () => {
@@ -15,6 +16,11 @@ describe('badgeForItem', () => {
     expect(scored('alphamissense', 0.8583)).toEqual({ label: 'PP3 Supporting', cls: 'panel-red' });
     expect(scored('spliceai', 0.25)).toEqual({ label: 'Δ 0.25 · PP3 Supporting', cls: 'panel-red' });
     expect(scored('spliceai', 0)).toEqual({ label: 'Δ 0 · BP4 Supporting', cls: 'panel-green' });
+  });
+
+  it('shows a strength only for the tool the curator chose', () => {
+    expect(scored('alphamissense', 0.9916, 'revel')).toEqual({ label: '0.9916', cls: 'neutral' });
+    expect(scored('alphamissense', 0.9916, null)).toEqual({ label: '0.9916', cls: 'neutral' });
   });
 
   it('shows tools without a calibrated table as a plain number, with no colour that suggests a class', () => {

@@ -1,5 +1,7 @@
 import type { CachedFinding, PrefetchCategory } from '../../lib/prefetch';
+import type { CaseReview } from '../../generated/engine';
 import type { Inheritance } from '../../lib/types';
+import { chosenTool } from '../../lib/predictionTool';
 import type { HelperTables } from '../../reviewEngine';
 import { DeNovoHelperForm, Pm3HelperForm } from './HelperCaseCountForms';
 import {
@@ -16,6 +18,7 @@ interface HelperPanelProps {
   tables: HelperTables;
   defaultInheritance: Inheritance | null;
   ba1Exception: boolean;
+  review: CaseReview | undefined;
   /** What the lookups found. A worksheet offers its values; the curator copies them. */
   found: Record<PrefetchCategory, CachedFinding[]>;
   actions: HelperActions;
@@ -37,6 +40,7 @@ export function HelperPanel({
   tables,
   defaultInheritance,
   ba1Exception,
+  review,
   found,
   actions,
 }: HelperPanelProps) {
@@ -62,7 +66,7 @@ export function HelperPanel({
         />
       ) : null}
       {helperKey === 'predictor' ? (
-        <PredictorHelperForm tables={tables} found={found.predictors} actions={actions} />
+        <PredictorHelperForm tables={tables} tool={chosenTool(review, tables.predictors)} found={found.predictors} actions={actions} />
       ) : null}
       {helperKey === 'functional' ? (
         <FunctionalHelperForm tables={tables} actions={actions} />

@@ -5,6 +5,7 @@ import {
   readPredictor,
   type HelperTables,
 } from '../../reviewEngine';
+import type { PredictorTable } from '../../generated/engine';
 import type { CachedFinding } from '../../lib/prefetch';
 import { originWhileUnchanged } from '../../lib/worksheetValues';
 import { FoundScoreValues } from './FoundValues';
@@ -18,109 +19,100 @@ import {
   readSafely,
 } from './HelperValidation';
 import { NumberField } from './NumberField';
+import { PredictionToolChoice } from './PredictionToolChoice';
 import { PredictorResult } from './PredictorResult';
 
+/** The tool comes first. Its score box appears after the choice, and starts empty for each tool. */
 export function PredictorHelperForm({
   tables,
+  tool,
   found,
   actions,
 }: {
   tables: HelperTables;
+  tool: PredictorTable | null;
   found: readonly CachedFinding[];
   actions: HelperActions;
 }) {
-  const [toolId, setToolId] = useState(tables.predictors[0]?.id ?? '');
-  const [scoreText, setScoreText] = useState('');
-  const [copied, setCopied] = useState<{ toolId: string; score: string; origin: string } | null>(null);
-  const [eligibleConfirmed, setEligibleConfirmed] = useState(false);
-
-  const tool = tables.predictors.find((p) => p.id === toolId) ?? null;
-  const outcome = useMemo(() => {
-    if (!tool) return { score: null, reading: null, error: null };
-    const bounds =
-      tool.minScore !== null && tool.maxScore !== null
-        ? { min: tool.minScore, max: tool.maxScore }
-        : {};
-    const parsed = parseOptionalNumber(scoreText, 'Predictor score', {
-      ...bounds,
-      example: '0.85',
-    });
-    if (!parsed.ok) return { score: null, reading: null, error: parsed.error };
-    if (parsed.value === null) return { score: null, reading: null, error: null };
-    const safe = readSafely(() => readPredictor(tool.id, parsed.value!));
-    return safe.ok
-      ? { score: parsed.value, reading: safe.value, error: null }
-      : { score: parsed.value, reading: null, error: safe.error };
-  }, [tool, scoreText]);
-  const { score, reading, error } = outcome;
-
-  if (tables.predictors.length === 0) return null;
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <div className="row" style={{ flexWrap: 'wrap', gap: '10px' }}>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Prediction tool
-          <select
-            id="helper-predictor-tool"
-            className="select"
-            value={toolId}
-            onChange={(e) => {
-              setToolId(e.target.value);
-              setEligibleConfirmed(false);
-              setScoreText('');
-            }}
-            aria-label="Prediction tool"
-          >
-            {tables.predictors.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <NumberField
-          id="helper-predictor-score"
-          label="Score"
-          spokenLabel="Predictor score"
-          step="any"
-          value={scoreText}
-          onChange={setScoreText}
-        />
-      </div>
+      <PredictionToolChoice tools={tables.predictors} chosen={tool} onChoose={actions.onChooseTool} />
+      {tool ? <PredictorScoreForm key={tool.id} tool={tool} found={found} actions={actions} /> : null}
+    </div>
+  );
+}
+
+function readScore(tool: PredictorTable, text: string) {
+  const { minScore: min, maxScore: max } = tool;
+  const bounds = min !== null && max !== null ? { min, max } : {};
+  const parsed = parseOptionalNumber(text, 'Predictor score', { ...bounds, example: '0.85' });
+  if (!parsed.ok) return { score: null, reading: null, error: parsed.error };
+  const score = parsed.value;
+  if (score === null) return { score, reading: null, error: null };
+  const safe = readSafely(() => readPredictor(tool.id, score));
+  return safe.ok ? { score, reading: safe.value, error: null } : { score, reading: null, error: safe.error };
+}
+
+function PredictorScoreForm({
+  tool,
+  found,
+  actions,
+}: {
+  tool: PredictorTable;
+  found: readonly CachedFinding[];
+  actions: HelperActions;
+}) {
+  const [scoreText, setScoreText] = useState('');
+  const [copied, setCopied] = useState<{ score: string; origin: string } | null>(null);
+  const [eligible, setEligible] = useState(false);
+  const { score, reading, error } = useMemo(() => readScore(tool, scoreText), [tool, scoreText]);
+
+  return (
+    <>
+      <NumberField
+        id="helper-predictor-score"
+        label="Score"
+        spokenLabel="Predictor score"
+        step="any"
+        value={scoreText}
+        onChange={setScoreText}
+      />
       <FoundScoreValues
         findings={found}
-        toolId={toolId}
-        onUse={(score, origin) => {
-          setScoreText(score);
-          setCopied({ toolId, score, origin });
+        toolId={tool.id}
+        onUse={(value, origin) => {
+          setScoreText(value);
+          setCopied({ score: value, origin });
         }}
       />
-      {tool?.note ? <p className="t-caption">{tool.note}</p> : null}
-      {tool?.eligibility ? (
-        <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
-          <input
-            id="helper-predictor-eligibility"
-            type="checkbox"
-            checked={eligibleConfirmed}
-            onChange={(e) => setEligibleConfirmed(e.target.checked)}
-          />
-          Confirm: {tool.eligibility}
-        </label>
-      ) : null}
-      {error ? (
-        <HelperInputError id="helper-predictor-error" message={error} />
-      ) : tool && score !== null ? (
+      {tool.note ? <p className="t-caption">{tool.note}</p> : null}
+      {tool.eligibility ? <EligibilityBox text={tool.eligibility} checked={eligible} onChange={setEligible} /> : null}
+      {error ? <HelperInputError id="helper-predictor-error" message={error} /> : null}
+      {!error && score !== null ? (
         <PredictorResult
           tool={tool}
           score={score}
-          origin={originWhileUnchanged(copied, { toolId, score: scoreText })}
+          origin={originWhileUnchanged(copied, { score: scoreText })}
           reading={reading}
-          disabled={Boolean(tool.eligibility) && !eligibleConfirmed}
+          disabled={Boolean(tool.eligibility) && !eligible}
           actions={actions}
         />
       ) : null}
-    </div>
+    </>
+  );
+}
+
+function EligibilityBox({ text, checked, onChange }: { text: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
+      <input
+        id="helper-predictor-eligibility"
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      Confirm: {text}
+    </label>
   );
 }
 

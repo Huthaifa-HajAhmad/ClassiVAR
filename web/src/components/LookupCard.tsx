@@ -7,7 +7,6 @@ import {
   subscribeLookupCache,
 } from '../lib/api';
 import { validateLookupQuery } from '../lib/caseHelpers';
-import { badgeForItem } from '../lib/scoreBadge';
 import type {
   CachedLookupEntry,
   GenomeBuild,
@@ -15,8 +14,8 @@ import type {
   LookupItem,
   LookupResponse,
 } from '../lib/types';
-import { IconCheck, IconExternalLink, IconRefresh, IconSearch } from './Icons';
-import { IdentityDetailsGrid } from './steps/IdentityDetailsGrid';
+import { IconRefresh, IconSearch } from './Icons';
+import { LookupResultRow } from './LookupResultRow';
 
 export interface LookupCardProps {
   id: string;
@@ -29,6 +28,8 @@ export interface LookupCardProps {
   disabledActionLabel?: string;
   isActionDisabled?: (item: LookupItem, response: Extract<LookupResponse, { ok: true }>) => boolean;
   hideResultsList?: boolean;
+  /** The tool the curator chose. Until then the scores of a source stay hidden. */
+  predictionTool?: string | null;
   onAction?: (item: LookupItem, response: Extract<LookupResponse, { ok: true }>) => void;
   onSuccess?: (response: Extract<LookupResponse, { ok: true }>, meta: { cached: boolean }) => void;
 }
@@ -48,6 +49,7 @@ function LookupResults({
   disabledActionLabel = 'Kept',
   isActionDisabled,
   hideResultsList = false,
+  predictionTool,
   onAction,
   onSuccess,
 }: LookupCardProps) {
@@ -191,51 +193,14 @@ function LookupResults({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {okResponse.data.map((item, idx) => {
-                const badge = badgeForItem(item);
-                const actionDisabled = Boolean(isActionDisabled?.(item, okResponse));
-                return (
-                  <div key={`${item.title}-${idx}`} className="cv-card">
-                    <div className="row" style={{ justifyContent: 'space-between', gap: '8px' }}>
-                      <div className="row" style={{ gap: '6px', flexWrap: 'wrap' }}>
-                        <strong className="t-body">{item.title}</strong>
-                        {badge ? <span className={`code-chip ${badge.cls}`}>{badge.label}</span> : null}
-                      </div>
-                      {actionLabel && onAction ? (
-                        <button
-                          id={`btn-lookup-action-${id}-${idx}`}
-                          type="button"
-                          className="btn secondary sm"
-                          disabled={actionDisabled}
-                          onClick={() => onAction(item, okResponse)}
-                        >
-                          {actionDisabled ? (
-                            <>
-                              <IconCheck size={13} />
-                              {disabledActionLabel}
-                            </>
-                          ) : (
-                            actionLabel
-                          )}
-                        </button>
-                      ) : null}
-                    </div>
-                    {item.identity ? (
-                      <IdentityDetailsGrid identity={item.identity} />
-                    ) : (
-                      <div className="row" style={{ justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                        <p className="t-caption" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
-                          {item.detail}
-                        </p>
-                        {item.url ? (
-                          <a className="inline-link t-caption" href={item.url} target="_blank" rel="noreferrer">
-                            Open source
-                            <IconExternalLink size={12} />
-                          </a>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                );
+                const action = actionLabel && onAction ? {
+                  id: `btn-lookup-action-${id}-${idx}`,
+                  label: actionLabel,
+                  disabled: Boolean(isActionDisabled?.(item, okResponse)),
+                  disabledLabel: disabledActionLabel,
+                  onClick: () => onAction(item, okResponse),
+                } : null;
+                return <LookupResultRow key={`${item.title}-${idx}`} item={item} predictionTool={predictionTool} action={action} />;
               })}
             </div>
           )}

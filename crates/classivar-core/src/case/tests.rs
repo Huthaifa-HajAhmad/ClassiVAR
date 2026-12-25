@@ -32,6 +32,22 @@ fn decisions_for_criteria_these_rules_lack_are_set_aside_not_counted() {
 }
 
 #[test]
+fn the_chosen_prediction_tool_is_saved_and_named_when_the_rules_do_not_have_it() {
+    let mut case = sample();
+    assert!(!case.to_json().contains("prediction_tool"), "no choice is not written as an answer");
+    case.review.prediction_tool = Some("revel".into());
+    assert!(!case.review.is_empty(), "a case that holds only this choice still saves it");
+    assert_eq!(CaseFile::from_json(&case.to_json(), rules()).unwrap(), case);
+    assert!(case.review.set_aside(rules()).is_empty());
+    case.review.prediction_tool = Some("tool-of-other-rules".into());
+    assert_eq!(case.review.set_aside(rules()), vec!["tool-of-other-rules"]);
+    for damaged in [" ".to_string(), "x".repeat(super::MAX_REVIEW_NAME_CHARS + 1)] {
+        case.review.prediction_tool = Some(damaged);
+        assert!(case.check(rules()).is_err());
+    }
+}
+
+#[test]
 fn review_cannot_exclude_or_defer_counted_evidence() {
     for decision in ["does_not_apply", "deferred"] {
         let mut json = serde_json::to_value(sample()).unwrap();

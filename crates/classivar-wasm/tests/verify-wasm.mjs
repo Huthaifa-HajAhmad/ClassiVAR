@@ -54,7 +54,7 @@ async function main() {
 
   console.log('5. Verifying newCase / loadCase / saveCase round-trip & invalid input rejection...');
   const created = engine.newCase();
-  assert.equal(created.format, 3);
+  assert.equal(created.format, 4);
   assert.equal(created.gene_decision, 'not_decided');
   assert.deepEqual(created.today, []);
   assert.deepEqual(created.records, []);

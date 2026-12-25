@@ -1,5 +1,6 @@
 import type { GuidedEntry } from '../../lib/guidedGroups';
 import type { CachedFinding, PrefetchCategory } from '../../lib/prefetch';
+import { chosenToolId } from '../../lib/predictionTool';
 import type { CaseFile, Observation } from '../../lib/types';
 import type { RulesBundle, StepPlan } from '../../reviewEngine';
 import { IconCheck } from '../Icons';
@@ -38,9 +39,8 @@ export function CriteriaGuidedBody({
   onSelectGroup,
 }: CriteriaGuidedBodyProps) {
   const currentGroup = grouped[safeIndex];
-  const groupId = currentGroup?.group.id;
   // Only some steps have a category of retrieved findings.
-  const retrievedFindings = retrievedByCategory[groupId as PrefetchCategory] ?? [];
+  const retrievedFindings = retrievedByCategory[currentGroup?.group.id as PrefetchCategory] ?? [];
 
   return (
     <>
@@ -69,7 +69,7 @@ export function CriteriaGuidedBody({
       {stepPlan && bundle ? (
         <StepHintsCard hints={stepPlan.matchingHints} sources={bundle.sources} />
       ) : null}
-      <RetrievedContextStrip findings={retrievedFindings} />
+      <RetrievedContextStrip findings={retrievedFindings} predictionTool={chosenToolId(caseFile.review, bundle)} />
       {observations.length > 0 ? (
         <section
           className="cv-card"
@@ -90,6 +90,7 @@ export function CriteriaGuidedBody({
           tables={bundle.helpers}
           defaultInheritance={caseFile.condition?.inheritance ?? null}
           ba1Exception={ba1Exception}
+          review={caseFile.review}
           found={retrievedByCategory}
           actions={helperActions}
         />
