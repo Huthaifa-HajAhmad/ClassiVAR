@@ -1,5 +1,7 @@
 import {
   check_guide_strength_json,
+  combining_table_json,
+  compare_reports_json,
   read_de_novo_json,
   read_functional_controls_json,
   read_locus_json,
@@ -18,6 +20,7 @@ import {
   validate_custom_rules_json,
 } from './pkg/classivar_wasm.js';
 import type { CaseFile } from './engine';
+import type { CombiningTable, ReportComparison } from './generated/engine';
 import type {
   DeNovoInput,
   DeNovoReading,
@@ -183,4 +186,24 @@ export function tryReportHistory(
   } catch (error) {
     return { ok: false, error: toError(error).message };
   }
+}
+
+type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+function attempt<T>(run: () => string): Outcome<T> {
+  try {
+    return { ok: true, value: JSON.parse(run()) as T };
+  } catch (error) {
+    return { ok: false, error: toError(error).message };
+  }
+}
+
+/** Today's class against the chosen earlier report, or the latest one. */
+export function tryCompareReports(file: CaseFile): Outcome<ReportComparison> {
+  return attempt(() => compare_reports_json(JSON.stringify(file)));
+}
+
+/** The 2015 combining table; `null` where it explains nothing, such as without evidence. */
+export function tryCombiningTable(file: CaseFile): Outcome<CombiningTable | null> {
+  return attempt(() => combining_table_json(JSON.stringify(file)));
 }

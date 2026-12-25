@@ -60,7 +60,7 @@ The app fails if it silently classifies a variant, or gives a wrong answer with 
 |---|---|---|
 | F1 | Load a rule set from a data file; reject rules without a source | Built |
 | F2 | Apply criteria with adjustable strength; compute points and class | Built |
-| F3 | Also show the ACMG/AMP 2015 combining-table class and flag disagreement | Built on the desktop; the browser is next |
+| F3 | Also show the ACMG/AMP 2015 combining-table class and flag disagreement | Built |
 | F4 | Points scale, evidence lanes, "what would change it", warnings | Built |
 | F5 | On-demand plain-language rule, note and source per criterion | Built |
 | F6 | Reported-variant view: record what each lab used, compare with today | Built |

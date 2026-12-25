@@ -1,4 +1,6 @@
 import { Simulation } from './Simulation';
+import { CombiningTableCard } from './CombiningTableCard';
+import { ReportComparison } from './ReportComparison';
 import { ReportTimeline } from './ReportTimeline';
 import { classKeyFromLabel, formatPoints, isAssessmentWithheld } from '../../lib/format';
 import type { Criterion, Assessment, CaseFile, PictureMode, StepId } from '../../lib/types';
@@ -196,6 +198,8 @@ export function ResultStep({
         </div>
       </div>
 
+      <ReportComparison file={caseFile} status={assessment.status} commit={commit} />
+      <CombiningTableCard file={caseFile} status={assessment.status} />
       <Simulation file={caseFile} list={list} />
       <ReportTimeline file={caseFile} status={assessment.status} list={list} commit={commit} />
       <div className="row">

@@ -197,14 +197,19 @@ pub fn criteria() -> Result<String, String> {
     })
 }
 
+/// What today's class must respect beyond the evidence: the curator's gene-link answer, and
+/// whether the checked variant is on ClinGen's BA1 exception list.
+pub(crate) fn today_limits(rules: &RuleSet, case: &CaseFile) -> TodayLimits {
+    let allele_id = case.identity.as_ref().and_then(|id| id.allele_id.as_deref());
+    TodayLimits { gene: case.gene_decision, on_ba1_exception_list: rules.on_ba1_exception_list(allele_id) }
+}
+
 /// Score today's evidence in a validated `CaseFile`, applying today's limits and rule checks.
 pub fn assess_case(case_json: &str) -> Result<String, String> {
     with_active_rules(|rules, _| {
         let case = CaseFile::from_json(case_json, rules).map_err(|error| error.to_string())?;
-        let allele_id = case.identity.as_ref().and_then(|id| id.allele_id.as_deref());
-        let limits =
-            TodayLimits { gene: case.gene_decision, on_ba1_exception_list: rules.on_ba1_exception_list(allele_id) };
-        let assessment = rules.assess_today(&case.today, limits).map_err(|error| error.to_string())?;
+        let assessment =
+            rules.assess_today(&case.today, today_limits(rules, &case)).map_err(|error| error.to_string())?;
         let items = assessment
             .items
             .iter()

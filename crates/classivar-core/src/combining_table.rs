@@ -22,6 +22,8 @@
 //! rows hold the same rules the engine used before; a test compares the two over
 //! every combination of counts.
 
+pub mod explain;
+
 use crate::assess::Item;
 use crate::model::{Class, Direction, Strength};
 

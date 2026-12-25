@@ -11,8 +11,8 @@ use std::rc::Rc;
 
 use classivar_core::{
     Applied, Assessment, CaseFile, Category, Class, Condition, Consistency, Criterion, Direction, GeneDecision,
-    MAX_LAB_CHARS, MAX_REASON_CHARS, MAX_RECORDS, MAX_VARIANT_CHARS, Reason, RecordSource, Reevaluation, ReportDate,
-    RuleSet, SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
+    MAX_LAB_CHARS, MAX_REASON_CHARS, MAX_RECORDS, MAX_VARIANT_CHARS, RecordSource, Reevaluation, ReportDate, RuleSet,
+    SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
 };
 use std::path::PathBuf;
 

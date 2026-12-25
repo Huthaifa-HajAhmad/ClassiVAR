@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The browser's Result step says why today's class differs from an earlier report, change by change. You choose the report, or leave it on the latest one. When the report lists no criteria, the page says that it cannot know what changed.
+- The browser shows the 2015 combining table with today's evidence marked: which rows are met, and what a row still needs. Both explanations use the same words as the desktop app.
 - The browser app downloads about 830 KB less: an unused font is gone. The lookup service no longer offers MyVariant.info, which the browser had stopped using.
 - Earlier reports keep their date back to 1950. Before, a report from 1995 reopened as 2000 without a note, an exact date before 2000 made the file unreadable, and older ClinVar evaluation dates became "Date unknown". A saved year outside 1950 to 2100 is now refused with its number, never changed.
 - When a case opens and the only fitting PVS1 guide answer was filled in, the app says so.

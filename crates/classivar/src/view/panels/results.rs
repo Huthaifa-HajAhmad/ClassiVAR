@@ -103,7 +103,9 @@ impl Workbench {
         body.child(self.hero(result, variant, cx))
             .when(!self.review_first(), |body| body.children(self.review_strip(cx)))
             .child(self.explanation_grid(result, variant, cx))
-            .when(combining_table::is_shown(result), |body| body.child(self.table_disclosure(result, cx)))
+            .when(classivar_core::combining_table::explain::is_shown(result), |body| {
+                body.child(self.table_disclosure(result, cx))
+            })
             .into_any_element()
     }
 

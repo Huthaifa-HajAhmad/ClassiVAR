@@ -5,6 +5,8 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 mod carry;
+pub mod compare;
+pub mod compare_dto;
 pub mod dto;
 pub mod engine;
 mod explain;
@@ -47,6 +49,16 @@ pub fn criteria_json() -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn assess_case_json(case_json: &str) -> Result<String, JsValue> {
     engine::assess_case(case_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
+pub fn compare_reports_json(case_json: &str) -> Result<String, JsValue> {
+    compare::compare_reports(case_json).map_err(|e| JsValue::from_str(&e))
+}
+
+#[wasm_bindgen]
+pub fn combining_table_json(case_json: &str) -> Result<String, JsValue> {
+    compare::combining_table(case_json).map_err(|e| JsValue::from_str(&e))
 }
 
 #[wasm_bindgen]
