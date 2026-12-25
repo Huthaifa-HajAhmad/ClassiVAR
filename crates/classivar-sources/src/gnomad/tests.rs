@@ -49,6 +49,17 @@ fn recorded_ryr1_reply_reads_exome_counts_and_supported_predictors() {
     assert_eq!(items[2].text, "Computational prediction · score 0.00");
     assert_eq!(items[3].source, "Pangolin (gnomAD v4.1)");
     assert_eq!(items[3].text, "Computational prediction · score -0.0200");
+    let measures: Vec<_> = items.iter().map(|f| f.measure).collect();
+    assert_eq!(
+        measures,
+        [
+            Some(Measure::Frequency { value: 6.84339037983554e-7 }),
+            Some(Measure::Score { tool: Tool::Revel, value: 0.828 }),
+            Some(Measure::Score { tool: Tool::SpliceAi, value: 0.0 }),
+            Some(Measure::Score { tool: Tool::Pangolin, value: -0.02 }),
+        ],
+        "the numbers are the ones gnomAD sent, before rounding for the text"
+    );
     assert!(items.iter().all(|f| f.pmids.is_empty()));
 }
 
@@ -69,6 +80,12 @@ fn only_explicit_variant_not_found_reports_absence_and_errors_fail() {
     let absent = read_reply(200, ABSENT_JSON, cux2()).unwrap();
     assert_eq!(absent.len(), 1);
     assert!(absent[0].text.contains("Absent from gnomAD v4.1"));
+    assert_eq!(absent[0].measure, Some(Measure::Absent));
+    for damaged in ["high", "1.5"] {
+        assert!(read_reply(200, &RYR1_FIXTURE.replace("0.828", damaged), ryr1()).is_err(), "REVEL {damaged}");
+    }
+    let counts_only = read_reply(200, &RYR1_FIXTURE.replace("6.84339037983554e-7", "null"), ryr1()).unwrap();
+    assert_eq!(counts_only[0].measure, Some(Measure::Frequency { value: 1.0 / 1_461_264.0 }));
     assert!(read_reply(200, &RYR1_FIXTURE.replace("19-38500636-C-T", "19-38500637-C-T"), ryr1()).is_err());
     assert!(read_reply(200, &RYR1_FIXTURE.replace(r#""ac":1"#, r#""ac":2000000"#), ryr1()).is_err());
     assert!(read_reply(200, r#"{"errors":[{"message":"Internal error"}],"data":{"variant":null}}"#, cux2()).is_err());
@@ -85,12 +102,14 @@ fn reports_qc_filters_zero_coverage_and_listed_variant_without_counts() {
     let items = read_reply(200, filtered, ryr1()).unwrap();
     assert_eq!(items.len(), 1);
     assert!(items[0].text.contains("AN = 0"));
+    assert_eq!(items[0].measure, Some(Measure::NoCoverage));
     assert!(items[0].text.contains("[QC filters: AC0]"));
     let empty_listed =
         r#"{"data":{"variant":{"variant_id":"19-38500636-C-T","exome":null,"genome":null,"in_silico_predictors":[]}}}"#;
     let items = read_reply(200, empty_listed, ryr1()).unwrap();
     assert_eq!(items.len(), 1);
     assert!(items[0].text.contains("no exome or genome allele counts"));
+    assert_eq!(items[0].measure, Some(Measure::NoCoverage));
 }
 
 #[test]

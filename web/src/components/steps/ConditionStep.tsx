@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { subscribeLookupCache } from '../../lib/api';
 import { isMondoId, updateConditionWithDependencies } from '../../lib/caseHelpers';
 import {
-  parseGeneLookupSuggestions,
+  geneLookupSuggestions,
   suggestConditionsFromReports,
   suggestGenesForCase,
   type ConditionSuggestion,
@@ -178,7 +178,7 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
     response: Extract<LookupResponse, { ok: true }>,
   ) {
     if (activeLookupRef.current.tab !== endpoint || activeLookupRef.current.gene !== gene) return;
-    const single = parseGeneLookupSuggestions(endpoint, { ...response, data: [item] });
+    const single = geneLookupSuggestions(endpoint, { ...response, data: [item] });
     if (single.conditions[0]) handleApplyConditionSuggestion(single.conditions[0]);
     else if (single.inheritances[0]) {
       handleApplyInheritanceSuggestion(single.inheritances[0].inheritance, single.inheritances[0].source);

@@ -1,5 +1,5 @@
 import type { CachedFinding } from '../../lib/prefetch';
-import { scoreBadgeForItem } from '../../lib/scoreBadge';
+import { badgeForItem } from '../../lib/scoreBadge';
 import { IconExternalLink } from '../Icons';
 
 interface RetrievedContextStripProps {
@@ -20,7 +20,7 @@ export function RetrievedContextStrip({
         const chipLabel = /gnomad|protvar|vep/i.test(finding.title)
           ? finding.title
           : `${finding.title} (${finding.source})`;
-        const badge = scoreBadgeForItem(finding.title, finding.detail);
+        const badge = badgeForItem(finding);
         return (
           <div key={`${finding.endpoint}-${finding.title}-${idx}`} className="row" style={{ gap: '6px', flexWrap: 'wrap', alignItems: 'baseline' }}>
             <span className="code-chip neutral">{chipLabel}</span>

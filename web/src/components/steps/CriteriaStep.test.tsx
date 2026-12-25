@@ -1,3 +1,4 @@
+import { frequencyItem, scoreItem } from '../../test-fixtures/lookupItems';
 import { builtinRules, engineBytes } from '../../test-fixtures/engineBytes';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -227,12 +228,12 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
         const data =
           provider === 'gnomad'
             ? [
-                { title: 'gnomAD v4.1 exomes', detail: '1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes' },
-                { title: 'REVEL (gnomAD v4.1)', detail: 'Computational prediction · score 0.828' },
+                frequencyItem('gnomAD v4.1 exomes', 6.843e-7, '1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes'),
+                scoreItem('REVEL (gnomAD v4.1)', 'revel', 0.828),
               ]
             : provider === 'protvar'
-              ? [{ title: 'AlphaMissense (ProtVar)', detail: 'CUX2 O14529 (Tyr93His): 0.8583 (PATHOGENIC)' }]
-              : [{ title: 'REVEL (Ensembl VEP)', detail: 'CUX2 NM_015267.4: score 0.828' }];
+              ? [scoreItem('AlphaMissense (ProtVar)', 'alphamissense', 0.8583, 'CUX2 O14529 (Tyr93His): 0.8583 (PATHOGENIC)')]
+              : [scoreItem('REVEL (Ensembl VEP)', 'revel', 0.828)];
         return {
           ok: true,
           status: 200,

@@ -14,8 +14,17 @@ axum = { version = "0.8", default-features = false, features = ["http1", "json",
 classivar-core = { path = "../classivar-core" }
 classivar-sources = { path = "../classivar-sources" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+ts-rs = { version = "12.0.1", optional = true }
 
 [dev-dependencies]
+serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
+
+[features]
+# Only for the `lookup_types` example, which writes `web/src/generated/lookup.ts`.
+ts = ["dep:ts-rs", "classivar-sources/ts"]
+
+[[example]]
+name = "lookup_types"
+required-features = ["ts"]

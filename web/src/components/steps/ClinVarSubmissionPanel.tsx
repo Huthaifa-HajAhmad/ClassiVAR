@@ -18,7 +18,7 @@ import {
 import type {
   CachedLookupEntry,
   CaseFile,
-  ClinVarSubmissionItem,
+  Submission,
   LookupItem,
   LookupResponse,
 } from '../../lib/types';
@@ -73,7 +73,7 @@ function ClinVarSubmissionPanelInner({
   const room = Math.max(0, MAX_RECORDS - caseFile.records.length);
   const okResponse = cachedEntry?.response ?? null;
   const structuredItems = useMemo(
-    () => (okResponse?.data ?? []).filter((i): i is LookupItem & { submission: ClinVarSubmissionItem } => Boolean(i.submission)),
+    () => (okResponse?.data ?? []).filter((i): i is LookupItem & { submission: Submission } => Boolean(i.submission)),
     [okResponse],
   );
   const submissions = useMemo(() => structuredItems.map((i) => i.submission), [structuredItems]);

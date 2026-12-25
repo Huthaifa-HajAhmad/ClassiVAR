@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The lookup service sends scores, frequencies and gene ratings as typed values. The browser no longer searches sentences for numbers. G2P records now suggest their inheritance, which the browser did not read before. A PanelApp panel that lists both one-copy and two-copy inheritance no longer suggests "Semidominant": the inheritance stays open for you, as in the desktop app. Update the browser app and the lookup service together.
 - Rules 0.17.0-draft, still UNVERIFIED: the five double-counting cautions are now part of the rule file. The file also describes the five safety rules that the program always applies, such as showing a pathogenic result as VUS when the gene link is doubtful. A reviewer signs each one. No class or warning changed. A custom rule file must contain both sections (`[[double_counted_pairs]]` and `[[safety_rules]]`).
 - Rules 0.16.0-draft, still UNVERIFIED: the 2015 combining table is now part of the rule file, with a source for every row and a separate sign-off for each of the three later additions. No class changed. A custom rule file must contain the table (`[[combining_table]]`); a file without it is refused.
 - A saved case records a fingerprint (SHA-256 hash) of the rule file. When a file has the same version but is not identical, the app says that classes may differ. A case saved before this change opens normally and says "Rule fingerprint unknown". Older versions of the app refuse files that carry a fingerprint.

@@ -32,6 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts/third-party-notices.ps1   # aft
 npm --prefix web ci                                    # once, and after package-lock.json changes
 powershell -ExecutionPolicy Bypass -File crates/classivar-wasm/build-wasm.ps1   # after changing Rust or rules; the web tests need it
 cargo run -p classivar-wasm --features ts --example ts_types > web/src/generated/engine.ts   # after changing a DTO or a saved-case type (use Git Bash: PowerShell writes a BOM)
+cargo run -p classivar-api --features ts --example lookup_types > web/src/generated/lookup.ts   # after changing what the lookup service sends (Git Bash)
 npm --prefix web run dev                               # browser app on port 5173; lookups also need: cargo run -p classivar-api
 npm --prefix web test                                  # also: run lint, run unused, run typecheck, run build
 python -B web/tests/e2e/run.py                         # offline browser tests of the built app (needs Playwright; headless)
@@ -84,7 +85,8 @@ Key types: `RuleSet` → `Applied` → `Assessment` (`class()`, `points_class`, 
 - The debug build once overflowed the 1 MB Windows stack. Keep render functions small; `build.rs` requests 16 MB as a second safety net.
 - Saved case files contain variant, gene and lab history. `*.classivar.json` is git-ignored; keep it that way. `CaseFile::from_json` caps field lengths and the record count. The variant, lab-name and year limits are public constants in `case.rs` that the app types against, so there is one number to change. The gene symbol shape is `classivar_sources::is_gene_symbol`.
 - The browser shows what the engine says. No points, class limits, predictor limits or lists of criteria in `web/src`: ask `rulesBundle`, `reviewPlan`, `readPredictor` or `assess`. `web/src/lib/noClinicalNumbers.test.ts` fails on a copy. A rule both apps need goes in `classivar-core`, once.
-- Never edit `web/src/generated/engine.ts` by hand; `check_quality.py reports` fails when it is stale.
+- Never edit `web/src/generated/*.ts` by hand; `check_quality.py reports` fails when one is stale.
+- A number from a source reaches a screen as `Finding::measure`, never by searching the text.
 - Every crate refuses `unsafe`, and `unwrap`, `expect` and `panic!` outside tests. A new crate needs `[lints] workspace = true` and the `cfg_attr` line at the top of its root file.
 - A changed rule needs a new rule version, named in `docs/ROADMAP.md`; `scripts/check_repo.py` fails otherwise.
 - Layering: nothing under `view/` outside tests names `ureq`, `std::net`, `toml::` or `RuleSet::parse`; `view/layering.rs` fails the gate if it does. Fetch through `classivar-sources`; read rule files only in `rule_file.rs`/`main.rs`.

@@ -1,5 +1,5 @@
-import type { EvidenceReading } from '../generated/engine';
-import { readPredictor } from '../reviewEngine';
+import type { GeneLink, LookupItem, Measure, Support, Tool } from '../generated/lookup';
+import { readPredictor, rulesBundle } from '../reviewEngine';
 
 export interface ScoreBadge {
   label: string;
@@ -18,91 +18,53 @@ function formatStrength(raw: string): string {
   return STRENGTH_LABELS[raw] ?? raw;
 }
 
-function matchNumber(detail: string, pattern: RegExp): { text: string; value: number } | null {
-  const text = detail.match(pattern)?.[1];
-  const value = Number(text);
-  return text && Number.isFinite(value) ? { text, value } : null;
-}
-
-/** A number as the sources write it, also with an exponent (`1.0e-2` is 0.01). */
-const NUMBER = String.raw`(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)`;
-const AFTER_SCORE = new RegExp(String.raw`score\s+${NUMBER}`, 'i');
+const PREFIXES: Partial<Record<Tool, string>> = { spliceai: 'Δ ', pangolin: 'Δ ', cadd: 'PHRED ' };
 
 /** The class of a calibrated score comes from the active rules, never from numbers in this file. */
-function badgeFromCalibrated(
-  id: 'revel' | 'alphamissense' | 'spliceai',
-  num: { text: string; value: number },
-  prefix = '',
-): ScoreBadge {
-  let reading: EvidenceReading | null;
-  try {
-    reading = readPredictor(id, num.value);
-  } catch {
-    // The active rules have no table for this tool: show the score alone.
-    return { label: `${prefix}${num.text}`, cls: 'neutral' };
+function scoreBadge(tool: Tool, value: number): ScoreBadge {
+  const prefix = PREFIXES[tool] ?? '';
+  if (!rulesBundle().helpers.predictors.some(({ id }) => id === tool)) {
+    // The active rules have no limits for this tool. A colour would suggest a class.
+    return { label: `${prefix}${Number(value.toPrecision(4))}`, cls: 'neutral' };
   }
-  if (!reading) return { label: `${prefix}${num.text} · Indeterminate`, cls: 'panel-amber' };
+  const reading = readPredictor(tool, value);
+  // Shown exactly: a rounded score could look like the limit it did not reach.
+  const score = `${prefix}${value}`;
+  if (!reading) return { label: `${score} · Indeterminate`, cls: 'panel-amber' };
   const words = `${reading.code} ${formatStrength(reading.strength)}`;
   return {
-    label: prefix ? `${prefix}${num.text} · ${words}` : words,
+    label: prefix ? `${score} · ${words}` : words,
     cls: reading.code.startsWith('P') ? 'panel-red' : 'panel-green',
   };
 }
 
-/** Tools without a calibrated table in the rules: the score is shown without a colour that would suggest a class. */
-const REFERENCE_TOOLS = [
-  { tool: 'cadd', score: new RegExp(String.raw`(?:score|PHRED)\s+${NUMBER}`, 'i'), prefix: 'PHRED ' },
-  { tool: 'popeve', score: AFTER_SCORE, prefix: '' },
-  { tool: 'esm-1v', score: AFTER_SCORE, prefix: '' },
-  { tool: 'eve', score: AFTER_SCORE, prefix: '' },
-  { tool: 'pangolin', score: AFTER_SCORE, prefix: 'Δ ' },
-] as const;
-
-function predictorBadge(lowerTitle: string, detail: string): ScoreBadge | null {
-  if (lowerTitle.startsWith('revel')) {
-    const n = matchNumber(detail, AFTER_SCORE);
-    return n ? badgeFromCalibrated('revel', n) : null;
+function measureBadge(measure: Measure): ScoreBadge | null {
+  switch (measure.kind) {
+    case 'score':
+      return scoreBadge(measure.tool, measure.value);
+    case 'frequency':
+      return { label: `AF ${measure.value === 0 ? '0' : measure.value.toExponential(3)}`, cls: 'neutral' };
+    case 'absent':
+      return { label: 'Absent · 0 alleles', cls: 'panel-amber' };
+    case 'no_coverage':
+      return { label: 'AN = 0 · No coverage', cls: 'panel-amber' };
+    case 'citations':
+      return null;
   }
-  if (lowerTitle.startsWith('alphamissense')) {
-    const n = matchNumber(detail, new RegExp(String.raw`(?:score\s+|:\s*)${NUMBER}`, 'i'));
-    return n ? badgeFromCalibrated('alphamissense', n) : null;
-  }
-  if (lowerTitle.startsWith('spliceai')) {
-    const n = matchNumber(detail, new RegExp(String.raw`(?:max delta|score)\s+${NUMBER}`, 'i'));
-    return n ? badgeFromCalibrated('spliceai', n, 'Δ ') : null;
-  }
-  const reference = REFERENCE_TOOLS.find(({ tool }) => lowerTitle.startsWith(tool));
-  const n = reference && matchNumber(detail, reference.score);
-  return n ? { label: `${reference.prefix}${n.text}`, cls: 'neutral' } : null;
 }
 
-function gnomadBadge(detail: string): ScoreBadge | null {
-  if (/absent from gnomad/i.test(detail)) return { label: 'Absent · 0 alleles', cls: 'panel-amber' };
-  if (/AN = 0|no exome or genome allele counts/i.test(detail)) {
-    return { label: 'AN = 0 · No coverage', cls: 'panel-amber' };
-  }
-  const frequency = matchNumber(detail, /AF\s+([0-9.eE+-]+)/);
-  return frequency && { label: `AF ${frequency.text}`, cls: 'neutral' };
+const SUPPORT_COLOURS: Record<Support, ScoreBadge['cls']> = {
+  high: 'panel-green',
+  some: 'panel-amber',
+  low: 'panel-red',
+  unknown: 'neutral',
+};
+
+function ratingBadge({ rating, support }: GeneLink): ScoreBadge | null {
+  return rating ? { label: rating, cls: SUPPORT_COLOURS[support] } : null;
 }
 
-const RATINGS = [
-  { words: /\b(green\s*\(high\)|definitive|strong)\b/i, cls: 'panel-green' },
-  { words: /\b(amber\s*\([^)]+\)|amber|moderate|limited)\b/i, cls: 'panel-amber' },
-  { words: /\b(red\s*\([^)]+\)|red|disputed|refuted)\b/i, cls: 'panel-red' },
-] as const;
-
-function ratingChipClass(detail: string): ScoreBadge | null {
-  for (const { words, cls } of RATINGS) {
-    const label = detail.match(words)?.[1];
-    if (label) return { label, cls };
-  }
-  return null;
-}
-
-export function scoreBadgeForItem(title: string, detail: string): ScoreBadge | null {
-  const lowerTitle = title.trim().toLowerCase();
-  const pred = predictorBadge(lowerTitle, detail);
-  if (pred) return pred;
-  if (lowerTitle.startsWith('gnomad')) return gnomadBadge(detail);
-  return ratingChipClass(detail);
+export function badgeForItem({ measure, gene_link }: Pick<LookupItem, 'measure' | 'gene_link'>): ScoreBadge | null {
+  if (measure) return measureBadge(measure);
+  return gene_link ? ratingBadge(gene_link) : null;
 }

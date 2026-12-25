@@ -5,7 +5,6 @@ use classivar_core::{Condition, Inheritance, MAX_CONDITION_CHARS};
 use classivar_sources::allele_registry::{self, Lookup as Found};
 use classivar_sources::clingen::Curation;
 
-use super::clinvar_records::decision_for_validity;
 use super::*;
 
 /// Did this ClinGen curation supply the case's current condition? The same disease (its
@@ -182,7 +181,7 @@ impl Workbench {
         let name = condition.name.clone();
         self.variant.condition = Some(condition);
         self.variant.condition_input.update(cx, |input, cx| input.set_value(name.clone(), window, cx));
-        let decision = decision_for_validity(&curation.classification);
+        let decision = curation.suggested_decision();
         self.gene_link = decision;
         self.file_status = Some(Status::done(format!(
             "Condition set to {name} ({}). ClinGen rates the link {}, so the gene answer is now \"{}\". Change it if you disagree.",

@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 
-use classivar_core::{Condition, GeneDecision, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_SOURCE_CHARS, RecordSource};
+use classivar_core::{Condition, MAX_CONDITION_CHARS, MAX_LAB_CHARS, MAX_SOURCE_CHARS, RecordSource};
 use classivar_sources::clinvar::{ClinVarSubmission, ClinVarVariation};
 
 use super::{Evidence, Record};
@@ -147,18 +147,6 @@ pub(super) fn import_summary(plan: &ImportPlan, accession: &str) -> String {
     parts.join(" ")
 }
 
-/// A suggested answer on the gene-disease link from a ClinGen rating. Definitive,
-/// Strong and Moderate suggest "established"; Limited, Disputed, Refuted and "No
-/// Known Disease Relationship" suggest "not established" (a gene of uncertain
-/// significance). The curator can change it; the screen says where it came from.
-pub(super) fn decision_for_validity(classification: &str) -> GeneDecision {
-    match classification {
-        "Definitive" | "Strong" | "Moderate" => GeneDecision::Established,
-        "Limited" | "Disputed" | "Refuted" | "No Known Disease Relationship" => GeneDecision::NotEstablished,
-        _ => GeneDecision::NotDecided,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use classivar_core::{Class, Condition, Inheritance};
@@ -266,15 +254,6 @@ mod tests {
     }
 
     #[test]
-    fn clingen_ratings_suggest_an_answer_and_unknown_ones_suggest_none() {
-        assert_eq!(decision_for_validity("Definitive"), GeneDecision::Established);
-        assert_eq!(decision_for_validity("Moderate"), GeneDecision::Established);
-        assert_eq!(decision_for_validity("Limited"), GeneDecision::NotEstablished);
-        assert_eq!(decision_for_validity("Refuted"), GeneDecision::NotEstablished);
-        assert_eq!(decision_for_validity("Something new"), GeneDecision::NotDecided);
-    }
-
-    #[test]
     fn imported_narrative_and_pubmed_ids_are_bounded_and_kept_separate_from_scored_criteria() {
         let xml = include_str!("../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
         let ids: String = (1..=30).map(|id| format!(r#"<Citation><ID Source="PubMed">{id}</ID></Citation>"#)).collect();
@@ -293,7 +272,7 @@ mod tests {
 
     #[test]
     fn brca1_fixture_import_survives_save_and_reopen_without_scoring_mentions() {
-        use classivar_core::{CASE_FORMAT, CaseFile, RuleSet, SavedRecord};
+        use classivar_core::{CASE_FORMAT, CaseFile, GeneDecision, RuleSet, SavedRecord};
 
         const VCV17677: &str = include_str!("../../../classivar-sources/tests/fixtures/clinvar-vcv000017677.xml");
         let rules = RuleSet::builtin().unwrap();

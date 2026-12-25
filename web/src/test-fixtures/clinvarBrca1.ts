@@ -1,11 +1,11 @@
-import type { ClinVarSubmissionItem } from '../lib/types';
+import type { Submission } from '../lib/types';
 
 /**
  * Real published BRCA1 VCV000017677 ClinVar submissions mirroring
  * crates/classivar-sources/tests/fixtures/clinvar-vcv000017677.xml.
  * Test fixture ONLY.
  */
-export const BRCA1_VCV17677_SUBMISSIONS: ClinVarSubmissionItem[] = [
+export const BRCA1_VCV17677_SUBMISSIONS: Submission[] = [
   {
     accession: 'SCV000212010',
     submitter: 'Institute of Human Genetics, Medical University Innsbruck',

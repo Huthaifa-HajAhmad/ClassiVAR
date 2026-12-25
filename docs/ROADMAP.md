@@ -35,7 +35,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 ### 4. Turn lookups into usable values
 
-- [ ] The lookup service sends numbers as numbers, with their unit and source, not inside a sentence.
+- [x] The lookup service sends numbers as numbers, with their tool or kind, not inside a sentence. The TypeScript types are generated from the Rust ones.
 - [ ] A found frequency or score can fill the matching worksheet. The curator still applies it.
 - [ ] Ask for one prediction tool before showing strengths. Seeing all of them first invites picking the one that fits (Pejaver 2022 asks for one tool chosen in advance).
 - [ ] Small insertions and deletions, not only single-base changes.

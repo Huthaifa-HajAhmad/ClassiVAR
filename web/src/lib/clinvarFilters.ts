@@ -1,6 +1,6 @@
 import { MAX_PUBMED_ID_CHARS } from '../generated/engine';
 import { compareConditions } from './caseHelpers';
-import type { ClinVarSubmissionItem, Condition, Inheritance } from './types';
+import type { Submission, Condition, Inheritance } from './types';
 
 
 export type ClinVarClassFilter = 'all' | 'classified' | 'pathogenic' | 'vus' | 'benign' | 'unclassified';
@@ -26,9 +26,9 @@ export function isValidPubmedId(id: string): boolean {
 }
 
 export function filterClinVarSubmissions(
-  submissions: ClinVarSubmissionItem[],
+  submissions: Submission[],
   options: ClinVarFilterOptions,
-): ClinVarSubmissionItem[] {
+): Submission[] {
   const needle = options.search.trim().toLowerCase();
   return submissions.filter((sub) => {
     if (needle) {
@@ -93,7 +93,7 @@ export function clinvarAccessionUrl(accession: string): string | null {
     : null;
 }
 
-export function clinvarSubmissionUrl(sub: ClinVarSubmissionItem): string | null {
+export function clinvarSubmissionUrl(sub: Submission): string | null {
   if (sub.source_url && /^https:\/\/www\.ncbi\.nlm\.nih\.gov\/clinvar\//i.test(sub.source_url)) {
     return sub.source_url;
   }
