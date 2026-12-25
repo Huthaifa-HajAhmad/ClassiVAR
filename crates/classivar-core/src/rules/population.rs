@@ -222,6 +222,14 @@ impl RuleSet {
         if facts.absent {
             return finding(self.reading("PM2", Strength::Supporting), "Absent from the population data.".into());
         }
+        // Zero can mean "not seen in many people" or "nobody was tested here". Only the curator can tell.
+        if facts.frequency == Some(0.0) {
+            return finding(
+                None,
+                "A frequency of 0 counts only at a well covered site. If it is, answer that the variant is absent."
+                    .into(),
+            );
+        }
         let recessive = facts.inheritance == Some(Inheritance::AutosomalRecessive);
         match (facts.gene_pm2, facts.frequency.filter(|&f| zero_to_one(f))) {
             (Some(limit), Some(frequency)) if frequency <= limit => finding(

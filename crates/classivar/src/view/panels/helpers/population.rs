@@ -305,7 +305,8 @@ mod tests {
         let facts = population_facts(&zero_pm2, false, Inheritance::AutosomalRecessive).unwrap();
         let findings = rules().read_population(&facts, false).unwrap();
         let pm2 = findings.iter().find(|f| f.code == "PM2").unwrap();
-        assert_eq!(pm2.reading.as_ref().map(|r| r.strength), Some(Strength::Supporting));
+        assert_eq!(facts.gene_pm2, Some(0.0));
+        assert!(pm2.reading.is_none() && pm2.why.contains("absent"), "{}", pm2.why);
     }
 
     #[test]

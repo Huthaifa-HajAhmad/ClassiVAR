@@ -60,7 +60,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 Every change to points, limits, classes, exclusive pairs or guide strengths is listed here with its source and its test. Changes before 25 December 2026 are in [the history file](history/ROADMAP-until-2026-12.md).
 
-- **Rules 0.15.2-draft (2026-12-25): an entered PM2 gene limit counts for every inheritance.** Before, the population worksheet ignored it unless the disease was recessive. Sources: the ClinGen PTEN panel (Mester 2018, below 0.00001) and the MYH7 panel (Kelly 2018, below 0.004%), both for dominant disease. The strength stays Supporting. Without an entered limit nothing changed. Test: `a_panels_pm2_limit_counts_whatever_the_inheritance`.
+- **Rules 0.15.2-draft (2026-12-25): an entered PM2 gene limit counts for every inheritance.** Before, the population worksheet ignored it unless the disease was recessive. Sources: the ClinGen PTEN panel (Mester 2018, below 0.00001) and the MYH7 panel (Kelly 2018, below 0.004%), both for dominant disease. The strength stays Supporting. A typed frequency of 0 gives PM2 only when the curator also answers that the variant is absent, because 0 can mean that nobody was tested at the site. Without an entered limit no reading changed. Tests: `a_frequency_of_zero_is_pm2_only_when_absence_is_confirmed`, `a_panels_pm2_limit_counts_whatever_the_inheritance`.
 
 ## Research backlog
 
