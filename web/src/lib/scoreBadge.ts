@@ -1,6 +1,5 @@
-import type { EvidenceReading } from '../generated/engine';
 import type { GeneLink, LookupItem, Measure, Support, Tool } from '../generated/lookup';
-import { readPredictor } from '../reviewEngine';
+import { readPredictor, rulesBundle } from '../reviewEngine';
 
 export interface ScoreBadge {
   label: string;
@@ -24,13 +23,11 @@ const PREFIXES: Partial<Record<Tool, string>> = { spliceai: 'Δ ', pangolin: 'Δ
 /** The class of a calibrated score comes from the active rules, never from numbers in this file. */
 function scoreBadge(tool: Tool, value: number): ScoreBadge {
   const prefix = PREFIXES[tool] ?? '';
-  let reading: EvidenceReading | null;
-  try {
-    reading = readPredictor(tool, value);
-  } catch {
-    // The active rules have no table for this tool. A colour would suggest a class.
+  if (!rulesBundle().helpers.predictors.some(({ id }) => id === tool)) {
+    // The active rules have no limits for this tool. A colour would suggest a class.
     return { label: `${prefix}${Number(value.toPrecision(4))}`, cls: 'neutral' };
   }
+  const reading = readPredictor(tool, value);
   // Shown exactly: a rounded score could look like the limit it did not reach.
   const score = `${prefix}${value}`;
   if (!reading) return { label: `${score} · Indeterminate`, cls: 'panel-amber' };
