@@ -67,9 +67,10 @@ pub const MAX_LAB_CHARS: usize = 60;
 const MAX_TIER_CHARS: usize = 40;
 /// The longest accession, review status, date or criteria text of an imported record.
 pub const MAX_SOURCE_CHARS: usize = 300;
-// The range the year buttons use; a file from elsewhere gets the same range.
-/// The earliest and latest year of an earlier record.
-pub const MIN_YEAR: u16 = 2000;
+/// The earliest and latest year of an earlier record. A saved year outside the range is
+/// refused, never moved into it. ClinVar gives literature records the date of their paper,
+/// and papers on single gene variants start in the 1950s.
+pub const MIN_YEAR: u16 = 1950;
 pub const MAX_YEAR: u16 = 2100;
 
 /// The first thing a file must say: its layout version.

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Earlier reports keep their date back to 1950. Before, a report from 1995 reopened as 2000 without a note, an exact date before 2000 made the file unreadable, and older ClinVar evaluation dates became "Date unknown". A saved year outside 1950 to 2100 is now refused with its number, never changed.
+- When a case opens and the only fitting PVS1 guide answer was filled in, the app says so.
+- An SPDI insertion with an empty deleted part, such as `NC_000017.11:43057062::G`, can be looked up. An SPDI that gives only a deleted length asks for the bases.
+- In the browser, Undo takes back a whole typed text instead of one letter. A one-second pause or another edit starts a new step.
+- In the browser, an earlier report can record a strength above today's limit, such as PM2 at Moderate from before 2020.
+- The browser reads a prediction score written with an exponent (`1.0e-2`) as the number it is.
+- The browser population worksheet asks for "Alleles tested in that group (allele number)". The old label, "Observed alleles", could be read as the variant's own count.
+
 - The browser reads variant descriptions exactly as the desktop does. Its score badges, points and review groups come from the loaded rules, also for a custom rule file. A genome build written after the protein change is read, no longer ignored. Prediction scores without a sourced limit no longer have a colour.
 - A damaged case file is refused with the name of the wrong field. Unknown fields in a saved identity are no longer dropped silently.
 - In a narrow desktop window, Page Up, Page Down, Home and End scroll the criteria again after the Result step was open.

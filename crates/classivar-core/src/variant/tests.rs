@@ -78,6 +78,19 @@ fn positions_are_written_as_genomic_hgvs_on_the_chosen_build() {
 }
 
 #[test]
+fn an_spdi_insertion_with_nothing_deleted_is_written_as_an_insertion() {
+    let query = parse("NC_000017.11:43057062::G").unwrap().query(None);
+    assert_eq!(query, Ok(RegistryQuery::Hgvs("NC_000017.11:g.43057062_43057063insG".into())));
+}
+
+#[test]
+fn an_spdi_with_a_deleted_length_asks_for_the_bases() {
+    let problem = parse("NC_000017.11:43057062:2:G").unwrap().query(None).unwrap_err();
+    assert_eq!(problem, QueryProblem::DeletedLength);
+    assert!(problem.message().contains("deleted bases"));
+}
+
+#[test]
 fn spdi_counts_from_zero_and_is_written_like_a_position() {
     assert_eq!(hgvs("NC_000017.11:43057062:T:TG", None), "NC_000017.11:g.43057063_43057064insG");
     assert_eq!(hgvs("NC_000007.14:140753335:A:T", None), "NC_000007.14:g.140753336A>T");

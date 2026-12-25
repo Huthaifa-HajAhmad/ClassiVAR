@@ -31,6 +31,13 @@ describe('scoreBadgeForItem', () => {
     });
   });
 
+  it('reads a score written with an exponent as the number it is', () => {
+    expect(scoreBadgeForItem('REVEL (Ensembl VEP)', 'score 1.0e-2')).toEqual(
+      scoreBadgeForItem('REVEL (Ensembl VEP)', 'score 0.010'),
+    );
+    expect(scoreBadgeForItem('AlphaMissense (ProtVar)', 'CUX2: 9.0E-2 (BENIGN)')?.cls).toBe('panel-green');
+  });
+
   it('shows tools without a calibrated table as a plain number, with no colour that suggests a class', () => {
     const neutral = (label: string) => ({ label, cls: 'neutral' });
     expect(scoreBadgeForItem('CADD (ProtVar)', 'CUX2 · PHRED-scaled score 26.6')).toEqual(neutral('PHRED 26.6'));

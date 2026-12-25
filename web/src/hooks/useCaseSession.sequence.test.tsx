@@ -38,6 +38,8 @@ const RYR1_CRITERIA: readonly { code: string; strengths: readonly Strength[] }[]
 const SEQUENCE_COUNT = 40;
 const STEPS_PER_SEQUENCE = 25;
 const BASE_SEED = 0x20261223;
+// 1,000 scored steps take 4 to 6 seconds on a laptop; the default limit is 5.
+const SEQUENCE_TIMEOUT_MS = 30_000;
 
 interface Model {
   caseFile: CaseFile;
@@ -258,5 +260,5 @@ describe('useCaseSession seeded sequences (real WASM engine)', () => {
       }
       unmount();
     }
-  });
+  }, SEQUENCE_TIMEOUT_MS);
 });

@@ -127,7 +127,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     render(<Harness initial={initial} />);
 
     await user.type(screen.getByLabelText(/highest continental allele frequency/i), '0.08');
-    await user.type(screen.getByLabelText(/observed alleles/i), '10000');
+    await user.type(screen.getByLabelText(/alleles tested/i), '10000');
 
     expect(await screen.findByText(/PM2 is applied and cannot be used with BA1/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^keep pm2/i }));

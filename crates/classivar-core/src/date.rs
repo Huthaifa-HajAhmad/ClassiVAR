@@ -54,7 +54,10 @@ impl TryFrom<SavedDate> for ReportDate {
     type Error = String;
     fn try_from(d: SavedDate) -> Result<Self, String> {
         match d {
-            SavedDate::Year(y) => Ok(Self::year(y.clamp(crate::MIN_YEAR, crate::MAX_YEAR))),
+            SavedDate::Year(y) if (crate::MIN_YEAR..=crate::MAX_YEAR).contains(&y) => Ok(Self::year(y)),
+            SavedDate::Year(y) => {
+                Err(format!("The report year {y} is not between {} and {}", crate::MIN_YEAR, crate::MAX_YEAR))
+            }
             SavedDate::Unknown(()) => Ok(Self(0, 0, 0)),
             SavedDate::Exact(s) => {
                 let d = Self::from_evaluation(Some(&s));

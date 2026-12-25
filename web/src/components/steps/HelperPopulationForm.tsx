@@ -43,7 +43,7 @@ export function PopulationHelperForm({
     const posFrac = (raw: string, label: string, example: string) =>
       parseOptionalNumber(raw, label, { min: 0, max: 1, exclusiveMin: true, example });
     const pFreq = frac(frequency, 'Highest continental allele frequency', '0.0004');
-    const pAlleles = parseOptionalCount(alleles, 'Observed alleles', {
+    const pAlleles = parseOptionalCount(alleles, 'Alleles tested', {
       max: SAFE_COUNT_MAX,
       example: '30000',
     });
@@ -130,7 +130,7 @@ export function PopulationHelperForm({
           />
         </label>
         <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Observed alleles
+          Alleles tested in that group (allele number)
           <input
             id="helper-pop-alleles"
             className="input"
@@ -138,7 +138,7 @@ export function PopulationHelperForm({
             min="0"
             value={alleles}
             onChange={(e) => setAlleles(e.target.value)}
-            aria-label="Observed alleles"
+            aria-label="Alleles tested in that group (allele number)"
           />
         </label>
         <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

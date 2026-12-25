@@ -87,17 +87,19 @@ fn strength_today(rules: &RuleSet, criterion: &Criterion, recorded: Strength) ->
 pub fn open_notes(changes: &[Change]) -> Vec<String> {
     changes
         .iter()
-        .filter_map(|change| match change {
-            Change::Lowered { code, to } => Some(format!("{code} lowered to {}.", to.label())),
-            Change::Dropped(code) => Some(format!("{code} (criterion no longer exists, dropped)")),
-            Change::NeedsGuide(code) => Some(format!("{code} needs its strength guide answered again.")),
+        .map(|change| match change {
+            Change::Lowered { code, to } => format!("{code} lowered to {}.", to.label()),
+            Change::Dropped(code) => format!("{code} (criterion no longer exists, dropped)"),
+            Change::NeedsGuide(code) => format!("{code} needs its strength guide answered again."),
             Change::NeedsGeneLevel(code) => {
-                Some(format!("{code} needs its gene-level question answered (new in rules 0.14)."))
+                format!("{code} needs its gene-level question answered (new in rules 0.14).")
             }
             Change::UnsupportedStrength { code, strength } => {
-                Some(format!("{code} at {} has no allowed strength no stronger than it.", strength.label()))
+                format!("{code} at {} has no allowed strength no stronger than it.", strength.label())
             }
-            Change::GuideRebuilt(_) => None,
+            Change::GuideRebuilt(code) => {
+                format!("{code} had no saved strength-guide answer. The only answer that fits was filled in; check it.")
+            }
         })
         .collect()
 }
@@ -147,7 +149,15 @@ mod tests {
         ]);
         assert_eq!(today.len(), 2);
         assert!(today.iter().all(|(code, choice)| code == "PVS1" && choice.situation.is_some()));
-        assert!(open_notes(&changes).is_empty(), "{changes:?}");
+        assert_eq!(changes, [Change::GuideRebuilt("PVS1".into())], "only the entry without an answer was rebuilt");
+    }
+
+    #[test]
+    fn a_rebuilt_guide_answer_is_announced() {
+        let (_, changes) = carry(&[Applied::new("PVS1", Strength::Supporting).with_gene_level("established")]);
+        let notes = open_notes(&changes);
+        assert_eq!(notes.len(), 1, "{changes:?}");
+        assert!(notes[0].starts_with("PVS1") && notes[0].contains("check"), "{notes:?}");
     }
 
     #[test]

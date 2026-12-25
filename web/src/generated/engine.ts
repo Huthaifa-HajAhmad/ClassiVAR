@@ -211,7 +211,11 @@ export type CriterionGeneLevel = { id: string, label: string, };
 
 export type ClassMinPoints = { pathogenic: number, likelyPathogenic: number, vus: number, likelyBenign: number, };
 
-export type Criterion = { code: string, title: string, description: string, strengths: Array<Strength>, defaultStrength: Strength, discouraged: boolean, guides: Array<CriterionGuide>, geneLevels: Array<CriterionGeneLevel>, };
+export type Criterion = { code: string, title: string, description: string, strengths: Array<Strength>, 
+/**
+ * Every strength an earlier report may have recorded, also those above today's limit.
+ */
+recordedStrengths: Array<Strength>, defaultStrength: Strength, discouraged: boolean, guides: Array<CriterionGuide>, geneLevels: Array<CriterionGeneLevel>, };
 
 export type AssessmentItem = { code: string, points: number, counted: boolean, };
 
@@ -246,7 +250,7 @@ export type GuideDetail = { id: string, label: string, situation: string, streng
 
 export type GeneLevelDetail = { id: string, label: string, situation: string, steps: number | null, };
 
-export type CriterionDetail = { code: string, direction: string, title: string, description: string, strengths: Array<Strength>, points: { [key in string]: number }, defaultStrength: Strength, maxStrength: Strength | null, originalStrength: Strength | null, source: string, strengthSource: string, discouraged: boolean, note: string | null, guideSource: string | null, geneLevelSource: string | null, guides: Array<GuideDetail>, geneLevels: Array<GeneLevelDetail>, };
+export type CriterionDetail = { code: string, direction: string, title: string, description: string, strengths: Array<Strength>, recordedStrengths: Array<Strength>, points: { [key in string]: number }, defaultStrength: Strength, maxStrength: Strength | null, originalStrength: Strength | null, source: string, strengthSource: string, discouraged: boolean, note: string | null, guideSource: string | null, geneLevelSource: string | null, guides: Array<GuideDetail>, geneLevels: Array<GeneLevelDetail>, };
 
 export type RuleFact = { id: string, question: string, answers: Array<string>, };
 
@@ -326,5 +330,5 @@ export const MAX_SOURCE_CHARS = 300;
 export const MAX_NARRATIVE_CHARS = 2000;
 export const MAX_PUBMED_IDS = 20;
 export const MAX_PUBMED_ID_CHARS = 12;
-export const MIN_YEAR = 2000;
+export const MIN_YEAR = 1950;
 export const MAX_YEAR = 2100;

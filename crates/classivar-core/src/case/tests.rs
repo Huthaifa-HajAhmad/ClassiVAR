@@ -470,19 +470,23 @@ fn a_file_with_too_many_records_is_refused() {
 }
 
 #[test]
-fn the_record_years_are_brought_into_the_typing_range() {
-    let mut case = sample();
-    case.records[0].year = crate::ReportDate::year(1990);
-    case.records.push(SavedRecord {
-        label: "Future".into(),
-        year: crate::ReportDate::year(2200),
-        ..sample().records[1].clone()
-    });
-    let opened = CaseFile::from_json(&case.to_json(), rules()).unwrap();
-    assert_eq!(
-        (opened.records[0].year, opened.records[2].year),
-        (crate::ReportDate::year(2000), crate::ReportDate::year(2100))
-    );
+fn a_report_date_from_before_2000_opens_unchanged() {
+    for saved in ["1995", "\"1995-06-30\""] {
+        let mut json: serde_json::Value = serde_json::from_str(&sample().to_json()).unwrap();
+        json["records"][0]["year"] = serde_json::from_str(saved).unwrap();
+        let opened = CaseFile::from_json(&json.to_string(), rules()).unwrap();
+        assert_eq!(serde_json::to_string(&opened.records[0].year).unwrap(), saved);
+    }
+}
+
+#[test]
+fn a_report_year_outside_the_accepted_range_is_refused_not_changed() {
+    for year in [crate::MIN_YEAR - 1, crate::MAX_YEAR + 1] {
+        let mut json: serde_json::Value = serde_json::from_str(&sample().to_json()).unwrap();
+        json["records"][0]["year"] = year.into();
+        let error = CaseFile::from_json(&json.to_string(), rules()).unwrap_err().to_string();
+        assert!(error.contains(&year.to_string()), "{error}");
+    }
 }
 
 #[test]

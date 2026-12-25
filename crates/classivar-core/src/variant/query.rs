@@ -25,6 +25,8 @@ pub enum QueryProblem {
     NeedsBuild,
     /// The alleles describe no change, or the change starts before the chromosome.
     NoChange,
+    /// SPDI that gives the number of deleted bases instead of the bases.
+    DeletedLength,
 }
 
 impl QueryProblem {
@@ -34,6 +36,9 @@ impl QueryProblem {
                 "Which genome build is this position on? The same number points to different bases in GRCh37 and GRCh38."
             }
             QueryProblem::NoChange => "These alleles describe no change that can be written in HGVS.",
+            QueryProblem::DeletedLength => {
+                "This SPDI gives only the number of deleted bases. Write the deleted bases themselves, for example NC_000017.11:43057062:T:TG."
+            }
         }
     }
 }
@@ -61,9 +66,10 @@ impl Notation {
                 genomic_hgvs(sequence, *position, reference, alternate).map(RegistryQuery::Hgvs)
             }
             Notation::Spdi { accession, position, deleted, inserted } => {
-                if deleted.bytes().all(|b| b.is_ascii_digit()) {
-                    // SPDI with a deleted length: the registry's HGVS reader cannot take it as is.
-                    return Err(QueryProblem::NoChange);
+                // SPDI may give a deleted length; HGVS needs the bases. An empty deleted part is
+                // not a length: it is an insertion.
+                if !deleted.is_empty() && deleted.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err(QueryProblem::DeletedLength);
                 }
                 // SPDI counts from 0 between bases; HGVS and VCF count bases from 1.
                 genomic_hgvs(accession, position + 1, deleted, inserted).map(RegistryQuery::Hgvs)
