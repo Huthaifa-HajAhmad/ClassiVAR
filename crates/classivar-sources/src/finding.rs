@@ -30,6 +30,27 @@ pub struct PopulationCounts {
     pub filtering_group: Option<String>,
     /// Quality warnings of the source, in its own words. Empty when the record passed.
     pub quality_warnings: Vec<String>,
+    /// People who carry the allele on their only X or Y chromosome. None where people
+    /// normally have two copies: on the other chromosomes and in the region X and Y share.
+    pub hemizygotes: Option<HemizygoteCounts>,
+}
+
+/// Hemizygotes: people with one copy of a chromosome, usually males, who carry the allele on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct HemizygoteCounts {
+    /// None when the source gave no count. That is not the same as 0.
+    pub total: Option<u64>,
+    /// The groups with at least one such person. Empty when the source left out a group's count.
+    pub groups: Vec<GroupHemizygotes>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct GroupHemizygotes {
+    /// The source's own id, for example `afr` in gnomAD.
+    pub id: String,
+    pub count: u64,
 }
 
 impl Finding {

@@ -2,7 +2,7 @@ use super::*;
 use axum::body::{Body, to_bytes};
 use axum::http::Request;
 use classivar_core::rules::GroupCount;
-use classivar_sources::{Measure, PopulationCounts, Tool, clingen, g2p, panelapp};
+use classivar_sources::{GroupHemizygotes, HemizygoteCounts, Measure, PopulationCounts, Tool, clingen, g2p, panelapp};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -193,7 +193,12 @@ fn annotations_carry_their_number_and_their_counts() {
         filtering_frequency: None,
         filtering_group: None,
         quality_warnings: vec![],
+        hemizygotes: Some(HemizygoteCounts {
+            total: Some(1),
+            groups: vec![GroupHemizygotes { id: "afr".into(), count: 1 }],
+        }),
     };
     let item = sent(&annotation(Finding { population: Some(counts), ..finding(None) }));
     assert_eq!(item["population"]["groups"], json!([{"id": "afr", "observed": 1, "tested": 75_032}]));
+    assert_eq!(item["population"]["hemizygotes"], json!({"total": 1, "groups": [{"id": "afr", "count": 1}]}));
 }

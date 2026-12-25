@@ -39,6 +39,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 - [x] A found frequency or score can fill the matching worksheet. The curator copies it with one click and still decides whether to apply it.
 - [x] Ask for one prediction tool before showing scores or strengths, because seeing all of them first invites picking the one that fits (Pejaver 2022 asks for one tool chosen in advance). The choice is saved in the case, and both apps use it.
 - [x] Small insertions, deletions and duplications (at most 49 bases), not only single-base changes. A combined change (`delins`) is not asked about: gnomAD lists its parts separately, so "not found" would not mean that nobody carries it.
+- [x] Show how many people carry an X or Y variant on their only copy (hemizygotes), with the gnomAD group.
 
 ### 5. Newer and gene-specific rules
 

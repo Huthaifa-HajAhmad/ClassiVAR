@@ -33,7 +33,7 @@ pub mod vep;
 
 use std::time::SystemTime;
 
-pub use finding::{Finding, Measure, PopulationCounts, Tool};
+pub use finding::{Finding, GroupHemizygotes, HemizygoteCounts, Measure, PopulationCounts, Tool};
 pub use gene_terms::Support;
 #[cfg(not(feature = "recorded"))]
 use http::{get, post_json};
