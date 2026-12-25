@@ -2,7 +2,7 @@
 //!
 //! It is off until the curator turns it on in Settings, because the file holds the
 //! whole case (variant, gene, lab history, notes) as plain text. While a case has
-//! unsaved changes, its window checks every few seconds and writes what changed.
+//! unsaved changes, its window checks every second and writes what changed.
 //! Saving, clearing, replacing or closing the case deletes the copy. A copy that is
 //! still there at start-up means that the program stopped without asking; it is
 //! offered in every window and stays until the curator restores or deletes it.
@@ -17,7 +17,7 @@ use crate::settings::{Appearance, RecoveryCopy};
 mod files;
 pub(crate) use files::{claim, folder};
 
-const PERIOD: Duration = Duration::from_secs(5);
+const PERIOD: Duration = Duration::from_secs(1);
 
 /// The copy of one window.
 pub(super) struct Recovery {
@@ -68,7 +68,7 @@ impl Workbench {
 
     fn write_copy(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
         claim(cx)?;
-        let case = self.case_file(cx);
+        let case = self.case_for_copy(cx);
         let path = match &self.recovery.copy {
             // The date of the copy is not a change of the case.
             Some((path, old))
@@ -83,6 +83,13 @@ impl Workbench {
         write_case(&path, &case.to_json())?;
         self.recovery.copy = Some((path, case));
         Ok(())
+    }
+
+    /// The case as the copy holds it. It names the rules the case was saved with, so a restored
+    /// case still says that other rules made the classes the curator saw.
+    fn case_for_copy(&self, cx: &App) -> CaseFile {
+        let case = self.case_file(cx);
+        CaseFile { rule_set: self.opened_rules.clone().unwrap_or_else(|| case.rule_set.clone()), ..case }
     }
 
     /// This window's copy is no longer needed. When the file cannot be deleted now, the next
@@ -159,7 +166,7 @@ impl Workbench {
         // No other file holds this case, so it stays unsaved work until the curator saves it.
         self.forget_saved();
         self.recovery.restored = true;
-        self.recovery.copy = Some((path, self.case_file(cx)));
+        self.recovery.copy = Some((path, self.case_for_copy(cx)));
         let opened = self.file_status.take().map(|status| status.text).unwrap_or_default();
         let notes = opened.trim_start_matches("Opened.");
         self.file_status =

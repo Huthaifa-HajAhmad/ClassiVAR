@@ -44,7 +44,7 @@ fn a_temporary_file_that_cannot_be_deleted_does_not_hide_the_copies(cx: &mut Tes
     let folder = Folder::new("stuck");
     leave_copy(&folder.copy(1), cx);
     // A folder with the name of a temporary file cannot be deleted as a file.
-    std::fs::create_dir(folder.0.join("recovery-7.classivar.json.tmp")).expect("the folder");
+    std::fs::create_dir(folder.0.join("recovery-1-7.classivar.json.tmp")).expect("the folder");
     let (_, cx) = start(&folder, RecoveryCopy::On, cx);
     draw(cx);
     assert!(cx.debug_bounds("recovery-banner").is_some());

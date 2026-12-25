@@ -70,6 +70,7 @@ impl Workbench {
     pub(super) fn finish_save(&mut self, message: Option<Status>, written: CaseFile, cx: &mut Context<Self>) {
         if message.as_ref().is_some_and(|status| status.tone == Tone::Done) {
             self.remember_saved(written);
+            self.opened_rules = None; // The file now names the rules in use.
         }
         if message.is_some() {
             self.file_status = message;

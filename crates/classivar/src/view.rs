@@ -12,7 +12,7 @@ use std::rc::Rc;
 use classivar_core::{
     Applied, Assessment, CaseFile, Category, Class, Condition, Consistency, Criterion, Direction, GeneDecision,
     MAX_LAB_CHARS, MAX_REASON_CHARS, MAX_RECORDS, MAX_VARIANT_CHARS, RecordSource, Reevaluation, ReportDate, RuleSet,
-    SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
+    RuleSetRef, SavedRecord, Strength, Submission, Verdict, Warning, rules::ReviewStatus,
 };
 use std::path::PathBuf;
 
@@ -63,6 +63,7 @@ pub(crate) mod recovery;
 #[cfg(debug_assertions)]
 mod reload;
 mod review_layout;
+mod rules_notice;
 mod rules_window;
 mod steps;
 mod types;
@@ -165,6 +166,8 @@ pub struct Workbench {
     file_status: Option<Status>,
     /// The case as last saved or opened, to tell whether it has changed since (see `unsaved.rs`).
     saved_case: Option<CaseFile>,
+    /// The rules the case was saved with, until it is saved again (see `rules_notice.rs`).
+    opened_rules: Option<RuleSetRef>,
     /// The copy of unsaved work that survives a crash (see `recovery.rs`).
     recovery: recovery::Recovery,
     /// The next number for a new record, so removing one cannot create two "Record 2"s.
@@ -233,6 +236,7 @@ impl Workbench {
             confirm: None,
             file_status: None,
             saved_case: None,
+            opened_rules: None,
             recovery: recovery::Recovery::start(cx),
             next_record: 1,
             lookup_id: 0,
