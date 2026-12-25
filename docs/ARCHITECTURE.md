@@ -157,7 +157,7 @@ ClassiVAR/
 │        └─ view/          what the screen does, one file per concern
 │           ├─ actions.rs, records.rs, gene.rs, confirm.rs, case_io.rs   clicks and keys, earlier records, gene lookups, the question window, save and open; real_case.rs (tests only) loads a published RYR1 case for the window tests
 │           ├─ reload.rs        (`#[cfg(debug_assertions)]`) applies reloaded rules to `Workbench` and sanitizes open focus/helper state
-│           ├─ recovery.rs      the optional copy of unsaved work: a 5-second timer in each window writes it, and a copy left by a crash is offered before anything replaces it
+│           ├─ recovery.rs      the optional copy of unsaved work: a 5-second timer in each window writes its own file, and a copy left by a crash is offered at the next start; `recovery/files.rs` names the files and holds the lock that marks the running program
 │           ├─ unsaved.rs       whether the case still matches what was last saved or opened (worked out by comparing, so no edit path can forget it); the Save marker and the banner text read it; also what the close button does (`close_requested`)
 │           ├─ evidence.rs      the evidence as applied, and the screen's side of the core `carry_forward` (used by Open and by "Start from the latest record")
 │           ├─ helper_state.rs  the state of every helper in one `Helpers` value (one small type per helper), and the number parsing

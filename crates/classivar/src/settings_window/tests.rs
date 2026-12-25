@@ -199,7 +199,7 @@ fn resetting_one_section_preserves_the_other_and_help_has_no_reset(cx: &mut Test
                 ..Default::default()
             },
             _ => {
-                assert!(button.is_none(), "Help and About must not change display settings");
+                assert!(button.is_none(), "only Appearance and Layout have a reset");
                 continue;
             }
         };

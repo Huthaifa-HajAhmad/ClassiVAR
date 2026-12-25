@@ -74,6 +74,7 @@ impl Workbench {
         if message.is_some() {
             self.file_status = message;
         }
+        self.refresh_copy(cx);
         cx.notify();
     }
 

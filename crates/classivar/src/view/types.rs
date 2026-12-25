@@ -100,7 +100,7 @@ pub(super) enum Confirm {
     /// Open a case file over the work on screen.
     OpenCase(Box<CaseFile>),
     /// Open the recovery copy over the work on screen.
-    RestoreCopy(Box<CaseFile>),
+    RestoreCopy(PathBuf, Box<CaseFile>),
     /// Close the window although the case changed since it was saved.
     CloseWindow,
 }

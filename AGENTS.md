@@ -103,7 +103,7 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 
 ## Gotchas
 
-- Theme preference: `%APPDATA%\ClassiVAR\settings.txt` (`theme=dark|light`). The recovery copy (`view/recovery.rs`, off by default) is `recovery.classivar.json` beside it. It holds a whole case, so never read or attach one from a user's computer.
+- Theme preference: `%APPDATA%\ClassiVAR\settings.txt` (`theme=dark|light`). The recovery copies (`view/recovery.rs`, off by default) are `recovery-<number>.classivar.json` beside it, one for each window. Each holds a whole case, so never read or attach one from a user's computer.
 - A case saved under other rules says so on open; per-record rule sets are intentionally not saved.
 - Live source tests hit real services; run them separately, not in the merge gate.
 - CI (`.github/workflows/`) runs the merge gate on Windows and macOS, the browser tests and `cargo audit`. The Windows UI smoke test is not part of CI: run it yourself after a desktop UI change.
