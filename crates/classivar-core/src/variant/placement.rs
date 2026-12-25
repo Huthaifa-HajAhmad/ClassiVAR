@@ -84,8 +84,14 @@ impl GenomeBases {
     }
 
     /// Place an insertion or deletion that a service wrote its own way, such as `GGG` to
-    /// `GGGG`. None when it is neither, or when these bases do not reach it.
+    /// `GGGG`. None when it is neither, when the genome has other bases than `removed`
+    /// there, or when these bases do not reach it.
     pub fn same_change(&self, chromosome: &'static str, start: u64, removed: &str, added: &str) -> Option<Placed> {
+        let last = start.checked_add(removed.len() as u64)?.checked_sub(1)?;
+        let in_genome = removed.is_empty() || self.between(start, last).ok()? == removed;
+        if !in_genome || !added.bytes().all(|base| b"ACGT".contains(&base)) {
+            return None;
+        }
         let shared_end = removed.bytes().rev().zip(added.bytes().rev()).take_while(|(a, b)| a == b).count();
         let removed = removed.get(..removed.len() - shared_end)?;
         let added = added.get(..added.len() - shared_end)?;
@@ -199,5 +205,20 @@ mod tests {
         let del = place(&cftr(), "NC_000007.14:g.117559592_117559594del").ok();
         assert_eq!(cftr().same_change("7", 117559591, "TCTT", "T"), del, "dbSNP rs113993960");
         assert_ne!(cftr().same_change("7", 117559591, "TCTT", "TCTTCTT"), del);
+    }
+
+    #[test]
+    fn a_record_with_other_bases_than_the_genome_is_never_the_same_change() {
+        for (start, removed, added) in [(43057063, "CCC", "CCCG"), (43057064, "GGG", "GGGG"), (43057063, "GGG", "GGGg")]
+        {
+            assert_eq!(brca1().same_change("17", start, removed, added), None, "{start} {removed}/{added}");
+        }
+        assert_eq!(cftr().same_change("7", 117559591, "TCTA", "A"), None);
+        let bases = GenomeBases::new(100, "AGCA").unwrap();
+        assert_eq!(bases.same_change("1", 102, "G", ""), None);
+        assert_eq!(bases.same_change("1", 101, "é", "©"), None);
+        assert_eq!(bases.same_change("1", 0, "", "G"), None);
+        assert_eq!(bases.same_change("1", u64::MAX, "GG", "G"), None);
+        assert_eq!(bases.same_change("1", 103, "AT", "A"), None, "past the bases that were read");
     }
 }

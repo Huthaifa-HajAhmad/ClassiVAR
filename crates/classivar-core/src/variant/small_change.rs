@@ -10,6 +10,10 @@ pub const MAX_INDEL_BASES: u64 = 49;
 /// Bases read before the change. A repeat longer than this cannot be placed.
 const BASES_BEFORE: u64 = 1000;
 
+/// Bases read after the change. dbSNP writes the whole repeat around a change, and its
+/// bases are compared with the genome.
+const BASES_AFTER: u64 = 200;
+
 /// One small change, as the Allele Registry names it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SmallChange {
@@ -73,14 +77,14 @@ impl Indel {
         self.chromosome
     }
 
-    /// The first and last genome base needed to place this change.
+    /// The first and last genome base needed to place this change and to compare records with it.
     pub fn bases_needed(&self) -> (u64, u64) {
-        (self.start.saturating_sub(BASES_BEFORE).max(1), self.end)
+        (self.start.saturating_sub(BASES_BEFORE).max(1), self.end + BASES_AFTER)
     }
 }
 
 /// A genome position. The longest chromosome has about 249 million bases, so `u32` holds each one.
-fn position(text: &str) -> Option<u64> {
+pub(super) fn position(text: &str) -> Option<u64> {
     let plain = !text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit());
     plain.then(|| text.parse::<u32>().ok().map(u64::from))?
 }
@@ -147,5 +151,8 @@ mod tests {
         let longest = format!("NC_000001.11:g.100_101ins{}", "A".repeat(49));
         assert!(SmallChange::from_grch38(&longest).is_some());
         assert!(SmallChange::from_grch38(&format!("{longest}A")).is_none());
+        for (change, read) in [("101_149del", true), ("101_150dup", false), ("100_100del", true), ("1dup", true)] {
+            assert_eq!(SmallChange::from_grch38(&format!("NC_000001.11:g.{change}")).is_some(), read, "{change}");
+        }
     }
 }

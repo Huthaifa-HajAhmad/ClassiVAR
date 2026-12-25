@@ -195,11 +195,12 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
     await user.type(hgvsInput, 'NC_000017.11:g.43057065dup');
     const statuses = [...document.querySelectorAll('#background-retrieval-section .status-chip')].map((chip) => chip.textContent);
     expect(statuses.slice(0, 3)).toEqual(['gnomAD v4.1Ready', 'ProtVar—', 'REVEL & SpliceAIReady']);
-    await user.click(document.getElementById('btn-lookup-protvar')!);
-    expect(screen.getByText(/ProtVar covers single-base changes/i)).toBeInTheDocument();
+    expect(document.getElementById('btn-lookup-protvar')).toBeNull();
+    expect(screen.getByText(/ProtVar covers single-base changes only/i)).toBeInTheDocument();
 
     await user.clear(hgvsInput);
     await user.type(hgvsInput, 'NC_000012.12:g.111263815T>C');
+    expect(document.getElementById('btn-lookup-protvar')).toBeInTheDocument();
     expect(screen.getByText(/Queried HGVS differs from this case/i)).toBeInTheDocument();
 
     await user.click(document.getElementById('btn-lookup-gnomad')!);

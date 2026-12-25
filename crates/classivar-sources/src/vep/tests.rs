@@ -167,6 +167,7 @@ fn live_known_snvs_give_their_findings_and_a_wrong_base_is_refused() {
 fn damaged_answers_are_refused_or_read_without_a_panic() {
     let snv = change("1", 11_796_321, "G", "A");
     crate::damaged::survives(&with_scores(0.405, "A"), |body| read(200, body, &snv).is_ok());
+    crate::damaged::survives(CFTR_DEL, |body| read(200, body, &cftr_del()).is_ok());
 }
 
 #[test]
@@ -202,9 +203,27 @@ fn an_answer_or_a_dbsnp_record_for_another_indel_is_not_used() {
     for (right, wrong) in [("TCT/-", "TCT/A"), ("TCT/-", "TCA/-"), ("117559593", "117559594")] {
         assert!(read(200, &CFTR_DEL.replace(right, wrong), &asked).is_err(), "{wrong}");
     }
-    // The same place in dbSNP, but only with the three bases repeated once more.
-    let findings = read(200, &CFTR_DEL.replace("TCTT/T/TCTTCTT", "TCTT/TCTTCTT"), &asked).expect("a valid answer");
-    assert!(!findings.iter().any(|f| f.source.starts_with("PubMed")), "{findings:?}");
+    let cited = |edit: fn(&mut serde_json::Value)| {
+        let mut doc: serde_json::Value = serde_json::from_str(CFTR_DEL).unwrap();
+        let records = doc[0]["colocated_variants"].as_array_mut().unwrap();
+        edit(records.iter_mut().find(|record| record["id"] == "rs113993960").unwrap());
+        let findings = read(200, &doc.to_string(), &asked).expect("a valid answer");
+        findings.iter().any(|f| f.source.starts_with("PubMed"))
+    };
+    assert!(cited(|_| ()), "the record itself");
+    assert!(!cited(|record| record["allele_string"] = "TCTT/TCTTCTT".into()), "the bases repeated once more");
+    assert!(!cited(|record| record["allele_string"] = "TCTA/A".into()), "the genome has other bases");
+    assert!(!cited(|record| record["end"] = 117559593.into()), "a shorter place than its bases");
+    assert!(!cited(|record| record["start"] = 117559592.into()), "another start");
+    assert!(!cited(|record| record["strand"] = (-1).into()), "bases of the other strand");
+}
+
+#[test]
+fn a_dbsnp_record_that_also_lists_a_deletion_still_counts_for_one_base() {
+    let body = RS1801133_A.replace("\"G/A/C\"", "\"G/A/-\"");
+    assert_ne!(body, RS1801133_A);
+    let findings = read(200, &body, &change("1", 11796321, "G", "A")).expect("a valid answer");
+    assert!(finding(&findings, "PubMed").text.starts_with("rs1801133"));
 }
 
 #[test]

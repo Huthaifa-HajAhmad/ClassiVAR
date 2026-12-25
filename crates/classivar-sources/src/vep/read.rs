@@ -42,6 +42,8 @@ pub(super) struct RawColocated {
     pub start: Option<u64>,
     pub end: Option<u64>,
     pub allele_string: Option<String>,
+    /// 1 when the bases are written for the forward strand, as everything else here.
+    pub strand: Option<i8>,
     #[serde(default)]
     pubmed: Vec<u64>,
 }

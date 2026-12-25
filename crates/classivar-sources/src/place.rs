@@ -8,7 +8,7 @@ use serde::Deserialize;
 use crate::SourceError;
 
 const BASE: &str = "https://rest.ensembl.org/sequence/region/human";
-/// About 1,050 bases and their address.
+/// About 1,250 bases and their address.
 const MAX_BYTES: u64 = 16 * 1024;
 
 /// A change at its position. `bases` are there for an insertion or deletion only.
@@ -50,7 +50,7 @@ fn read_bases(body: &str, indel: &Indel) -> Result<Located, SourceError> {
         .ok_or_else(|| SourceError::Unexpected("Ensembl sent letters that are no genome bases".into()))?;
     let placed = bases.place(indel).map_err(|problem| {
         SourceError::Refused(match problem {
-            PlacementProblem::OutsideBases => "this change lies in a very long repeat, so the app cannot find the position that gnomAD uses. Check it by hand.".into(),
+            PlacementProblem::OutsideBases => "this change lies in a very long repeat or at the very start of the chromosome, so the app cannot find the position that gnomAD uses. Check it by hand.".into(),
             PlacementProblem::UnknownBase => "GRCh38 has an unknown base beside this change, so it cannot be placed. Check it by hand.".into(),
         })
     })?;
@@ -86,8 +86,10 @@ mod tests {
         indel
     }
 
-    /// An answer in the form that Ensembl sent on 2026-12-26.
-    fn answer(place: &str, seq: &str) -> String {
+    /// An answer in the form that Ensembl sent on 2026-12-26. The first bases matter here;
+    /// the 200 bases after the change are filled up with C.
+    fn answer(place: &str, first_bases: &str) -> String {
+        let seq = format!("{first_bases}{}", "C".repeat(200));
         serde_json::json!({"id": format!("chromosome:{place}:1"), "seq": seq, "molecule": "dna"}).to_string()
     }
 
@@ -95,13 +97,13 @@ mod tests {
     fn bases_are_used_only_for_the_place_and_build_that_were_asked() {
         let del = indel("NC_000001.11:g.5del");
         let placed = |body: &str| read_bases(body, &del).map(|located| located.placed.id());
-        assert_eq!(placed(&answer("GRCh38:1:1:5", "ACGTT")).unwrap(), "1-3-GT-G");
+        assert_eq!(placed(&answer("GRCh38:1:1:205", "ACGTT")).unwrap(), "1-3-GT-G");
         for (place, seq) in [
-            ("GRCh37:1:1:5", "ACGTT"),
-            ("GRCh38:2:1:5", "ACGTT"),
-            ("GRCh38:1:1:6", "ACGTT"),
-            ("GRCh38:1:1:5", "ACGT"),
-            ("GRCh38:1:1:5", "ACG<T"),
+            ("GRCh37:1:1:205", "ACGTT"),
+            ("GRCh38:2:1:205", "ACGTT"),
+            ("GRCh38:1:1:206", "ACGTT"),
+            ("GRCh38:1:1:205", "ACGT"),
+            ("GRCh38:1:1:205", "ACG<T"),
         ] {
             assert!(matches!(placed(&answer(place, seq)), Err(SourceError::Unexpected(_))), "{place} {seq}");
         }
@@ -112,11 +114,17 @@ mod tests {
     fn a_change_that_cannot_be_placed_is_refused_with_its_reason() {
         let del = indel("NC_000001.11:g.5del");
         for (seq, reason) in [("AAAAA", "long repeat"), ("ACGNT", "unknown base")] {
-            match read_bases(&answer("GRCh38:1:1:5", seq), &del) {
+            match read_bases(&answer("GRCh38:1:1:205", seq), &del) {
                 Err(SourceError::Refused(text)) => assert!(text.contains(reason), "{text}"),
                 _ => panic!("{seq} must be refused"),
             }
         }
+    }
+
+    #[test]
+    fn damaged_answers_are_refused_or_read_without_a_panic() {
+        let del = indel("NC_000001.11:g.5del");
+        crate::damaged::survives(&answer("GRCh38:1:1:205", "ACGTT"), |body| read_bases(body, &del).is_ok());
     }
 
     #[test]
