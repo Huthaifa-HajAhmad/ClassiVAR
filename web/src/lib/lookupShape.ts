@@ -21,7 +21,8 @@ function isMeasure(measure: Measure): boolean {
 
 function isGroup(group: GroupCount | null): boolean {
   return (
-    typeof group?.id === 'string' &&
+    group !== null &&
+    isName(group.id) &&
     Number.isSafeInteger(group.observed) &&
     Number.isSafeInteger(group.tested) &&
     group.observed >= 0 &&
@@ -29,11 +30,22 @@ function isGroup(group: GroupCount | null): boolean {
   );
 }
 
-function isPopulation({ groups, filtering_frequency, quality_warnings }: PopulationCounts): boolean {
+/** A comparison alone would accept a text such as "0.1", which JavaScript turns into a number. */
+function isShare(value: unknown): boolean {
+  return typeof value === 'number' && value >= 0 && value <= 1;
+}
+
+function isName(value: unknown): boolean {
+  return typeof value === 'string' && value !== '';
+}
+
+function isPopulation({ groups, filtering_frequency, filtering_group, quality_warnings }: PopulationCounts): boolean {
   return (
     Array.isArray(groups) &&
     groups.every(isGroup) &&
-    (filtering_frequency === null || (filtering_frequency >= 0 && filtering_frequency <= 1)) &&
+    new Set(groups.map(({ id }) => id)).size === groups.length &&
+    (filtering_frequency === null || isShare(filtering_frequency)) &&
+    (filtering_group === null || isName(filtering_group)) &&
     Array.isArray(quality_warnings) &&
     quality_warnings.every((warning) => typeof warning === 'string')
   );

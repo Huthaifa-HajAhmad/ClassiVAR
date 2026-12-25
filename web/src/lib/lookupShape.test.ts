@@ -38,7 +38,14 @@ describe('isLookupItems', () => {
       { groups: [{ id: 'afr', observed: 3, tested: 2 }] },
       { groups: [{ id: 'afr', observed: -1, tested: 2 }] },
       { groups: [{ observed: 1, tested: 2 }] },
+      { groups: [{ id: '', observed: 1, tested: 2 }] },
+      { groups: [{ id: 'afr', observed: 1, tested: 2 }, { id: 'afr', observed: 1, tested: 2 }] },
       { filtering_frequency: 1.5 },
+      { filtering_frequency: '0.1' },
+      { filtering_frequency: '' },
+      { filtering_frequency: false },
+      { filtering_group: 123 },
+      { filtering_group: '' },
       { quality_warnings: [1] },
     ];
     for (const patch of damaged) expect(isLookupItems('gnomad', [item(patch)]), JSON.stringify(patch)).toBe(false);

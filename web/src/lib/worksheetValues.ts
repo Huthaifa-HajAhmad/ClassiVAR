@@ -19,6 +19,15 @@ export interface FoundPopulation {
   warnings: string[];
 }
 
+/** A lookup saw at least one copy, in any group or in an overall frequency. The variant is then not absent. */
+export function copiesSeen(findings: readonly CachedFinding[]): boolean {
+  return findings.some(
+    ({ measure, population }) =>
+      (measure.kind === 'frequency' && measure.value > 0) ||
+      Boolean(population?.groups.some(({ observed }) => observed > 0)),
+  );
+}
+
 /** The first retrieved record that has a count for each group. */
 export function foundPopulation(findings: readonly CachedFinding[]): FoundPopulation | null {
   const finding = findings.find(({ population }) => population);
@@ -29,7 +38,7 @@ export function foundPopulation(findings: readonly CachedFinding[]): FoundPopula
     reading: readPopulationGroups(groups),
     filteringFrequency: filtering_frequency,
     filteringGroup: filtering_group,
-    seen: groups.some(({ observed }) => observed > 0),
+    seen: copiesSeen(findings),
     warnings: quality_warnings,
   };
 }
