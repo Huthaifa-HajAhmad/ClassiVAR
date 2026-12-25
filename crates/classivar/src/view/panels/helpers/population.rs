@@ -90,6 +90,8 @@ pub(super) fn population_facts(
         alleles,
         filtering_frequency: n(2),
         absent,
+        // The desktop lookups do not send counts for each group.
+        seen: false,
         inheritance: (inheritance != Inheritance::Unknown).then_some(inheritance),
         architecture,
         gene_ba1: n(7),

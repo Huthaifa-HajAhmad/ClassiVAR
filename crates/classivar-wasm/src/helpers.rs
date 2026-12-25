@@ -2,7 +2,7 @@
 
 use classivar_core::Inheritance;
 use classivar_core::rules::{
-    AssayValidation, DiseaseArchitecture, PopulationFacts, max_credible_frequency, pp1_sharing_problem,
+    AssayValidation, DiseaseArchitecture, GroupCount, PopulationFacts, max_credible_frequency, pp1_sharing_problem,
 };
 use serde::Deserialize;
 
@@ -29,6 +29,8 @@ struct PopulationInput {
     filtering_frequency: Option<f64>,
     #[serde(default)]
     absent: bool,
+    #[serde(default)]
+    seen: bool,
     inheritance: Option<Inheritance>,
     architecture: Option<DiseaseArchitectureInput>,
     gene_ba1: Option<f64>,
@@ -50,6 +52,7 @@ pub fn read_population(input_json: &str, on_ba1_exception_list: bool) -> Result<
         alleles: input.alleles,
         filtering_frequency: input.filtering_frequency,
         absent: input.absent,
+        seen: input.seen,
         inheritance: input.inheritance,
         architecture,
         gene_ba1: input.gene_ba1,
@@ -70,6 +73,12 @@ pub fn read_population(input_json: &str, on_ba1_exception_list: bool) -> Result<
             .collect();
         to_json(&PopulationResultDto { max_credible_frequency: max_credible, findings })
     })
+}
+
+/// The highest continental frequency among the counts of a lookup, for the population worksheet.
+pub fn read_population_groups(groups_json: &str) -> Result<String, String> {
+    let groups: Vec<GroupCount> = serde_json::from_str(groups_json).map_err(|e| e.to_string())?;
+    with_active_rules(|rules, _| to_json(&rules.continental_frequency(&groups)))
 }
 
 /// Read one predictor tool score against the active rules (PP3/BP4).

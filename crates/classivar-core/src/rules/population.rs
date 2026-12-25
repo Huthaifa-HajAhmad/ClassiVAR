@@ -27,6 +27,8 @@ pub struct PopulationRules {
     pub ba1_frequency: f64,
     /// ... in a dataset with at least this many observed alleles at the site (2,000).
     pub ba1_min_alleles: u64,
+    /// The groups whose highest frequency is read from a source that counts each group.
+    pub continental_groups: Vec<super::ContinentalGroup>,
     pub bs1_source: String,
     pub pm2_source: String,
     /// Cautions shown with the helper, in the sources' words.
@@ -58,6 +60,8 @@ pub struct PopulationFacts {
     pub filtering_frequency: Option<f64>,
     /// The variant is absent from the dataset (allele count 0), where it is well covered.
     pub absent: bool,
+    /// A lookup saw copies of the allele in some group, so it cannot be absent.
+    pub seen: bool,
     pub inheritance: Option<Inheritance>,
     pub architecture: Option<DiseaseArchitecture>,
     /// An expert panel's gene-specific limits, used instead of the general ones.
@@ -85,6 +89,9 @@ fn zero_to_one(value: f64) -> bool {
 fn inconsistent_absent(facts: &PopulationFacts) -> Option<&'static str> {
     if !facts.absent {
         return None;
+    }
+    if facts.seen {
+        return Some("The lookup saw copies of this variant, so it is not absent from the population data.");
     }
     match (facts.frequency.is_some_and(|f| f != 0.0), facts.filtering_frequency.is_some_and(|f| f != 0.0)) {
         (true, true) => Some(
@@ -225,6 +232,9 @@ impl RuleSet {
             return finding(self.reading("PM2", Strength::Supporting), "Absent from the population data.".into());
         }
         // Zero can mean "not seen in many people" or "nobody was tested here". Only the curator can tell.
+        if facts.frequency == Some(0.0) && facts.seen {
+            return finding(None, "Copies were seen in another group, so the variant is not absent.".into());
+        }
         if facts.frequency == Some(0.0) {
             return finding(
                 None,
@@ -273,6 +283,7 @@ impl RuleSet {
         if !(table.ba1_frequency > 0.0 && table.ba1_frequency < 1.0) || table.ba1_min_alleles == 0 {
             return bad("ba1_frequency must lie between 0 and 1 and ba1_min_alleles must be at least 1");
         }
+        self.check_continental_groups()?;
         let is = |code: &str, direction: crate::model::Direction| {
             self.criterion(code).is_some_and(|c| c.direction == direction && !c.discouraged)
         };

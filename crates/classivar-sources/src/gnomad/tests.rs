@@ -124,3 +124,56 @@ fn live_ryr1_gnomad_findings() {
 fn damaged_answers_are_refused_or_read_without_a_panic() {
     crate::damaged::survives(RYR1_FIXTURE, |body| read_reply(200, body, ryr1()).is_ok());
 }
+
+const RYR1_GROUPS: &str = include_str!("../../tests/fixtures/gnomad-ryr1-groups.json");
+
+#[test]
+fn exomes_and_genomes_together_carry_a_count_for_each_whole_group() {
+    let items = read_reply(200, RYR1_GROUPS, ryr1()).unwrap();
+    let joint = items.iter().find(|f| f.source == "gnomAD v4.1 exomes and genomes together").unwrap();
+    let counts = joint.population.as_ref().unwrap();
+    let ids: Vec<_> = counts.groups.iter().map(|group| group.id.as_str()).collect();
+    assert_eq!(ids, ["remaining", "amr", "fin", "ami", "eas", "mid", "sas", "asj", "afr", "nfe"]);
+    let total = |of: fn(&GroupCount) -> u64| counts.groups.iter().map(of).sum::<u64>();
+    assert_eq!((total(|g| g.observed), total(|g| g.tested)), (1, 1_613_550), "no person is counted twice");
+    assert_eq!((counts.filtering_frequency, counts.quality_warnings.len()), (None, 0));
+    assert!(items.iter().filter(|f| f.source != joint.source).all(|f| f.population.is_none()));
+}
+
+#[test]
+fn a_group_with_more_copies_than_alleles_is_a_failed_lookup() {
+    let damaged = RYR1_GROUPS.replacen(r#""id":"afr","ac":1,"#, r#""id":"afr","ac":75033,"#, 1);
+    assert_ne!(damaged, RYR1_GROUPS);
+    assert!(read_reply(200, &damaged, ryr1()).is_err());
+}
+
+#[test]
+fn a_repeated_group_is_a_failed_lookup() {
+    let twice = RYR1_GROUPS.replacen(r#""id":"sas""#, r#""id":"eas""#, 1);
+    assert_ne!(twice, RYR1_GROUPS);
+    assert!(read_reply(200, &twice, ryr1()).is_err());
+}
+
+#[test]
+fn the_filtering_frequency_keeps_its_group_and_the_record_its_warnings() {
+    let mut reply: serde_json::Value = serde_json::from_str(RYR1_GROUPS).unwrap();
+    let joint = &mut reply["data"]["variant"]["joint"];
+    joint["faf95"] = json!({ "popmax": 0.0005, "popmax_population": "nfe" });
+    joint["filters"] = json!(["discrepant_frequencies"]);
+    let items = read_reply(200, &reply.to_string(), ryr1()).unwrap();
+    let counts = items.iter().find_map(|item| item.population.clone()).unwrap();
+    assert_eq!((counts.filtering_frequency, counts.filtering_group.as_deref()), (Some(0.0005), Some("nfe")));
+    assert_eq!(counts.quality_warnings, ["discrepant_frequencies"]);
+}
+
+#[test]
+fn without_a_tested_allele_or_a_joint_record_there_are_no_group_counts() {
+    let mut reply: serde_json::Value = serde_json::from_str(RYR1_GROUPS).unwrap();
+    reply["data"]["variant"]["joint"] = serde_json::Value::Null;
+    let items = read_reply(200, &reply.to_string(), ryr1()).unwrap();
+    assert!(items.iter().any(|item| matches!(item.measure, Some(Measure::Frequency { .. }))));
+    assert!(items.iter().all(|item| item.population.is_none()));
+    reply["data"]["variant"]["joint"] = json!({ "ac": 0, "an": 0, "populations": [{ "id": "afr", "ac": 0, "an": 0 }] });
+    let items = read_reply(200, &reply.to_string(), ryr1()).unwrap();
+    assert!(items.iter().all(|item| item.population.is_none()));
+}

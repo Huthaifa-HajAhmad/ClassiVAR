@@ -8,6 +8,7 @@ import {
   read_non_segregation_json,
   read_oddspath_json,
   read_pm3_json,
+  read_population_groups_json,
   read_population_json,
   read_predictor_json,
   report_history_json,
@@ -20,7 +21,8 @@ import {
   validate_custom_rules_json,
 } from './pkg/classivar_wasm.js';
 import type { CaseFile } from './engine';
-import type { CombiningTable, ReportComparison } from './generated/engine';
+import type { CombiningTable, ContinentalReading, ReportComparison } from './generated/engine';
+import type { GroupCount } from './generated/lookup';
 import type {
   DeNovoInput,
   DeNovoReading,
@@ -75,6 +77,10 @@ export function readPopulation(
   return parseJson<PopulationResult>(() =>
     read_population_json(JSON.stringify(input), onBa1ExceptionList),
   );
+}
+
+export function readPopulationGroups(groups: readonly GroupCount[]): ContinentalReading | null {
+  return parseJson<ContinentalReading | null>(() => read_population_groups_json(JSON.stringify(groups)));
 }
 
 export function readPredictor(predictorId: string, score: number): EvidenceReading | null {
