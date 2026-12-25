@@ -129,6 +129,7 @@ jobs:
       # The built app in a real browser: the RYR1 journey, offline use, the workbench modes,
       # and the real lookup service with recorded answers of the public sources.
       - run: pip install playwright==1.66.1 && playwright install --with-deps chromium
+      - run: cargo test --locked -p classivar-sources --features recorded recorded::
       - run: python3 -B web/tests/e2e/run.py
         env:
           CLASSIVAR_E2E_CHANNEL: ""
