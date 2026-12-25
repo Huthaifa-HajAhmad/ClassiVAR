@@ -122,6 +122,41 @@ fn pm2_is_absence_and_for_recessive_disease_only_a_gene_limit_counts() {
 }
 
 #[test]
+fn a_panels_pm2_limit_counts_whatever_the_inheritance() {
+    // The PTEN panel (dominant disease) uses PM2 below 0.00001: Mester 2018, Table 1.
+    // Its example is PTEN c.50_51delAA, seen once in 246,272 alleles.
+    let pten =
+        |frequency, inheritance| PopulationFacts { frequency, inheritance, gene_pm2: Some(1e-5), ..Default::default() };
+    let seen = Some(1. / 246_272.);
+    for inheritance in [Some(Inheritance::AutosomalDominant), Some(Inheritance::XLinked), None] {
+        assert_eq!(found(&read(pten(seen, inheritance)), "PM2"), Some(Strength::Supporting), "{inheritance:?}");
+    }
+    let above = read(pten(Some(2e-5), Some(Inheritance::AutosomalDominant)));
+    assert_eq!(found(&above, "PM2"), None);
+    assert!(above[2].why.contains("above the gene's own limit"), "{}", above[2].why);
+}
+
+#[test]
+fn a_frequency_of_zero_is_pm2_only_when_absence_is_confirmed() {
+    // Zero can also mean that nobody was tested at the site (allele number 0).
+    for gene_pm2 in [None, Some(0.), Some(1e-5)] {
+        let zero = PopulationFacts { frequency: Some(0.), alleles: Some(0), gene_pm2, ..Default::default() };
+        let asked = read(zero);
+        assert_eq!(found(&asked, "PM2"), None, "{gene_pm2:?}");
+        assert!(asked[2].why.contains("well covered"), "{}", asked[2].why);
+        assert_eq!(found(&read(PopulationFacts { absent: true, ..zero }), "PM2"), Some(Strength::Supporting));
+    }
+    let at_limit = PopulationFacts { frequency: Some(1e-5), gene_pm2: Some(1e-5), ..Default::default() };
+    assert_eq!(found(&read(at_limit), "PM2"), Some(Strength::Supporting), "at the limit counts, as signed off");
+}
+
+#[test]
+fn pm2_asks_for_a_frequency_instead_of_calling_the_variant_present() {
+    let nothing = read(PopulationFacts::default());
+    assert!(nothing[2].why.starts_with("Type the highest"), "{}", nothing[2].why);
+}
+
+#[test]
 fn a_population_table_that_cannot_be_read_as_written_is_refused() {
     let builtin = super::super::BUILTIN;
     for (old, new) in [
@@ -173,14 +208,6 @@ fn invalid_gene_ba1_and_gene_bs1_thresholds_are_rejected_before_giving_evidence(
         assert_eq!(found(&findings, "BS1"), None, "gene_bs1={bad:?} must not give BS1");
         assert!(findings[1].why.contains("above 0"), "gene_bs1={bad:?}: {}", findings[1].why);
     }
-
-    let zero_pm2 = PopulationFacts {
-        frequency: Some(0.0),
-        inheritance: Some(Inheritance::AutosomalRecessive),
-        gene_pm2: Some(0.0),
-        ..Default::default()
-    };
-    assert_eq!(found(&read(zero_pm2), "PM2"), Some(Strength::Supporting));
 
     for bad in [-0.01, f64::NAN, f64::INFINITY, 1.5] {
         let bad_pm2 = PopulationFacts {

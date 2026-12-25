@@ -69,7 +69,7 @@ describe('format helpers', () => {
   });
 
   it('treats null class as withheld only when counted evidence exists', () => {
-    const base = { status: 'UNVERIFIED rules v0.15.1-draft', points: 0, classification: null, warnings: [], classMinPoints: BUILTIN_CLASS_MIN_POINTS };
+    const base = { status: 'UNVERIFIED rules v0.15.2-draft', points: 0, classification: null, warnings: [], classMinPoints: BUILTIN_CLASS_MIN_POINTS };
     expect(isAssessmentWithheld({ ...base, items: [], reasons: ['No evidence applied yet.'] })).toBe(false);
     expect(
       isAssessmentWithheld({

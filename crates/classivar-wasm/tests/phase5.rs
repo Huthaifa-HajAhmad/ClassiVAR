@@ -237,7 +237,7 @@ fn helper_readers_delegate_to_core_for_all_seven_helpers() {
 #[test]
 fn custom_rules_validate_load_reject_unsigned_reviewed_and_reset() {
     let builtin_toml = include_str!("../../../rules/acmg-amp-points.toml");
-    let custom_toml = builtin_toml.replace("version = \"0.15.1-draft\"", "version = \"9.9.9-custom\"");
+    let custom_toml = builtin_toml.replace("version = \"0.15.2-draft\"", "version = \"9.9.9-custom\"");
 
     // Reject reviewed without signoffs.
     let reviewed_toml = custom_toml.replace("status = \"unverified\"", "status = \"reviewed\"").replace(
@@ -272,7 +272,7 @@ fn custom_rules_validate_load_reject_unsigned_reviewed_and_reset() {
 #[test]
 fn set_custom_rules_for_case_validates_current_case_before_switching() {
     let builtin_toml = include_str!("../../../rules/acmg-amp-points.toml");
-    let mut custom_toml = builtin_toml.replace("version = \"0.15.1-draft\"", "version = \"9.9.8-strict\"");
+    let mut custom_toml = builtin_toml.replace("version = \"0.15.2-draft\"", "version = \"9.9.8-strict\"");
     // Disallow PM2 at any strength above supporting (already supporting) — test with an invalid
     // case carrying a criterion state that the custom rules reject (e.g., PM2 Moderate in today).
     let mut bad_case = empty_case();

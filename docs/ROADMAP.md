@@ -5,17 +5,17 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 ## Where the project stands
 
 - **The browser app is the main product** (decided 2026-12-25). It needs no installer and no signing, and it runs the same Rust engine as the desktop app. The desktop app stays supported, but gets no new features until the browser can do everything the desktop does.
-- **The rules (0.15.1-draft) are UNVERIFIED.** No qualified person has signed them off. Every class says so.
+- **The rules (0.15.2-draft) are UNVERIFIED.** No qualified person has signed them off. Every class says so.
 - **Nothing is released.** There is no installer on the releases page and no public website. Both apps are run from the source code.
 - **The engine is checked against 13,864 ClinGen expert-panel records**, natively and as WebAssembly (the form the browser runs). Both give the same results.
 
 ## Next steps
 
-### 1. Correct what is wrong (in progress)
+### 1. Correct what is wrong (done)
 
 - [x] Report dates before 2000, rebuilt guide answers, SPDI insertions, browser Undo, strengths of earlier reports, scores with an exponent.
 - [x] Documents that describe the product as it is; unused files removed.
-- [ ] The gene-specific PM2 limit works only for recessive disease (issue #38).
+- [x] An expert panel's PM2 limit counts for every inheritance, not only recessive.
 
 ### 2. Give the browser what the desktop has
 
@@ -60,7 +60,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 Every change to points, limits, classes, exclusive pairs or guide strengths is listed here with its source and its test. Changes before 25 December 2026 are in [the history file](history/ROADMAP-until-2026-12.md).
 
-*None since rules 0.15.1-draft.*
+- **Rules 0.15.2-draft (2026-12-25): an entered PM2 gene limit counts for every inheritance.** Before, the population worksheet ignored it unless the disease was recessive. Sources: the ClinGen PTEN panel (Mester 2018, below 0.00001) and the MYH7 panel (Kelly 2018, below 0.004%), both for dominant disease. The strength stays Supporting. A typed frequency of 0 gives PM2 only when the curator also answers that the variant is absent, because 0 can mean that nobody was tested at the site. Without an entered limit no reading changed. Tests: `a_frequency_of_zero_is_pm2_only_when_absence_is_confirmed`, `a_panels_pm2_limit_counts_whatever_the_inheritance`.
 
 ## Research backlog
 

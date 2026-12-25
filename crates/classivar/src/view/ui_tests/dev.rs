@@ -24,7 +24,7 @@ fn edited(text: &str, from: &str, to: &str) -> String {
 
 /// The built-in rules under another version, leaked like a rule file read from disk.
 fn rules_with_version(version: &str) -> &'static RuleSet {
-    let text = edited(RULES_TOML, "version = \"0.15.1-draft\"", &format!("version = \"{version}\""));
+    let text = edited(RULES_TOML, "version = \"0.15.2-draft\"", &format!("version = \"{version}\""));
     Box::leak(Box::new(RuleSet::parse(&text).expect("valid rules")))
 }
 

@@ -1,8 +1,8 @@
-# Review packet: acmg-amp-points v0.15.1-draft
+# Review packet: acmg-amp-points v0.15.2-draft
 
 Generated from the rule file and `rules/review-signoff.toml` by `cargo run -p classivar-core --example review_packet`. An AI sign-off records what was checked; it is not a qualified review.
 
-Rule file SHA-256 (LF line endings) = 9528581022c5136bf24e1a0bdf261aeef0713334124654a595fa9333077222b0
+Rule file SHA-256 (LF line endings) = 7781cd6229127407687ba0308a1fd0b03e8ca1506deb749b778ed982f8540117
 
 | Entry | Holds | Sign-off | Checked against | Note |
 |---|---|---|---|---|
@@ -71,6 +71,7 @@ Rule file SHA-256 (LF line endings) = 9528581022c5136bf24e1a0bdf261aeef071333412
 | `de_novo` | table | Claude (AI, claude-opus-5-5) (ai, 2026-11-21): matches source, reading noted | ClinGen SVI de novo v1.1 PDF (read 2026-11-21) | Table 1 points (2/1, 1/0.5, 0.5/0.25, 0/0) and Table 2 thresholds (0.5/1/2/4) match. The footnote 'maximum allowable value of 1' is read as a limit on that row's total. |
 | `pm3` | table | Claude (AI, claude-opus-5-5) (ai, 2026-11-21): matches source | ClinGen SVI PM3 v1.0 PDF, Tables 1 and 2 (read 2026-11-21) | P or LP confirmed in trans 1.0; unknown phase 0.5 (P) / 0.25 (LP); homozygous 0.5, max 1.0; VUS in trans 0.25, max 0.5; thresholds 0.5/1/2/4. |
 | `population` | table | Claude (AI, claude-opus-5-5) (ai, 2026-11-21): matches source, reading noted | Ghosh 2018 (PMC6188666); Whiffin 2017 (PMC5563454, formula images); ClinGen PM2 v1.0 PDF; Richards 2015 Table 3 | BA1 wording and 2,000 alleles match Ghosh. Whiffin's printed dominant formula has no 1/2 but its worked example (4.0e-5) uses it; the example is followed, and the BS1 finding names the formula with its 1/2. Recessive formula reproduces 2.42e-3. PM2 v1.0 gives no recessive frequency limit, so only a gene limit is used. |
+| `population` | table | Claude (AI, claude-opus-5-6) (ai, 2026-12-25): matches source, reading noted | Mester 2018 (PMC6329583, population data section and PM2 row); Kelly 2018 (PMC5876064, frequency rules and PM2 row); ClinGen PM2 v1.0 PDF | Only the PM2 gene limit was checked. Both panels cover dominant disease and set a numeric PM2 limit above zero, so an entered limit counts for any inheritance. Both print 'below' the limit; this program counts 'at or below', because other panels may print it so. Kelly 2018 uses the filtering frequency, while this program compares the highest group's observed frequency, which is stricter. Both papers used PM2 at Moderate; the 2020 recommendation makes it Supporting. |
 | `ba1_exceptions` | table | Claude (AI, claude-opus-5-5) (ai, 2026-11-21): matches source, reading noted | Ghosh 2018, Table 1 and text | Nine variants as in the paper; allele ids and ClinVar ids were not each re-checked against the live ClinGen page. |
 | `ba1_exceptions` | table | OpenAI Codex (AI) (ai, 2026-12-13): matches source, reading noted | ClinGen, https://www.clinicalgenome.org/site/assets/files/3460/ba1_exception_list_07_30_2018.pdf | The published link still serves the July 2018 table. All nine gene, ClinVar and Allele Registry identifiers match. This does not establish completeness for every disease or a general BS1 exclusion. |
 | `fact:consequence` | What is the variant's predicted consequence? (null / missense / in-frame indel / synonymous / intronic / other / unknown) | Gemini (AI) (ai, 2026-11-27): not checked | Richards 2015 Tables 3–4; Abou Tayoun 2018; Walker 2023 | AI-drafted optional context question for curator review; answers add hints only and never score evidence. |
