@@ -22,3 +22,6 @@ ureq = "3.6.0"
 [features]
 # Only for the `lookup_types` example of classivar-api, which writes `web/src/generated/lookup.ts`.
 ts = ["dep:ts-rs", "classivar-core/ts"]
+# For the browser test of the lookup service: answers come from recorded files and
+# never from the network. Not part of any released program.
+recorded = []
