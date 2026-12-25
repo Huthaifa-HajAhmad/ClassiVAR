@@ -167,6 +167,7 @@ ClassiVAR/
 │           ├─ unsaved.rs       whether the case still matches what was last saved or opened (worked out by comparing, so no edit path can forget it); the Save marker and the banner text read it; also what the close button does (`close_requested`)
 │           ├─ evidence.rs      the evidence as applied, and the screen's side of the core `carry_forward` (used by Open and by "Start from the latest record")
 │           ├─ helper_state.rs  the state of every helper in one `Helpers` value (one small type per helper), and the number parsing
+│           ├─ prediction_tool.rs  the one prediction tool of a case, and which found scores stay hidden until it is chosen
 │           ├─ describe.rs, widgets.rs, file_io.rs, watchers.rs   plain-text descriptions and the points scale, shared drawing pieces, file names and safe writing, input watchers
 │           ├─ ui_tests/        the window tests, one folder (`view/ui_tests/`): `window.rs` draws the real window in GPUI's test platform (no screen, mouse or keyboard); they check that drawing does not panic, plus a few facts about the state. The window is opened with `open_window`, as `main` does, so the toolkit's root (which turns Tab into a focus move) is there
 │           ├─ ui_tests/keys.rs   keyboard tests on the same window: Tab, Shift-Tab, Enter and Escape are sent as key events, and the tests read which element has the focus and what changed
