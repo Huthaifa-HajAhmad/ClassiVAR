@@ -303,11 +303,6 @@
       "count": 1
     }
   },
-  "src/lib/caseHelpers.ts": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/lib/criteria.ts": {
     "complexity": {
       "count": 1
@@ -316,11 +311,6 @@
   "src/lib/intake.ts": {
     "complexity": {
       "count": 1
-    }
-  },
-  "src/lib/prefetch.ts": {
-    "complexity": {
-      "count": 2
     }
   },
   "src/lib/steps.ts": {

@@ -78,11 +78,7 @@
   "src/hooks/useCaseSession.ts | Function 'useCaseSession' | max-lines-per-function": [193],
   "src/lib/api.ts | Async function 'performLookup' | complexity": [21],
   "src/lib/api.ts | Async function 'performLookup' | max-lines-per-function": [86],
-  "src/lib/caseHelpers.ts | Function 'compareConditions' | complexity": [11],
-  "src/lib/caseHelpers.ts | Function 'validateLookupQuery' | complexity": [20],
   "src/lib/criteria.ts | Function 'buildApplied' | complexity": [11],
   "src/lib/intake.ts | Function 'geneLookupSuggestions' | complexity": [11],
-  "src/lib/prefetch.ts | Function 'collectVariantFindings' | complexity": [14],
-  "src/lib/prefetch.ts | Function 'targetsForIdentity' | complexity": [12],
   "src/lib/steps.ts | Function 'stepSummary' | complexity": [13]
 }

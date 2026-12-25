@@ -6,17 +6,10 @@ import {
   type ConditionSuggestion,
   type InheritanceSuggestion,
 } from './intake';
+import { GENE_ENDPOINTS, SUBSTITUTION_ENDPOINTS } from './lookupEndpoints';
 import type { CaseFile, LookupEndpoint, VariantIdentity } from './types';
 
 export { isSingleSubstitutionGrch38 };
-
-const GENE_PREFETCH_ENDPOINTS: readonly LookupEndpoint[] = [
-  'clingen',
-  'g2p',
-  'panelapp-uk',
-  'panelapp-au',
-  'cspec',
-];
 
 export type PrefetchCategory = 'population' | 'variant-type' | 'predictors';
 
@@ -50,25 +43,28 @@ export function subscribePrefetchState(listener: () => void): () => void {
   };
 }
 
+function geneTargets(symbol: string): PrefetchTarget[] {
+  const gene = symbol.trim().toUpperCase();
+  return isValidGeneSymbol(gene) ? GENE_ENDPOINTS.map((endpoint) => ({ endpoint, query: gene })) : [];
+}
+
+function substitutionTargets(hgvs: string | null): PrefetchTarget[] {
+  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return [];
+  return SUBSTITUTION_ENDPOINTS.map((endpoint) => ({ endpoint, query: hgvs.trim() }));
+}
+
+function clinvarTargets(variation: number | null): PrefetchTarget[] {
+  const isId = variation !== null && Number.isInteger(variation) && variation > 0;
+  return isId ? [{ endpoint: 'clinvar', query: String(variation) }] : [];
+}
+
 function targetsForIdentity(identity: VariantIdentity | null | undefined): PrefetchTarget[] {
   if (!identity) return [];
-  const targets: PrefetchTarget[] = [];
-  const gene = identity.gene?.trim().toUpperCase() ?? '';
-  if (gene && isValidGeneSymbol(gene)) {
-    for (const endpoint of GENE_PREFETCH_ENDPOINTS) {
-      targets.push({ endpoint, query: gene });
-    }
-  }
-  if (identity.grch38 && isSingleSubstitutionGrch38(identity.grch38)) {
-    const hgvs = identity.grch38.trim();
-    targets.push({ endpoint: 'gnomad', query: hgvs });
-    targets.push({ endpoint: 'protvar', query: hgvs });
-    targets.push({ endpoint: 'vep', query: hgvs });
-  }
-  if (typeof identity.clinvar_variation === 'number' && Number.isInteger(identity.clinvar_variation) && identity.clinvar_variation > 0) {
-    targets.push({ endpoint: 'clinvar', query: String(identity.clinvar_variation) });
-  }
-  return targets;
+  return [
+    ...geneTargets(identity.gene ?? ''),
+    ...substitutionTargets(identity.grch38),
+    ...clinvarTargets(identity.clinvar_variation),
+  ];
 }
 
 function runPrefetchTargets(targets: readonly PrefetchTarget[]): Promise<void> {
@@ -90,12 +86,7 @@ function runPrefetchTargets(targets: readonly PrefetchTarget[]): Promise<void> {
 }
 
 export function prefetchForGene(gene: string, skipEndpoint?: LookupEndpoint): Promise<void> {
-  const clean = gene.trim().toUpperCase();
-  if (!clean || !isValidGeneSymbol(clean)) return Promise.resolve();
-  const targets = GENE_PREFETCH_ENDPOINTS
-    .filter((ep) => ep !== skipEndpoint)
-    .map((endpoint) => ({ endpoint, query: clean }));
-  return runPrefetchTargets(targets);
+  return runPrefetchTargets(geneTargets(gene).filter(({ endpoint }) => endpoint !== skipEndpoint));
 }
 
 export function prefetchForIdentity(identity: VariantIdentity | null | undefined): Promise<void> {
@@ -118,7 +109,7 @@ export function readCachedGeneSuggestions(gene: string): CachedGeneSummary {
     return { counts, conditions, inheritances, loading: false };
   }
   let loading = false;
-  for (const endpoint of GENE_PREFETCH_ENDPOINTS) {
+  for (const endpoint of GENE_ENDPOINTS) {
     if (inFlight.has(lookupCacheKey(endpoint, clean))) loading = true;
     const cached = getCachedLookup(endpoint, clean);
     if (!cached) continue;
@@ -146,34 +137,30 @@ export interface CachedStepContext {
   byCategory: Record<PrefetchCategory, CachedFinding[]>;
 }
 
-function collectVariantFindings(
-  hgvs: string | null | undefined,
-  byCategory: Record<PrefetchCategory, CachedFinding[]>,
-): void {
-  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return;
-  const query = hgvs.trim();
+/** The measured values one source gave for the variant, as far as they are in the cache. */
+function cachedFindings(endpoint: LookupEndpoint, query: string): CachedFinding[] {
+  const response = getCachedLookup(endpoint, query)?.response;
+  if (!response) return [];
+  const { source, fetched_on: fetchedOn, data } = response;
+  return data.flatMap(({ title, detail, measure, population, pmids = [] }) =>
+    measure ? [{ endpoint, source, fetchedOn, title, detail, measure, population, pmids: pmids.map(String) }] : [],
+  );
+}
+
+/** Ensembl repeats scores that gnomAD already gave. */
+function withoutRepeatedScores(findings: CachedFinding[]): CachedFinding[] {
   const scoredByGnomad = new Set<Tool>();
-  for (const endpoint of ['gnomad', 'protvar', 'vep'] as const) {
-    const cached = getCachedLookup(endpoint, query);
-    for (const { title, detail, measure, population, pmids = [] } of cached?.response.data ?? []) {
-      if (!cached || !measure) continue;
-      if (measure.kind === 'score') {
-        // Ensembl repeats scores that gnomAD already gave.
-        if (endpoint === 'vep' && scoredByGnomad.has(measure.tool)) continue;
-        if (endpoint === 'gnomad') scoredByGnomad.add(measure.tool);
-      }
-      byCategory[CATEGORY_OF_MEASURE[measure.kind]].push({
-        endpoint,
-        source: cached.response.source,
-        fetchedOn: cached.response.fetched_on,
-        title,
-        detail,
-        measure,
-        population,
-        pmids: pmids.map(String),
-      });
-    }
+  for (const { endpoint, measure } of findings) {
+    if (endpoint === 'gnomad' && measure.kind === 'score') scoredByGnomad.add(measure.tool);
   }
+  return findings.filter(
+    ({ endpoint, measure }) => !(endpoint === 'vep' && measure.kind === 'score' && scoredByGnomad.has(measure.tool)),
+  );
+}
+
+function variantFindings(hgvs: string | null | undefined): CachedFinding[] {
+  if (!hgvs || !isSingleSubstitutionGrch38(hgvs)) return [];
+  return withoutRepeatedScores(SUBSTITUTION_ENDPOINTS.flatMap((endpoint) => cachedFindings(endpoint, hgvs.trim())));
 }
 
 export function readCachedStepContext(file: CaseFile): CachedStepContext {
@@ -183,10 +170,7 @@ export function readCachedStepContext(file: CaseFile): CachedStepContext {
     predictors: [],
   };
   const targets = targetsForIdentity(file.identity);
-  if (targets.length === 0 && isValidGeneSymbol(file.gene)) {
-    const gene = file.gene.trim().toUpperCase();
-    for (const endpoint of GENE_PREFETCH_ENDPOINTS) targets.push({ endpoint, query: gene });
-  }
+  if (targets.length === 0 && isValidGeneSymbol(file.gene)) targets.push(...geneTargets(file.gene));
   let readyCount = 0;
   let loadingCount = 0;
   let failedCount = 0;
@@ -195,6 +179,8 @@ export function readCachedStepContext(file: CaseFile): CachedStepContext {
     else if (inFlight.has(lookupCacheKey(target.endpoint, target.query))) loadingCount += 1;
     else if (getLookupFailure(target.endpoint, target.query)) failedCount += 1;
   }
-  collectVariantFindings(file.identity?.grch38, byCategory);
+  for (const finding of variantFindings(file.identity?.grch38)) {
+    byCategory[CATEGORY_OF_MEASURE[finding.measure.kind]].push(finding);
+  }
   return { readyCount, loadingCount, failedCount, totalEligible: targets.length, byCategory };
 }
