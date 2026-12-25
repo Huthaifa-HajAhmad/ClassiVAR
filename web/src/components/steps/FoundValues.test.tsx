@@ -104,9 +104,33 @@ describe('Values found by a lookup', () => {
     expect(screen.getAllByText(/lookup saw copies of this variant/)).not.toHaveLength(0);
   });
 
+  it('refuses "Absent" when gnomAD gives only an overall frequency above 0', () => {
+    show('population', [finding({})]);
+    fireEvent.click(box('helper-pop-absent'));
+    expect(screen.queryByRole('button', { name: /apply PM2/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/lookup saw copies of this variant/)).not.toHaveLength(0);
+  });
+
+  it('names the group of the filtering frequency in the saved reason', () => {
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups: [{ id: 'afr', observed: 6000, tested: 75032 }], filtering_frequency: 0.06, filtering_group: 'nfe' } })]);
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/highest group African[^,]*, FAF95 from group nfe/);
+  });
+
+  it('says that a variant seen only in groups that do not count is not absent', () => {
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups: [{ id: 'asj', observed: 1, tested: 29606 }] } })]);
+    expect(screen.getByText(/no alleles in a continental group/)).toHaveTextContent(/not absent/);
+  });
+
+  it('says that a site without coverage has nothing to copy', () => {
+    show('population', [finding({ measure: { kind: 'no_coverage' } })]);
+    expect(screen.getByText(/tested no alleles at this site/)).toHaveTextContent(/not the same as absent/);
+  });
+
   it('does not name gnomAD as the source when the curator answers "Absent"', () => {
     const groups = [{ id: 'eas', observed: 0, tested: 40000 }];
-    show('population', [finding({ population: { ...RYR1_GROUPS, groups } })]);
+    show('population', [finding({ measure: { kind: 'frequency', value: 0 }, population: { ...RYR1_GROUPS, groups } })]);
     fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
     fireEvent.click(box('helper-pop-absent'));
     fireEvent.click(screen.getByRole('button', { name: /apply PM2/i }));
@@ -143,5 +167,10 @@ describe('Values found by a lookup', () => {
     fireEvent.change(box('helper-predictor-score'), { target: { value: '0.828' } });
     fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/REVEL/);
+    // Back at REVEL, a typed number is still the curator's own.
+    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'revel' } });
+    fireEvent.change(box('helper-predictor-score'), { target: { value: '0.828' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
+    expect(onApply.mock.lastCall?.[2]).not.toMatch(/read 2026-12-25/);
   });
 });

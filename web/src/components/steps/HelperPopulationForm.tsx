@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CachedFinding } from '../../lib/prefetch';
 import type { Inheritance } from '../../lib/types';
-import { foundPopulation, originWhileUnchanged } from '../../lib/worksheetValues';
+import { copiesSeen, foundPopulation, originWhileUnchanged } from '../../lib/worksheetValues';
 import { readPopulation, type HelperTables } from '../../reviewEngine';
 import { FoundPopulationValues, type PopulationValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
@@ -96,7 +96,7 @@ export function PopulationHelperForm({
           alleles: pAlleles.ok ? pAlleles.value : null,
           filtering_frequency: v(pFaf),
           absent,
-          seen: Boolean(inGnomad?.seen),
+          seen: copiesSeen(found),
           inheritance,
           architecture,
           gene_ba1: v(pBa1),
@@ -112,7 +112,7 @@ export function PopulationHelperForm({
     alleles,
     faf95,
     absent,
-    inGnomad,
+    found,
     inheritance,
     prevalence,
     penetrance,

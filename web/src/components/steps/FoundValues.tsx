@@ -21,7 +21,7 @@ function PopulationCautions({ reading, seen, warnings }: { reading: ContinentalR
     enough ? '' : 'No continental group has enough alleles for BA1.',
     tooSmall ? `Higher, but in too few alleles for BA1: ${groupText(tooSmall)}.` : '',
     elsewhere > 0
-      ? `Also seen ${elsewhere.toLocaleString('en-US')} times in groups that do not count here, such as founder populations.`
+      ? `Also seen ${elsewhere === 1 ? 'once' : `${elsewhere.toLocaleString('en-US')} times`} in groups that do not count here, such as founder populations.`
       : '',
     seen && highest.observed === 0 ? 'The variant is not absent.' : '',
     warnings.length > 0 ? `gnomAD marks this record with a quality warning: ${warnings.join(', ')}.` : '',
@@ -34,14 +34,28 @@ function PopulationCautions({ reading, seen, warnings }: { reading: ContinentalR
 }
 
 /** Why there is nothing to copy, or null when no population lookup has answered. */
-function nothingToCopy(findings: readonly CachedFinding[]): string | null {
+function nothingToCopy(found: FoundPopulation | null, findings: readonly CachedFinding[]): string | null {
+  if (found) {
+    const notAbsent = found.seen ? ' The variant is not absent: other groups carry it.' : '';
+    return `gnomAD tested no alleles in a continental group at this site.${notAbsent}`;
+  }
   const kinds = findings.map(({ measure }) => measure.kind);
   if (kinds.includes('absent')) {
     return 'gnomAD has no record of this variant. That does not prove that the site was tested. Check the coverage before you tick "Absent".';
   }
+  if (kinds.includes('no_coverage')) {
+    return 'gnomAD tested no alleles at this site, so there is nothing to copy. That is not the same as absent.';
+  }
   return kinds.includes('frequency')
     ? 'gnomAD gave no count for each group, so there is nothing to copy. The overall frequency is not the one BA1 needs.'
     : null;
+}
+
+/** The source for the saved reason. The group of the filtering frequency can differ from the highest one. */
+function copiedFrom({ origin, filteringFrequency, filteringGroup, warnings }: FoundPopulation, highest: string): string {
+  const filtered = filteringFrequency !== null && filteringGroup ? `, FAF95 from group ${filteringGroup}` : '';
+  const warned = warnings.length > 0 ? `, quality warning ${warnings.join(', ')}` : '';
+  return `${origin}, highest group ${highest}${filtered}${warned}`;
 }
 
 export function FoundPopulationValues({
@@ -54,12 +68,11 @@ export function FoundPopulationValues({
   onUse: (values: PopulationValues) => void;
 }) {
   if (!found?.reading) {
-    const text = found ? 'gnomAD tested no alleles in a continental group at this site.' : nothingToCopy(findings);
+    const text = nothingToCopy(found, findings);
     return text ? <p className="t-caption">{text}</p> : null;
   }
   const { reading, seen, filteringFrequency: faf95, filteringGroup, warnings, origin } = found;
   const { highest } = reading;
-  const warned = warnings.length > 0 ? `, quality warning ${warnings.join(', ')}` : '';
   return (
     <div className="notice" role="note" aria-label="Values found in gnomAD">
       <span className="t-caption">
@@ -78,7 +91,7 @@ export function FoundPopulationValues({
             frequency: String(highest.frequency),
             alleles: String(highest.tested),
             faf95: faf95 === null ? '' : String(faf95),
-            origin: `${origin}, highest group ${highest.label}${warned}`,
+            origin: copiedFrom(found, highest.label),
           })
         }
       >

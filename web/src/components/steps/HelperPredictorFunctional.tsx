@@ -69,13 +69,12 @@ export function PredictorHelperForm({
               setToolId(e.target.value);
               setEligibleConfirmed(false);
               setScoreText('');
+              setCopied(null);
             }}
             aria-label="Prediction tool"
           >
             {tables.predictors.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
+              <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
         </label>
