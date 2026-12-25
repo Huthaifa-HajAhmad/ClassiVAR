@@ -7,7 +7,7 @@ use axum::extract::{DefaultBodyLimit, Path, rejection::JsonRejection};
 use axum::http::{HeaderName, StatusCode, header::CACHE_CONTROL};
 use axum::{Json, Router, routing::post};
 use classivar_core::variant::{self, Build, Substitution};
-use classivar_sources::{Fetched, Finding, Measure, SourceError, Tool, allele_registry, clinvar, gnomad, protvar, vep};
+use classivar_sources::{Fetched, Finding, SourceError, allele_registry, clinvar, gnomad, protvar, vep};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Semaphore;
 
@@ -181,15 +181,10 @@ fn annotations(provider: &str, query: &str) -> Results {
     let (source, findings) = match provider {
         "protvar" => ("EMBL-EBI ProtVar", protvar::lookup(allele)?),
         "gnomad" => ("gnomAD v4.1", gnomad::lookup(allele)?),
-        _ => ("Ensembl VEP", vep::lookup(allele)?.into_iter().filter(shown_from_vep).collect()),
+        _ => ("Ensembl VEP", vep::lookup(allele)?),
     };
     let value = findings.into_iter().map(annotation).collect();
     Ok(Fetched { source, fetched_on: classivar_sources::utc_today(), value })
-}
-
-/// The browser takes frequencies from gnomAD itself, and shows no SIFT or PolyPhen-2.
-fn shown_from_vep(finding: &Finding) -> bool {
-    matches!(finding.measure, Some(Measure::Score { tool: Tool::Revel | Tool::SpliceAi, .. } | Measure::Citations))
 }
 
 fn annotation(finding: Finding) -> LookupItem {

@@ -4,7 +4,7 @@ import type { ClassKey, Condition, GeneDecision, Inheritance, VariantIdentity } 
 /**
  * The prediction tools the sources report.
  */
-export type Tool = "revel" | "alphamissense" | "spliceai" | "pangolin" | "cadd" | "popeve" | "eve" | "esm1v" | "sift" | "polyphen2";
+export type Tool = "revel" | "alphamissense" | "spliceai" | "pangolin" | "cadd" | "popeve" | "eve" | "esm1v";
 
 /**
  * What a finding measured.

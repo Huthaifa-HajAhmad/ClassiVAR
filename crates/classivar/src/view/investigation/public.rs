@@ -1,33 +1,39 @@
 //! Search results live only in the open investigation. A chosen finding becomes an observation.
 use super::*;
 use classivar_core::variant::Substitution;
-use classivar_sources::{Finding, myvariant, vep};
+use classivar_sources::{Finding, gnomad, protvar, vep};
 
+/// The same public sources that the browser app asks, in the same order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::view) enum Provider {
-    MyVariant,
+    GnomAd,
+    ProtVar,
     Ensembl,
 }
 
 impl Provider {
-    pub const ALL: [Self; 2] = [Self::MyVariant, Self::Ensembl];
+    pub const ALL: [Self; 3] = [Self::GnomAd, Self::ProtVar, Self::Ensembl];
     pub fn label(self) -> &'static str {
         match self {
-            Self::MyVariant => "MyVariant.info",
+            Self::GnomAd => "gnomAD v4.1",
+            Self::ProtVar => "EMBL-EBI ProtVar",
             Self::Ensembl => "Ensembl VEP",
         }
     }
     pub fn id(self) -> &'static str {
         match self {
-            Self::MyVariant => "myvariant",
+            Self::GnomAd => "gnomad",
+            Self::ProtVar => "protvar",
             Self::Ensembl => "ensembl",
         }
     }
     fn lookup(self, allele: Substitution) -> Result<Vec<Finding>, String> {
         match self {
-            Self::MyVariant => myvariant::lookup(allele).map_err(|e| e.to_string()),
-            Self::Ensembl => vep::lookup(allele).map_err(|e| e.to_string()),
+            Self::GnomAd => gnomad::lookup(allele),
+            Self::ProtVar => protvar::lookup(allele),
+            Self::Ensembl => vep::lookup(allele),
         }
+        .map_err(|e| e.to_string())
     }
 }
 

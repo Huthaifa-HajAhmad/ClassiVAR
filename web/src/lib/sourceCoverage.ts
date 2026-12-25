@@ -74,7 +74,7 @@ export const SOURCE_COVERAGE: readonly SourceCoverageEntry[] = [
     categoryLabel: 'Consequence & MANE',
     name: 'MANE Select, REVEL, SpliceAI & PubMed (Allele Registry & Ensembl VEP)',
     status: 'partial',
-    summary: 'Allele Registry returns MANE Select transcript; Ensembl VEP returns REVEL, SpliceAI delta scores and dbSNP PubMed links (legacy SIFT/PolyPhen-2 retired from default web view).',
+    summary: 'Allele Registry returns MANE Select transcript; Ensembl VEP returns REVEL, SpliceAI delta scores and dbSNP PubMed links.',
     limitations: 'VEP lookup supports GRCh38 SNVs only; indels/structural variants require external checks.',
   },
   {

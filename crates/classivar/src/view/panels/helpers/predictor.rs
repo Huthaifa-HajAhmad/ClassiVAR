@@ -76,7 +76,7 @@ impl Workbench {
     pub(in crate::view::panels) fn predictor_helper(&self, cx: &mut Context<Self>) -> AnyElement {
         let panel = self.helper_start();
         let choice = part("The tool", cx).gap_3().child(self.predictor_tools(cx));
-        let Some(tool) = self.review.prediction_tool.as_deref().and_then(|id| self.rules.predictor(id)) else {
+        let Some(tool) = self.chosen_prediction_tool() else {
             let why = "Choose one tool before you see its result, and use it for the whole case. Then type its score.";
             return panel.gap_6().child(choice.child(crate::look::caption(cx).child(why))).into_any_element();
         };
@@ -113,7 +113,7 @@ impl Workbench {
     }
 
     /// One button for each tool the rules calibrate. None is chosen for the curator.
-    fn predictor_tools(&self, cx: &mut Context<Self>) -> Div {
+    pub(in crate::view::panels) fn predictor_tools(&self, cx: &mut Context<Self>) -> Div {
         let mut tools = Vec::new();
         for tool in &self.rules.predictors {
             let chosen = self.review.prediction_tool.as_deref() == Some(tool.id.as_str());

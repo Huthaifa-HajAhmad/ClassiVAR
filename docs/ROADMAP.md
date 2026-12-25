@@ -22,7 +22,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 - [x] Say why today's class differs from an earlier report.
 - [x] Show the 2015 combining table: the row that is met, and what the nearest row still needs.
 - [x] Let the curator choose the report to compare with.
-- [ ] Use the same public sources in both apps. The desktop still asks MyVariant.info where the browser asks gnomAD and ProtVar.
+- [x] Use the same public sources in both apps: gnomAD, ProtVar and Ensembl VEP. The desktop asked MyVariant.info before.
 
 ### 3. Make the rules reviewable, then released
 

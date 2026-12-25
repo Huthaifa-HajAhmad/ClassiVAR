@@ -7,7 +7,7 @@ use classivar_core::{
     case::Origin,
     variant::{Build, VariantIdentity},
 };
-use classivar_sources::{Fetched, Finding, allele_registry::Lookup as Found};
+use classivar_sources::{Fetched, Finding, Measure, Tool, allele_registry::Lookup as Found};
 use gpui::{TestAppContext, px, size};
 use gpui_kit::component::ThemeMode;
 
@@ -54,20 +54,21 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
     cx.run_until_parked();
     click(cx, "step-evidence");
     assert!(cx.debug_bounds("fetch-ensembl").is_some());
-    assert!(cx.debug_bounds("fetch-myvariant").is_some());
+    assert!(cx.debug_bounds("fetch-protvar").is_some());
+    assert!(cx.debug_bounds("fetch-gnomad").is_some());
     click(cx, "step-criteria");
     click(cx, "explain-step");
     assert!(cx.debug_bounds("concept-population").is_some());
     click(cx, "find-evidence");
-    assert!(cx.debug_bounds("fetch-myvariant").is_some());
+    assert!(cx.debug_bounds("fetch-gnomad").is_some());
     view.update_in(cx, |this, _, cx| {
         assert_eq!(this.checked_substitution(cx).unwrap().position(), 38500636);
         this.fetch_public(
-            Provider::MyVariant,
+            Provider::GnomAd,
             |_| {
                 Ok(vec![Finding {
-                    source: "ALFA · dbNSFP".into(),
-                    text: "Population sample · 0 of 476 copies carried the alternate allele.".into(),
+                    source: "gnomAD v4.1 exomes".into(),
+                    text: "1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes".into(),
                     pmids: vec![],
                     measure: None,
                     population: None,
@@ -77,7 +78,7 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
         );
     });
     cx.run_until_parked();
-    click(cx, "keep-myvariant-0");
+    click(cx, "keep-gnomad-0");
     click(cx, "observation-done");
     view.read_with(cx, |this, _| assert_eq!(this.review.observations.len(), 1, "the finding is kept"));
     click(cx, "step-criteria");
@@ -86,13 +87,13 @@ fn coordinate_to_a_saved_finding_never_counts_or_verifies_it(cx: &mut TestAppCon
         let case = CaseFile::from_json(&this.case_file(cx).to_json(), this.rules).unwrap();
         let item = &case.review.observations[0];
         assert_eq!(item.origin, Origin::Documented);
-        assert!(item.source.contains("38500636C>T") && item.finding.contains("0 of 476"));
+        assert!(item.source.contains("38500636C>T") && item.finding.contains("1 of 1461264"));
         assert!(!item.verified && item.codes.is_empty() && case.today.is_empty());
         this.apply_case(case, window, cx);
         this.investigate();
     });
     draw(cx);
-    assert!(cx.debug_bounds("keep-myvariant-0").is_none());
+    assert!(cx.debug_bounds("keep-gnomad-0").is_none());
     view.read_with(cx, |this, _| assert_eq!(this.review.observations.len(), 1));
 }
 
@@ -104,23 +105,55 @@ fn a_failed_request_empty_data_and_an_edited_variant_are_distinct(cx: &mut TestA
         this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
         this.variant.checked_text = Some(INPUT.into());
         this.variant.identity = Some(ryr1());
-        this.fetch_public(Provider::MyVariant, |_| Err("Service offline".into()), cx);
+        this.fetch_public(Provider::GnomAd, |_| Err("Service offline".into()), cx);
         this.fetch_public(Provider::Ensembl, |_| Ok(Vec::new()), cx);
     });
     cx.run_until_parked();
     draw(cx);
-    assert!(cx.debug_bounds("myvariant-failed").is_some());
+    assert!(cx.debug_bounds("gnomad-failed").is_some());
     assert!(cx.debug_bounds("ensembl-empty").is_some());
-    assert!(cx.debug_bounds("myvariant-empty").is_none());
-    view.update_in(cx, |this, _, cx| this.fetch_public(Provider::MyVariant, |_| Ok(Vec::new()), cx));
+    assert!(cx.debug_bounds("gnomad-empty").is_none());
+    view.update_in(cx, |this, _, cx| this.fetch_public(Provider::GnomAd, |_| Ok(Vec::new()), cx));
     cx.run_until_parked();
     draw(cx);
-    assert!(cx.debug_bounds("myvariant-empty").is_some());
+    assert!(cx.debug_bounds("gnomad-empty").is_some());
     view.update_in(cx, |this, window, cx| {
         this.boxes.variant.update(cx, |input, cx| input.set_value("CA003404", window, cx));
     });
     draw(cx);
-    assert!(cx.debug_bounds("myvariant-empty").is_none() && cx.debug_bounds("fetch-myvariant").is_none());
+    assert!(cx.debug_bounds("gnomad-empty").is_none() && cx.debug_bounds("fetch-gnomad").is_none());
+}
+
+#[gpui::test]
+fn a_found_score_stays_hidden_until_one_prediction_tool_is_chosen(cx: &mut TestAppContext) {
+    let (view, cx) = super::guided::guided(cx, ThemeMode::Light);
+    click(cx, "step-evidence");
+    let found = |source: &str, tool, value| Finding {
+        source: source.into(),
+        text: format!("score {value}"),
+        pmids: vec![],
+        measure: Some(Measure::Score { tool, value }),
+        population: None,
+    };
+    let scores =
+        vec![found("REVEL (gnomAD v4.1)", Tool::Revel, 0.828), found("SpliceAI (gnomAD v4.1)", Tool::SpliceAi, 0.0)];
+    view.update_in(cx, |this, window, cx| {
+        this.boxes.variant.update(cx, |input, cx| input.set_value(INPUT, window, cx));
+        this.variant.checked_text = Some(INPUT.into());
+        this.variant.identity = Some(ryr1());
+        this.fetch_public(Provider::GnomAd, |_| Ok(scores), cx);
+    });
+    cx.run_until_parked();
+    draw(cx);
+    assert!(cx.debug_bounds("hidden-gnomad-0").is_some() && cx.debug_bounds("hidden-gnomad-1").is_some());
+    assert!(cx.debug_bounds("keep-gnomad-0").is_none(), "keeping a hidden score would show it");
+    click(cx, "predictor-tool-revel");
+    assert!(cx.debug_bounds("hidden-gnomad-0").is_none() && cx.debug_bounds("keep-gnomad-0").is_some());
+    assert!(cx.debug_bounds("predictor-tool-revel").is_none(), "the question is answered");
+    view.read_with(cx, |this, _| {
+        assert_eq!(this.review.prediction_tool.as_deref(), Some("revel"));
+        assert!(this.today.is_empty(), "a choice applies nothing");
+    });
 }
 
 #[gpui::test]
@@ -204,13 +237,13 @@ fn leaving_during_a_lookup_cannot_attach_the_answer_to_another_case(cx: &mut Tes
         this.variant.checked_text = Some(INPUT.into());
         this.variant.identity = Some(ryr1());
         this.investigate();
-        this.fetch_public(Provider::MyVariant, |_| Err("Old result".into()), cx);
+        this.fetch_public(Provider::GnomAd, |_| Err("Old result".into()), cx);
         this.clear_case(window, cx);
         this.investigate();
     });
     cx.run_until_parked();
     draw(cx);
-    assert!(cx.debug_bounds("myvariant-failed").is_none());
+    assert!(cx.debug_bounds("gnomad-failed").is_none());
     view.read_with(cx, |this, _| assert!(this.investigation.searches.is_empty()));
 }
 
@@ -223,12 +256,12 @@ fn leaving_the_evidence_step_keeps_the_public_searches(cx: &mut TestAppContext) 
         this.variant.checked_text = Some(INPUT.into());
         this.variant.identity = Some(ryr1());
         this.investigate();
-        this.fetch_public(Provider::MyVariant, |_| Err("Service unavailable".into()), cx);
+        this.fetch_public(Provider::GnomAd, |_| Err("Service unavailable".into()), cx);
     });
     cx.run_until_parked();
     click(cx, "step-criteria");
     click(cx, "step-evidence");
-    assert!(cx.debug_bounds("myvariant-failed").is_some(), "the failed search still says it failed");
+    assert!(cx.debug_bounds("gnomad-failed").is_some(), "the failed search still says it failed");
 }
 
 #[gpui::test]

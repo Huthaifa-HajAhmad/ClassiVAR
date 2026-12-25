@@ -1,9 +1,9 @@
 //! Ensembl VEP (the Variant Effect Predictor): what Ensembl already knows about
 //! one exact GRCh38 single-base change. GRCh38 is the human reference genome
-//! version this app checks against. The answer gives population allele
-//! frequencies, computer predictions (SIFT and PolyPhen-2) for the transcript
-//! that matters most, and the PubMed papers that cite the variant's dbSNP id
-//! (a public list of short variants, each with an `rs` number).
+//! version this app checks against. The app reads two computer predictions (REVEL
+//! and SpliceAI) for the transcript that matters most, and the PubMed papers that
+//! cite the variant's dbSNP id (a public list of short variants, each with an `rs`
+//! number). Frequencies come from gnomAD itself (`gnomad.rs`), never from here.
 //!
 //! Nothing here applies a criterion or gives points. Each finding is one source's
 //! own number or text, with its source name. A prediction describes one transcript,
