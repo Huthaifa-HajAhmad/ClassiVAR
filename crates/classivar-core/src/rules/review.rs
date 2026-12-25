@@ -51,6 +51,11 @@ pub fn parse_signoffs(text: &str) -> Result<Vec<Signoff>, String> {
     toml::from_str::<SignoffFile>(text).map(|file| file.signoff).map_err(|e| e.to_string())
 }
 
+/// Tells the reviewer that the source does not state the entry itself.
+fn choice_note(program_choice: bool) -> &'static str {
+    if program_choice { "This program's own choice. " } else { "" }
+}
+
 impl RuleSet {
     /// Every entry a reviewer signs off, in the rule file's order of topics.
     pub fn review_items(&self) -> Vec<ReviewItem> {
@@ -91,15 +96,29 @@ impl RuleSet {
                 items.push(item(format!("gene_level:{}", c.code), format!("{} answers", c.gene_level.len())));
             }
         }
-        items.extend(self.exclusive_pairs.iter().map(|x| item(format!("exclusive:{}/{}", x.a, x.b), x.reason.clone())));
+        items.extend(self.pair_and_safety_items());
+        items.extend(self.predictors.iter().map(|x| item(format!("predictor:{}", x.id), x.name.clone())));
+        items.extend(self.table_items());
+        items.extend(self.guided_items());
+        items
+    }
+
+    /// The rules about two criteria together, and the described safety rules.
+    fn pair_and_safety_items(&self) -> Vec<ReviewItem> {
+        let item = |id: String, summary: String| ReviewItem { id, summary };
+        let mut items: Vec<_> =
+            self.exclusive_pairs.iter().map(|x| item(format!("exclusive:{}/{}", x.a, x.b), x.reason.clone())).collect();
+        items.extend(self.double_counted_pairs.iter().map(|x| {
+            item(format!("double_counted:{}/{}", x.a, x.b), format!("{}{}", choice_note(x.program_choice), x.reason))
+        }));
+        items.extend(self.safety_rules.iter().map(|x| {
+            item(format!("safety_rule:{}", x.id.name()), format!("{}{}", choice_note(x.program_choice), x.text))
+        }));
         items.extend(
             self.combination_caps
                 .iter()
                 .map(|x| item(format!("cap:{}/{}", x.a, x.b), format!("at most {} points", x.max_points))),
         );
-        items.extend(self.predictors.iter().map(|x| item(format!("predictor:{}", x.id), x.name.clone())));
-        items.extend(self.table_items());
-        items.extend(self.guided_items());
         items
     }
 
@@ -110,8 +129,13 @@ impl RuleSet {
         let original: Vec<_> = self.combining_table.iter().filter(|row| row.added_by.is_none()).map(words).collect();
         let mut items = vec![ReviewItem { id: "combining_table".into(), summary: original.join("; ") }];
         items.extend(self.combining_table.iter().filter(|row| row.added_by.is_some()).map(|row| ReviewItem {
-            id: format!("combining_addition:{}", row.text()),
-            summary: format!("{} (added by {})", words(row), row.added_by.as_deref().unwrap_or_default()),
+            id: format!("combining_addition:{}: {}", row.class.label(), row.text()),
+            summary: format!(
+                "{}{} (added by {})",
+                choice_note(row.program_choice),
+                words(row),
+                row.added_by.as_deref().unwrap_or_default()
+            ),
         }));
         items
     }

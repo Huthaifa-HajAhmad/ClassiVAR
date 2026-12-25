@@ -49,7 +49,7 @@ mod tests {
         );
         assert!(read_rule_file(&reviewed).is_err(), "reviewed external rules require sign-offs");
         std::fs::remove_file(reviewed).unwrap();
-        let good = scratch("good.toml", &builtin.replace("version = \"0.16.0-draft\"", "version = \"0.15.0-panel\""));
+        let good = scratch("good.toml", &builtin.replace("version = \"0.17.0-draft\"", "version = \"0.15.0-panel\""));
         assert_eq!(read_rule_file(&good).unwrap().meta.version, "0.15.0-panel");
         let bad = scratch("bad.toml", &builtin.replace("ba1_frequency = 0.05", "ba1_frequency = 7.0"));
         let error = read_rule_file(&bad).unwrap_err();

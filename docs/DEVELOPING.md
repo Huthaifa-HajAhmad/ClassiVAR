@@ -113,7 +113,7 @@ It is Windows-only because it drives UI Automation. The paths it does **not** co
 
 | You want to change… | Edit |
 |---|---|
-| criterion wording, points, caps, class limits, exclusivity, PVS1 guide | `rules/acmg-amp-points.toml` |
+| criterion wording, points, caps, class limits, exclusivity, double-counting cautions, PVS1 guide | `rules/acmg-amp-points.toml` |
 | the shape of the rule file (types) | `crates/classivar-core/src/rules/` (`basics.rs`, `criterion.rs`, `tables.rs`) |
 | how rules are checked at load | `crates/classivar-core/src/rules/check*.rs` |
 | how a score or count is read against a table | `crates/classivar-core/src/rules/read.rs` |

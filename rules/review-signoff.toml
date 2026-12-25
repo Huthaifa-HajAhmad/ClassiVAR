@@ -50,7 +50,7 @@ checked_against = "Richards 2015 Table 5 (PMC4544753 text); ClinGen PM2 v1.0 PDF
 note = "Every 2015 row matches. The ClinGen 2020 row (VS + 1 Supporting = LP) is in the PM2 PDF. The Pejaver 2022 row is written for BP4_Moderate; applying it to any Moderate benign evidence is this reviewer's reading (Richards 2015 combines by strength, Brnich 2019 defines BS3_Moderate, and -2 points equals the existing two-Supporting row). The '2 Very Strong = Pathogenic' row is printed in no paper: it follows from Tavtigian 2020 (16 points, Pathogenic from 10) and all 58 ERepo expert-panel classifications with two Very Strong criteria are Pathogenic. It also closes a gap: 2 VS + 2 Strong benign used to show Likely pathogenic instead of withholding."
 
 [[signoff]]
-item = "combining_addition:≥2 Very strong"
+item = "combining_addition:Pathogenic: ≥2 Very strong"
 reviewer = "Claude (AI, claude-opus-5-6)"
 kind = "ai"
 date = "2026-12-25"
@@ -58,7 +58,7 @@ verdict = "not checked"
 note = "Moved from the program code without a change; a test compares the rows with the earlier conditions. The source was not read again. The combining_table entry of 2026-11-21 describes what was checked for the Tavtigian 2020 points row."
 
 [[signoff]]
-item = "combining_addition:≥1 Very strong + ≥1 Supporting"
+item = "combining_addition:Likely pathogenic: ≥1 Very strong + ≥1 Supporting"
 reviewer = "Claude (AI, claude-opus-5-6)"
 kind = "ai"
 date = "2026-12-25"
@@ -66,7 +66,7 @@ verdict = "not checked"
 note = "Moved from the program code without a change; a test compares the rows with the earlier conditions. The source was not read again. The combining_table entry of 2026-11-21 describes what was checked for the ClinGen 2020 row."
 
 [[signoff]]
-item = "combining_addition:≥1 Moderate"
+item = "combining_addition:Likely benign: ≥1 Moderate"
 reviewer = "Claude (AI, claude-opus-5-6)"
 kind = "ai"
 date = "2026-12-25"
@@ -1140,3 +1140,83 @@ date = "2026-12-13"
 verdict = "matches source, reading noted"
 checked_against = "ClinGen, https://www.clinicalgenome.org/site/assets/files/3460/ba1_exception_list_07_30_2018.pdf"
 note = "The published link still serves the July 2018 table. All nine gene, ClinVar and Allele Registry identifiers match. This does not establish completeness for every disease or a general BS1 exclusion."
+
+[[signoff]]
+item = "double_counted:PVS1/PP3"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PVS1/PS3"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PS1/PM5"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PS2/PM6"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "double_counted:PP4/PS4"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "Moved from the program code without a change. The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:doubtful_gene_link"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:ba1_exception"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:stand_alone_benign"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:stand_alone_benign_conflict"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."
+
+[[signoff]]
+item = "safety_rule:both_sides_met"
+reviewer = "Claude (AI, claude-opus-5-6)"
+kind = "ai"
+date = "2026-12-25"
+verdict = "not checked"
+note = "The words were compared with what the program does (a test holds them together). The source was not read again for this entry."

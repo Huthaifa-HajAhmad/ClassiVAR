@@ -11,6 +11,7 @@ mod check;
 mod check_combining;
 mod check_locus;
 mod check_predictors;
+mod check_safety;
 mod check_tables;
 mod criterion;
 mod error;
@@ -64,6 +65,8 @@ pub struct RuleSetFile {
     /// The 2015 combining table, strongest class first on each side.
     pub combining_table: Vec<TableRow>,
     pub exclusive_pairs: Vec<ExclusivePair>,
+    pub double_counted_pairs: Vec<DoubleCountedPair>,
+    pub safety_rules: Vec<SafetyRule>,
     #[serde(default)]
     pub combination_caps: Vec<CombinationCap>,
     #[serde(default)]
