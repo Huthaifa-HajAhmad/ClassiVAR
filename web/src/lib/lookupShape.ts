@@ -36,7 +36,7 @@ function isShare(value: unknown): boolean {
 }
 
 function isName(value: unknown): boolean {
-  return typeof value === 'string' && value !== '';
+  return typeof value === 'string' && value.trim() !== '';
 }
 
 function isPopulation({ groups, filtering_frequency, filtering_group, quality_warnings }: PopulationCounts): boolean {

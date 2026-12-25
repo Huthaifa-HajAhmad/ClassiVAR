@@ -15,6 +15,7 @@ function makeActions(): HelperActions {
     onReplace: vi.fn(),
     onKeep: vi.fn(),
     onReconsider: vi.fn(),
+    onChooseTool: vi.fn(),
   };
 }
 
@@ -31,6 +32,7 @@ function renderHelper(
       tables={tables}
       defaultInheritance={defaultInheritance}
       ba1Exception={false}
+      review={{ decisions: {}, facts: {}, prediction_tool: 'revel' }}
       found={{ population: [], predictors: [], 'variant-type': [] }}
       actions={makeActions()}
     />,
@@ -226,10 +228,8 @@ describe('HelperPanel validation and card styling (real WASM)', () => {
   });
 
   describe('Predictor helper', () => {
-    it('shows actionable error for non-finite and out-of-range scores without offering a reading', async () => {
-      const user = userEvent.setup();
+    it('shows actionable error for non-finite and out-of-range scores without offering a reading', () => {
       renderHelper('predictors', 'predictor', tables);
-      await user.selectOptions(screen.getByLabelText(/prediction tool/i), 'revel');
       const scoreInput = document.getElementById('helper-predictor-score')!;
 
       fireEvent.change(scoreInput, { target: { value: '-0.1' } });

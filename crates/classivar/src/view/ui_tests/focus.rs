@@ -150,6 +150,30 @@ fn a_helper_opens_alone_in_the_panel_and_back_closes_it(cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+fn the_curator_chooses_the_prediction_tool_and_another_tool_clears_the_score(cx: &mut TestAppContext) {
+    let (workbench, cx) = new_variant(cx);
+    workbench.update_in(cx, |this, _, cx| {
+        this.open_helper("predictor");
+        cx.notify();
+    });
+    draw(cx);
+    workbench.read_with(cx, |this, _| assert_eq!(this.review.prediction_tool, None, "the app chooses no tool"));
+    click(cx, "predictor-tool-revel");
+    workbench.update_in(cx, |this, window, cx| {
+        assert_eq!(this.review.prediction_tool.as_deref(), Some("revel"));
+        this.helpers.predictor.input.update(cx, |input, cx| input.set_value("0.828", window, cx));
+        this.helpers.predictor.eligible = true;
+    });
+    draw(cx);
+    click(cx, "predictor-tool-alphamissense");
+    workbench.read_with(cx, |this, cx| {
+        assert_eq!(this.review.prediction_tool.as_deref(), Some("alphamissense"));
+        assert_eq!(this.helpers.predictor.input.read(cx).value().as_ref(), "", "a REVEL score says nothing here");
+        assert!(!this.helpers.predictor.eligible);
+    });
+}
+
+#[gpui::test]
 fn leaving_today_for_an_earlier_report_closes_every_open_page(cx: &mut TestAppContext) {
     let (workbench, cx) = new_variant(cx);
     workbench.update_in(cx, |this, window, cx| {

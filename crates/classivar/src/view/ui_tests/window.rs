@@ -134,6 +134,7 @@ fn every_helper_open_at_once_draws_without_panicking(cx: &mut TestAppContext) {
     let (workbench, cx) = open(cx, ThemeMode::Light);
     workbench.update_in(cx, |this, _, _| {
         this.welcome = false;
+        this.review.prediction_tool = Some("revel".into());
         let helpers = &mut this.helpers;
         helpers.predictor.open = true;
         helpers.functional.open = true;

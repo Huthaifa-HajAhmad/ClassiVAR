@@ -1,5 +1,6 @@
 import { engineBytes } from '../../test-fixtures/engineBytes';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PopulationCounts } from '../../generated/lookup';
 import type { CachedFinding } from '../../lib/prefetch';
@@ -43,19 +44,30 @@ describe('Values found by a lookup', () => {
     tables = rulesBundle().helpers;
   });
 
-  function show(helperKey: 'population' | 'predictor', findings: CachedFinding[]) {
-    onApply.mockClear();
-    render(
+  function Panel({ helperKey, findings }: { helperKey: 'population' | 'predictor'; findings: CachedFinding[] }) {
+    const [tool, setTool] = useState<string>();
+    return (
       <HelperPanel
         stepId={helperKey}
         helperKey={helperKey}
         tables={tables}
         defaultInheritance={null}
         ba1Exception={false}
+        review={{ decisions: {}, facts: {}, ...(tool ? { prediction_tool: tool } : {}) }}
         found={{ population: findings, predictors: findings, 'variant-type': [] }}
-        actions={{ rivalsFor: () => [], isKept: () => false, onApply, onReplace: vi.fn(), onKeep: vi.fn(), onReconsider: vi.fn() }}
-      />,
+        actions={{ rivalsFor: () => [], isKept: () => false, onApply, onReplace: vi.fn(), onKeep: vi.fn(), onReconsider: vi.fn(), onChooseTool: setTool }}
+      />
     );
+  }
+
+  function show(helperKey: 'population' | 'predictor', findings: CachedFinding[]) {
+    onApply.mockClear();
+    render(<Panel helperKey={helperKey} findings={findings} />);
+  }
+
+  function chooseTool(id: string) {
+    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use this tool' }));
   }
 
   it('copies the highest continental group, never the overall frequency, and applies nothing', () => {
@@ -123,6 +135,21 @@ describe('Values found by a lookup', () => {
     expect(screen.getByText(/no alleles in a continental group/)).toHaveTextContent(/not absent/);
   });
 
+  it('does not claim that no allele was tested when one of two data sets saw the variant', () => {
+    show('population', [finding({ measure: { kind: 'no_coverage' } }), finding({})]);
+    expect(screen.getByText(/gave no count for each group/)).toBeInTheDocument();
+    expect(screen.queryByText(/tested no alleles/)).not.toBeInTheDocument();
+  });
+
+  it('says once, and records a filtering frequency whose group gnomAD does not name', () => {
+    const groups = [{ id: 'afr', observed: 6000, tested: 75032 }, { id: 'asj', observed: 1, tested: 29606 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups, filtering_frequency: 0.06 } })]);
+    expect(screen.getByText(/Also seen once in groups/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/FAF95 from group not named/);
+  });
+
   it('says that a site without coverage has nothing to copy', () => {
     show('population', [finding({ measure: { kind: 'no_coverage' } })]);
     expect(screen.getByText(/tested no alleles at this site/)).toHaveTextContent(/not the same as absent/);
@@ -155,12 +182,17 @@ describe('Values found by a lookup', () => {
       finding({ title: 'REVEL (gnomAD v4.1)', measure: { kind: 'score', tool: 'revel', value: 0.828 } }),
       finding({ title: 'AlphaMissense', source: 'ProtVar', measure: { kind: 'score', tool: 'alphamissense', value: 0.9916 } }),
     ]);
-    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'revel' } });
+    expect(screen.queryByText(/0\.828|0\.9916/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use this tool' })).toBeDisabled();
+    expect(box('helper-predictor-score')).toBeNull();
+    chooseTool('revel');
     expect(screen.getAllByRole('button', { name: /copy the found score/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /found score 0.828/i }));
     fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
     expect(onApply.mock.lastCall?.[2]).toMatch(/REVEL \(gnomAD v4.1\), read 2026-12-25/);
-    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'alphamissense' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change tool' }));
+    expect(screen.getByText(/You have already seen scores/)).toBeInTheDocument();
+    chooseTool('alphamissense');
     expect(box('helper-predictor-score').value).toBe('');
     expect(screen.getByRole('button', { name: /copy the found score/i })).toHaveTextContent(/0.9916 \(AlphaMissense, ProtVar/);
     // The same number, typed for the other tool, does not come from REVEL.
@@ -168,9 +200,11 @@ describe('Values found by a lookup', () => {
     fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/REVEL/);
     // Back at REVEL, a typed number is still the curator's own.
-    fireEvent.change(screen.getByLabelText('Prediction tool'), { target: { value: 'revel' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change tool' }));
+    chooseTool('revel');
     fireEvent.change(box('helper-predictor-score'), { target: { value: '0.828' } });
     fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/^REVEL score 0.828/);
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/read 2026-12-25/);
   });
 });

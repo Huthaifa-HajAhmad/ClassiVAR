@@ -139,7 +139,7 @@ fn a_rules_reload_drops_the_open_guide_and_the_helper_state_that_no_longer_fits(
         this.raising = Some(Raise { code: "PS4".into(), to: Strength::Strong, note: false });
         this.guide_open = Some("PVS1".into());
         this.guide_pick = Some("an-answer-of-the-old-rules".into());
-        this.helpers.predictor.tool = 99;
+        this.helpers.predictor.eligible = true;
         this.helpers.locus.kind = 99;
         this.helpers.segregation.situation = 99;
         assert!(this.helpers.pm3.inputs.pop().is_some(), "the built-in rules have PM3 rows");
@@ -150,7 +150,7 @@ fn a_rules_reload_drops_the_open_guide_and_the_helper_state_that_no_longer_fits(
         assert!(this.raising.is_none());
         assert_eq!(this.guide_open, None, "a guide answer may not exist in the new rules");
         assert_eq!(this.guide_pick, None);
-        assert_eq!(this.helpers.predictor.tool, 0);
+        assert!(!this.helpers.predictor.eligible);
         assert_eq!(this.helpers.locus.kind, 0);
         assert_eq!(this.helpers.segregation.situation, 0);
         let pm3_rows = this.rules.pm3.as_ref().map_or(0, |table| table.rows.len());

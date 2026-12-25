@@ -192,10 +192,10 @@
   },
   "src/components/steps/HelperPredictorFunctional.tsx": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/steps/HelperReadingBar.tsx": {
@@ -320,10 +320,7 @@
   },
   "src/lib/caseHelpers.ts": {
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 2
     }
   },
   "src/lib/criteria.ts": {

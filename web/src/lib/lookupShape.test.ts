@@ -45,7 +45,7 @@ describe('isLookupItems', () => {
       { filtering_frequency: '' },
       { filtering_frequency: false },
       { filtering_group: 123 },
-      { filtering_group: '' },
+      { filtering_group: ' ' },
       { quality_warnings: [1] },
     ];
     for (const patch of damaged) expect(isLookupItems('gnomad', [item(patch)]), JSON.stringify(patch)).toBe(false);

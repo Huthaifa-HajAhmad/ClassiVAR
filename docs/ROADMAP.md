@@ -37,7 +37,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 - [x] The lookup service sends numbers as numbers, with their tool or kind, not inside a sentence. The TypeScript types are generated from the Rust ones.
 - [x] A found frequency or score can fill the matching worksheet. The curator copies it with one click and still decides whether to apply it.
-- [ ] Ask for one prediction tool before showing strengths. Seeing all of them first invites picking the one that fits (Pejaver 2022 asks for one tool chosen in advance).
+- [x] Ask for one prediction tool before showing scores or strengths, because seeing all of them first invites picking the one that fits (Pejaver 2022 asks for one tool chosen in advance). The choice is saved in the case, and both apps use it.
 - [ ] Small insertions and deletions, not only single-base changes.
 
 ### 5. Newer and gene-specific rules
