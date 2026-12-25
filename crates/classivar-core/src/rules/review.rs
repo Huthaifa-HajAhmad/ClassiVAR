@@ -96,7 +96,18 @@ impl RuleSet {
                 items.push(item(format!("gene_level:{}", c.code), format!("{} answers", c.gene_level.len())));
             }
         }
-        items.extend(self.exclusive_pairs.iter().map(|x| item(format!("exclusive:{}/{}", x.a, x.b), x.reason.clone())));
+        items.extend(self.pair_and_safety_items());
+        items.extend(self.predictors.iter().map(|x| item(format!("predictor:{}", x.id), x.name.clone())));
+        items.extend(self.table_items());
+        items.extend(self.guided_items());
+        items
+    }
+
+    /// The rules about two criteria together, and the described safety rules.
+    fn pair_and_safety_items(&self) -> Vec<ReviewItem> {
+        let item = |id: String, summary: String| ReviewItem { id, summary };
+        let mut items: Vec<_> =
+            self.exclusive_pairs.iter().map(|x| item(format!("exclusive:{}/{}", x.a, x.b), x.reason.clone())).collect();
         items.extend(self.double_counted_pairs.iter().map(|x| {
             item(format!("double_counted:{}/{}", x.a, x.b), format!("{}{}", choice_note(x.program_choice), x.reason))
         }));
@@ -108,9 +119,6 @@ impl RuleSet {
                 .iter()
                 .map(|x| item(format!("cap:{}/{}", x.a, x.b), format!("at most {} points", x.max_points))),
         );
-        items.extend(self.predictors.iter().map(|x| item(format!("predictor:{}", x.id), x.name.clone())));
-        items.extend(self.table_items());
-        items.extend(self.guided_items());
         items
     }
 
