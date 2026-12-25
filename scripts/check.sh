@@ -4,6 +4,7 @@ set -eu
 
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --locked -p classivar-api -p classivar-sources --features recorded --all-targets -- -D warnings
 cargo test --workspace --locked
 cargo build --workspace --locked
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
@@ -16,6 +17,7 @@ sh crates/classivar-wasm/build-wasm.sh
 node crates/classivar-wasm/tests/verify-wasm.mjs
 npm --prefix web run lint
 npm --prefix web run unused
+npm --prefix web run size
 npm --prefix web test
 npm --prefix web run build
 npm --prefix web audit --omit=dev
