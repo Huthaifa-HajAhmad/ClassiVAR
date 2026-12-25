@@ -23,6 +23,11 @@ const PERIOD: Duration = Duration::from_secs(5);
 pub(super) struct Recovery {
     /// The file this window owns and the case in it.
     copy: Option<(PathBuf, CaseFile)>,
+    /// The case came from a copy a crash left behind. Its copy stays up to date until the
+    /// case is saved, cleared, replaced or closed, also when the setting is off.
+    restored: bool,
+    /// Copies that are no longer needed but could not be deleted yet.
+    unwanted: Vec<PathBuf>,
     /// The problem the curator was already told about.
     reported: Option<String>,
     _timer: Task<()>,
@@ -41,23 +46,24 @@ impl Recovery {
         });
         // Turning the setting off deletes the copy at once.
         let setting = cx.observe_global::<Appearance>(|this, cx| this.refresh_copy(cx));
-        Self { copy: None, reported: None, _timer: timer, _setting: setting }
+        Self { copy: None, restored: false, unwanted: Vec::new(), reported: None, _timer: timer, _setting: setting }
     }
 }
 
 impl Workbench {
     /// Make the copy match the case: write it, delete it, or leave it.
     pub(super) fn refresh_copy(&mut self, cx: &mut Context<Self>) {
-        let wanted = crate::settings::current(cx).recovery == RecoveryCopy::On;
-        if wanted && self.has_case_entries(cx) && self.would_lose_work(cx) {
-            let written = self.write_copy(cx);
-            self.report(written.map_err(|error| {
+        let wanted = self.recovery.restored || crate::settings::current(cx).recovery == RecoveryCopy::On;
+        let written = if wanted && self.has_case_entries(cx) && self.would_lose_work(cx) {
+            self.write_copy(cx).map_err(|error| {
                 format!("The recovery copy could not be written: {error}. Save the case to keep your work.")
-            }));
+            })
         } else {
-            self.discard_copy(cx);
-        }
-        cx.notify();
+            self.discard_copy();
+            Ok(())
+        };
+        let deleted = self.delete_unwanted();
+        self.report(written.and(deleted), cx);
     }
 
     fn write_copy(&mut self, cx: &mut Context<Self>) -> Result<(), String> {
@@ -79,27 +85,37 @@ impl Workbench {
         Ok(())
     }
 
-    /// Delete this window's copy. After a failure the next check tries again; if the window
-    /// closes first, the copy is offered at the next start, where it can be deleted.
-    pub(super) fn discard_copy(&mut self, _cx: &mut Context<Self>) {
-        let Some((path, _)) = &self.recovery.copy else { return };
-        let deleted = files::delete(path);
-        if deleted.is_ok() {
-            self.recovery.copy = None;
-        }
-        self.report(deleted);
+    /// This window's copy is no longer needed. When the file cannot be deleted now, the next
+    /// check tries again and tells the curator. When the window closes first, the copy is
+    /// offered at the next start, where it can be deleted.
+    pub(super) fn discard_copy(&mut self) {
+        self.recovery.restored = false;
+        self.recovery.unwanted.extend(self.recovery.copy.take().map(|(path, _)| path));
+        self.delete_unwanted().ok();
+    }
+
+    fn delete_unwanted(&mut self) -> Result<(), String> {
+        let mut result = Ok(());
+        self.recovery.unwanted.retain(|path| match files::delete(path) {
+            Ok(()) => false,
+            Err(problem) => {
+                result = Err(problem);
+                true
+            }
+        });
+        result
     }
 
     /// Show a problem once. A message that already asks for attention stays; the
     /// next check brings this one again.
-    fn report(&mut self, result: Result<(), String>) {
+    fn report(&mut self, result: Result<(), String>, cx: &mut Context<Self>) {
         let Err(problem) = result else {
             self.recovery.reported = None;
             return;
         };
         let busy = self.file_status.as_ref().is_some_and(|status| status.tone == Tone::Attention);
         if !busy && self.recovery.reported.as_ref() != Some(&problem) {
-            self.file_status = Some(Status::attention(problem.clone()));
+            self.set_file_status(Status::attention(problem.clone()), cx);
             self.recovery.reported = Some(problem);
         }
     }
@@ -108,7 +124,9 @@ impl Workbench {
     pub(super) fn delete_left_copy(&mut self, cx: &mut Context<Self>) {
         let Some(path) = files::left_behind(cx) else { return };
         match files::delete(&path) {
-            Ok(()) => files::answered(&path, cx),
+            Ok(()) => {
+                files::take(&path, cx);
+            }
             Err(problem) => self.set_file_status(Status::attention(problem), cx),
         }
     }
@@ -131,10 +149,16 @@ impl Workbench {
     }
 
     pub(super) fn apply_copy(&mut self, path: PathBuf, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
+        // The question may have waited while another window restored or deleted this copy.
+        if !files::take(&path, cx) {
+            let text = "This recovery copy was already restored or deleted in another window.";
+            self.set_file_status(Status::attention(text), cx);
+            return;
+        }
         self.apply_case(case, window, cx);
         // No other file holds this case, so it stays unsaved work until the curator saves it.
         self.forget_saved();
-        files::answered(&path, cx);
+        self.recovery.restored = true;
         self.recovery.copy = Some((path, self.case_file(cx)));
         let opened = self.file_status.take().map(|status| status.text).unwrap_or_default();
         let notes = opened.trim_start_matches("Opened.");

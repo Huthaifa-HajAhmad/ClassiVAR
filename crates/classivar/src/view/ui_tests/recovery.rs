@@ -1,6 +1,8 @@
 //! The recovery copy: what is written, when it is deleted, and how a copy that a
 //! crash left behind is offered. Each test uses its own folder.
 
+mod edges;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -49,6 +51,14 @@ fn start<'a>(
         recovery::claim(cx).ok();
     });
     (workbench, cx)
+}
+
+fn second_window(cx: &mut VisualTestContext) -> Entity<Workbench> {
+    let rules = RuleSet::builtin().expect("the built-in rules are valid");
+    let open = |cx: &mut gpui::App| {
+        gpui_kit::open_window(Default::default(), cx, |window, cx| cx.new(|cx| Workbench::new(rules, window, cx)))
+    };
+    cx.update(|_, cx| open(cx)).expect("the window opens").1
 }
 
 fn choose(choice: RecoveryCopy, cx: &mut VisualTestContext) {
@@ -158,12 +168,7 @@ fn closing_on_purpose_deletes_the_copy(cx: &mut TestAppContext) {
 fn each_window_keeps_its_own_copy(cx: &mut TestAppContext) {
     let folder = Folder::new("windows");
     let (first, cx) = start(&folder, RecoveryCopy::On, cx);
-    let (_, second) = cx
-        .update(|_, cx| {
-            let rules = RuleSet::builtin().expect("the built-in rules are valid");
-            gpui_kit::open_window(Default::default(), cx, |window, cx| cx.new(|cx| Workbench::new(rules, window, cx)))
-        })
-        .expect("the window opens");
+    let second = second_window(cx);
     apply(&first, "PM2", cx);
     wait(cx);
     apply(&second, "PP3", cx);
@@ -278,20 +283,4 @@ fn a_problem_is_told_once_and_never_hides_another_message(cx: &mut TestAppContex
     workbench.update(cx, |this, _| this.file_status = None);
     wait(cx);
     assert!(workbench.read_with(cx, |this, _| this.file_status.is_none()));
-}
-
-#[cfg(windows)]
-#[gpui::test]
-fn a_copy_that_cannot_be_deleted_is_reported_and_tried_again(cx: &mut TestAppContext) {
-    use std::os::windows::fs::OpenOptionsExt;
-    let folder = Folder::new("held");
-    let (workbench, cx) = start(&folder, RecoveryCopy::On, cx);
-    apply(&workbench, "PM2", cx);
-    wait(cx);
-    let held = std::fs::File::options().read(true).share_mode(0).open(folder.copy(1)).expect("the file is held");
-    choose(RecoveryCopy::Off, cx);
-    assert!(message(&workbench, cx).contains("could not be deleted"));
-    drop(held);
-    wait(cx);
-    assert!(!folder.copy(1).exists());
 }

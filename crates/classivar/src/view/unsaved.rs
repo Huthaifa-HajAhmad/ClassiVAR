@@ -38,7 +38,7 @@ impl Workbench {
     /// first elsewhere, but here the curator has just asked to leave).
     pub(super) fn close_requested(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !self.would_lose_work(cx) {
-            self.discard_copy(cx);
+            self.discard_copy();
             return true;
         }
         if self.confirm.is_some() {

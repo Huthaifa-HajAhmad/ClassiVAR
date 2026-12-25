@@ -84,8 +84,10 @@ impl SettingsWindow {
             .child(row("Keep a recovery copy of unsaved work", choice, cx))
             .child(text(
                 "While a case has unsaved changes, ClassiVAR checks every 5 seconds and writes a copy of what changed. \
-                 After a crash it offers to restore that copy. Saving, clearing or closing the case deletes it, \
-                 and so does turning this off. A copy left by a crash stays until you restore or delete it."
+                 After a crash it offers to restore that copy. \
+                 Saving, clearing or closing the case, or opening another one, deletes the copy, \
+                 and so does turning this off. A copy left by a crash stays until you delete it, or restore it \
+                 and then save, clear or close that case."
                     .into(),
             ))
             .child(text(

@@ -25,7 +25,7 @@ impl Workbench {
             Confirm::RestoreCopy(path, case) => self.apply_copy(path, *case, window, cx),
             Confirm::RemoveRecord(index, _) => self.remove_record(index, window, cx),
             Confirm::CloseWindow => {
-                self.discard_copy(cx);
+                self.discard_copy();
                 window.remove_window();
             }
             Confirm::NewGene(symbol) => {

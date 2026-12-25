@@ -32,7 +32,7 @@ pub(crate) fn folder(cx: &App) -> Option<PathBuf> {
 /// Become the owner of the copies, unless another running program is. The first success
 /// also finds the copies left behind.
 pub(crate) fn claim(cx: &mut App) -> Result<(), String> {
-    if cx.default_global::<Copies>().lock.is_some() {
+    if cx.try_global::<Copies>().is_some_and(|copies| copies.lock.is_some()) {
         return Ok(());
     }
     let folder = folder(cx).ok_or("no configuration folder is available")?;
@@ -58,7 +58,8 @@ fn find(folder: &Path) -> std::io::Result<Vec<PathBuf>> {
         if name.starts_with(START) && name.ends_with(END) {
             copies.push(path);
         } else if name.starts_with(START) && name.ends_with(".tmp") {
-            std::fs::remove_file(path)?;
+            // A file that is in use now is tried again at the next start.
+            std::fs::remove_file(path).ok();
         }
     }
     copies.sort();
@@ -70,10 +71,14 @@ pub(super) fn left_behind(cx: &App) -> Option<PathBuf> {
     cx.try_global::<Copies>()?.left_behind.first().cloned()
 }
 
-/// The curator restored or deleted this copy.
-pub(super) fn answered(path: &Path, cx: &mut App) {
+/// Take a copy off the waiting list, because the curator restored or deleted it. False
+/// when it was not there any more: another window was faster.
+pub(super) fn take(path: &Path, cx: &mut App) -> bool {
+    let waiting = |cx: &App| cx.try_global::<Copies>().map_or(0, |copies| copies.left_behind.len());
+    let before = waiting(cx);
     cx.update_global::<Copies, _>(|copies, _| copies.left_behind.retain(|left| left != path));
     cx.refresh_windows();
+    waiting(cx) < before
 }
 
 /// A file name that no other copy uses.
