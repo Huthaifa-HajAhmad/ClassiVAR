@@ -2,8 +2,9 @@
 
 Usage: python scripts/third_party_notices.py [--check]
 With --check nothing is written; the script fails when the file is out of date.
-Run both on Windows: cargo picks the packages that macros need for the computer it runs
-on, so other systems list a few different ones.
+Write it on Windows: cargo also lists the packages that macros need on the computer it runs
+on, so other systems list a few different ones. There, --check only asks that every package
+which ships is in the file. Macro packages run during the build and do not ship.
 The full licence texts are a separate file, see scripts/third-party-notices.ps1.
 """
 
@@ -67,11 +68,26 @@ def notices(cargo, web):
     return f"{INTRO}\n{mpl}{table(cargo)}{WEB_INTRO}{table(web)}"
 
 
-def main():
-    command = ["cargo", "--color", "never", "tree", "--workspace", "--locked", "-e", "normal", "--target", "all",
+def missing(packages, written):
+    """The packages without their own line in the written file."""
+    lines = set(written.splitlines())
+    return [row for row in packages if table([row]).splitlines()[-1] not in lines]
+
+
+def cargo_tree(edges):
+    command = ["cargo", "--color", "never", "tree", "--workspace", "--locked", "-e", edges, "--target", "all",
                "--prefix", "none", "--format", "{p}|{l}"]
-    tree = subprocess.check_output(command, encoding="utf-8")
-    text = notices(cargo_packages(tree), web_packages(json.loads(WEB_LOCK.read_text("utf-8"))))
+    return cargo_packages(subprocess.check_output(command, encoding="utf-8"))
+
+
+def main():
+    if "--check" in sys.argv and sys.platform != "win32":
+        shipped = cargo_tree("normal,no-proc-macro")
+        if absent := missing(shipped, NOTICES.read_text("utf-8")):
+            sys.exit(f"{NOTICES} does not list {absent}. Run scripts/third-party-notices.ps1 on Windows.")
+        print(f"{NOTICES} lists all {len(shipped)} packages that ship.")
+        return
+    text = notices(cargo_tree("normal"), web_packages(json.loads(WEB_LOCK.read_text("utf-8"))))
     if "--check" not in sys.argv:
         NOTICES.write_text(text, encoding="utf-8", newline="\n")
         print(f"Wrote {NOTICES}.")

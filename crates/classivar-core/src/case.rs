@@ -3,8 +3,8 @@
 //!
 //! The file is JSON. It holds the variant name, the gene, the gene decision, the
 //! evidence for today and for each earlier record, and which rules and which
-//! program version were used. Layout 1 files can still open; saved layout is
-//! `CASE_FORMAT`. Optional fields added later remain optional so older files
+//! program version were used. Files of every earlier layout still open; a file is always
+//! written in the layout `CASE_FORMAT`. Optional fields added later remain optional so older files
 //! still open: the checked variant identity, the case's condition, and
 //! each record's condition and source. It holds no results: the class is worked out again
 //! when the case is opened, so an old file can never show a stale class.
@@ -39,9 +39,11 @@ use crate::model::Class;
 use crate::rules::{RuleMatch, RuleSet, RuleSetRef};
 use crate::variant::VariantIdentity;
 
-/// The version of the file layout. Raise it when a change would make an old
-/// reader misunderstand a new file.
-pub const CASE_FORMAT: u32 = 2;
+/// The version of the file layout. Raise it with every change that an older program cannot
+/// read, also a new field: older programs refuse unknown fields, and only an unknown layout
+/// number makes them say that the file comes from a newer ClassiVAR.
+/// Layout 2: exact report dates. Layout 3: the fingerprint of the rule file.
+pub const CASE_FORMAT: u32 = 3;
 
 /// The most earlier records one case can hold. The history table gets unreadable
 /// long before this; the cap also keeps a damaged file from filling the screen.
@@ -188,7 +190,7 @@ impl CaseFile {
         // The layout version is read first: a future file whose field names
         // have changed must be refused as "newer program", not as broken JSON.
         let header: CaseHeader = serde_json::from_value(value.clone())?;
-        if !matches!(header.format, 1 | CASE_FORMAT) {
+        if !(1..=CASE_FORMAT).contains(&header.format) {
             return Err(CaseError::UnknownFormat(header.format));
         }
         if value.get("records").and_then(serde_json::Value::as_array).is_some_and(|r| r.len() > MAX_RECORDS) {
@@ -196,8 +198,8 @@ impl CaseFile {
         }
         let mut case: CaseFile = serde_json::from_value(value)?;
         case.check(rules)?;
+        case.format = CASE_FORMAT;
         if header.format == 1 {
-            case.format = CASE_FORMAT;
             for record in &mut case.records {
                 if let Some(source) = &record.source {
                     let evaluated = crate::ReportDate::from_evaluation(source.last_evaluated.as_deref());
@@ -218,7 +220,7 @@ impl CaseFile {
     /// `rules`, is used once, and has a strength the rules accept. Saving asks the
     /// same question first, so the app never writes a file it would refuse to open.
     pub fn check(&self, rules: &RuleSet) -> Result<(), CaseError> {
-        if !matches!(self.format, 1 | CASE_FORMAT) {
+        if !(1..=CASE_FORMAT).contains(&self.format) {
             return Err(CaseError::UnknownFormat(self.format));
         }
         self.review.check(&self.today, self.records.len())?;

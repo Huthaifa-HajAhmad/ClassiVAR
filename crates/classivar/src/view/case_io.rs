@@ -135,6 +135,7 @@ impl Workbench {
     /// Replace what is on screen with a case that was already checked by `CaseFile::from_json`.
     pub(crate) fn apply_case(&mut self, case: CaseFile, window: &mut Window, cx: &mut Context<Self>) {
         self.discard_copy();
+        self.opened_rules = Some(case.rule_set.clone());
         self.category = None;
         self.latest_choice = case.comparison_record;
         self.step = Step::Criteria;
@@ -233,6 +234,7 @@ impl Workbench {
     /// gene decision, variant, selection, open pages and transient source state.
     pub(super) fn clear_case(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.discard_copy();
+        self.opened_rules = None;
         self.category = None;
         self.latest_choice = None;
         self.mode = Mode::NewVariant;
@@ -271,17 +273,19 @@ impl Workbench {
     }
 }
 
-/// What to tell the curator after a case was opened. Only a case that needed a
-/// change, or was saved under other rules, asks for attention.
+/// What to tell the curator after a case was opened. Only a case that needed a change asks
+/// for attention. Other rules have their own notice, which stays (`rules_notice.rs`).
 fn open_status(rules: &RuleSet, case: &CaseFile, adjusted: &[String]) -> Status {
     let mut notes = vec!["Opened.".to_string()];
-    notes.extend(case.rule_set.note(&rules.reference()));
+    if !case.rule_match(rules).differs() {
+        notes.extend(case.rule_set.note(&rules.reference()));
+    }
     if !adjusted.is_empty() {
         notes.push(format!("Adjusted to today's limits: {}.", adjusted.join(", ")));
     }
     notes.push("Check the gene again to refresh the gene sources.".to_string());
     let text = notes.join(" ");
-    if case.rule_match(rules).differs() || !adjusted.is_empty() { Status::attention(text) } else { Status::done(text) }
+    if !adjusted.is_empty() { Status::attention(text) } else { Status::done(text) }
 }
 
 #[cfg(test)]
@@ -351,14 +355,9 @@ mod tests {
     }
 
     #[test]
-    fn a_case_from_other_rules_or_with_adjustments_asks_for_attention() {
+    fn a_case_with_adjustments_asks_for_attention() {
         let rules = RuleSet::builtin().unwrap();
         let mut older = case(rules);
-        older.rule_set.version = "0.1.0".into();
-        let status = open_status(rules, &older, &[]);
-        assert_eq!(status.tone, Tone::Attention);
-        assert!(status.text.contains("saved with rules"), "{}", status.text);
-        older.rule_set = rules.reference();
         older.rule_set.sha256 = None;
         let unproven = open_status(rules, &older, &[]);
         assert_eq!(unproven.tone, Tone::Done);

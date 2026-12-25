@@ -1,6 +1,6 @@
 //! Property tests: facts that must hold for any evidence, checked on random evidence
 //! built from the real rules. The random numbers repeat, so a failure repeats too.
-//! Set `CLASSIVAR_TEST_SEED` to a number to try other evidence; the weekly run does.
+//! Set `CLASSIVAR_TEST_SEED` to a number to try other evidence; the scheduled run does.
 
 use classivar_core::{
     Applied, AssessError, CaseFile, Class, Counting, Criterion, Direction, GeneDecision, RuleSet, Strength, TodayLimits,
@@ -105,16 +105,38 @@ fn scoring_is_independent_of_criterion_order() {
 fn more_evidence_for_one_side_never_moves_the_class_to_the_other() {
     let rules = RuleSet::builtin().unwrap();
     let mut rng = Rng::new(0x5ca1_ab1e_0dd5_eed5);
-    let mut compared = 0;
+    let (mut compared, mut withheld) = (0, 0);
     for case_idx in 0..setting("CLASSIVAR_TEST_ROUNDS", 5_000) {
         let mut applied = sample_applied(rules, &mut rng, 7, false);
-        let before = rules.assess(&applied).unwrap().class();
+        let earlier = rules.assess(&applied).unwrap();
         let unused: Vec<_> = rules.criteria.iter().filter(|c| applied.iter().all(|a| a.code != c.code)).collect();
         let added = unused[rng.index(unused.len())];
         applied.push(valid_applied(added, &mut rng, false));
-        let after = rules.assess(&applied).unwrap().class();
-        // A class can be withheld on either side; then there is nothing to compare.
-        let (Some(before), Some(after)) = (before, after) else { continue };
+        let after = rules.assess(&applied).unwrap();
+        // The class that the points alone give must move the right way, also while it is withheld.
+        match added.direction {
+            Direction::Pathogenic => {
+                assert!(after.points_class >= earlier.points_class, "case {case_idx}: {applied:?}")
+            }
+            Direction::Benign => assert!(after.points_class <= earlier.points_class, "case {case_idx}: {applied:?}"),
+        }
+        // Contradictions and broken limits do not disappear when evidence is added.
+        if !earlier.conflicts.is_empty() || !earlier.combination_overuse.is_empty() {
+            assert_eq!(after.class(), None, "case {case_idx}: {applied:?}");
+        }
+        if earlier.both_sides_met {
+            assert!(after.both_sides_met, "case {case_idx}: {applied:?}");
+        }
+        if after.class().is_none() {
+            withheld += 1;
+            let reason = !after.has_evidence
+                || !after.conflicts.is_empty()
+                || !after.combination_overuse.is_empty()
+                || (after.both_sides_met && after.points_class != Class::Vus);
+            assert!(reason, "case {case_idx}: no class and no reason, {applied:?}");
+        }
+        // With no class on one side there is no pair of classes to compare.
+        let (Some(before), Some(after)) = (earlier.class(), after.class()) else { continue };
         compared += 1;
         match added.direction {
             Direction::Pathogenic => assert!(after >= before, "case {case_idx}: {before:?} to {after:?}, {applied:?}"),
@@ -122,6 +144,7 @@ fn more_evidence_for_one_side_never_moves_the_class_to_the_other() {
         }
     }
     assert!(compared > 1_000, "only {compared} cases had a class before and after");
+    assert!(withheld > 100, "only {withheld} cases had their class withheld");
 }
 
 #[test]

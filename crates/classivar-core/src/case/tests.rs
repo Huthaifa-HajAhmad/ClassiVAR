@@ -65,6 +65,25 @@ fn invalid_case_metadata_dates_ids_gene_and_unknown_fields_are_refused() {
 }
 
 #[test]
+fn every_earlier_layout_opens_and_is_written_as_the_current_one() {
+    for format in 1..=CASE_FORMAT {
+        let mut json = serde_json::to_value(sample()).unwrap();
+        json["format"] = format.into();
+        let case = CaseFile::from_json(&json.to_string(), rules()).unwrap();
+        assert_eq!(case.format, CASE_FORMAT, "layout {format}");
+    }
+}
+
+/// A program that knows layout 2 has no rule fingerprint and refuses it with a technical
+/// message. It only says "newer ClassiVAR" when the layout number is one it does not know.
+#[test]
+fn a_file_with_a_rule_fingerprint_has_a_layout_number_that_older_programs_do_not_know() {
+    let json = serde_json::to_value(sample()).unwrap();
+    assert!(json["rule_set"]["sha256"].is_string());
+    assert!(json["format"].as_u64().unwrap() > 2);
+}
+
+#[test]
 fn applied_guide_fields_are_bounded() {
     let mut case = sample();
     case.today.push(Applied {
@@ -423,8 +442,11 @@ fn the_file_is_readable_text_with_plain_names() {
 
 #[test]
 fn a_file_from_a_newer_layout_is_refused() {
-    let json = sample().to_json().replace("\"format\": 2", "\"format\": 3");
-    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(3))));
+    let json =
+        sample().to_json().replace(&format!("\"format\": {CASE_FORMAT}"), &format!("\"format\": {}", CASE_FORMAT + 1));
+    assert!(
+        matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(format)) if format == CASE_FORMAT + 1)
+    );
 }
 
 #[test]
@@ -432,8 +454,11 @@ fn an_unknown_layout_is_reported_before_field_or_evidence_errors() {
     let mut case = sample();
     case.variant = "x".repeat(1000);
     case.records[0].criteria = vec![applied("PS1", crate::model::Strength::StandAlone)];
-    let json = case.to_json().replace("\"format\": 2", "\"format\": 3");
-    assert!(matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(3))));
+    let json =
+        case.to_json().replace(&format!("\"format\": {CASE_FORMAT}"), &format!("\"format\": {}", CASE_FORMAT + 1));
+    assert!(
+        matches!(CaseFile::from_json(&json, rules()), Err(CaseError::UnknownFormat(format)) if format == CASE_FORMAT + 1)
+    );
 }
 
 #[test]

@@ -13,6 +13,7 @@ function Run([string[]]$command) {
 
 Run @('cargo', 'fmt', '--all', '--check')
 Run @('cargo', 'clippy', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings')
+Run @('cargo', 'clippy', '--locked', '-p', 'classivar-api', '-p', 'classivar-sources', '--features', 'recorded', '--all-targets', '--', '-D', 'warnings')
 Run @('cargo', 'test', '--workspace', '--locked')
 Run @('cargo', 'build', '--workspace', '--locked')
 Run @('python', '-B', '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_*.py')
@@ -27,6 +28,7 @@ Run @('powershell', '-ExecutionPolicy', 'Bypass', '-File', 'crates/classivar-was
 Run @('node', 'crates/classivar-wasm/tests/verify-wasm.mjs')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'lint')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'unused')
+Run @('npm.cmd', '--prefix', 'web', 'run', 'size')
 Run @('npm.cmd', '--prefix', 'web', 'test')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'build')
 Run @('npm.cmd', '--prefix', 'web', 'audit', '--omit=dev')

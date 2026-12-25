@@ -14,6 +14,7 @@ mod layout;
 mod onboarding;
 mod polish;
 mod recovery;
+mod rules_notice;
 mod settings;
 mod stale;
 mod window;

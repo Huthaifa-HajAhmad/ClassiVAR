@@ -105,6 +105,9 @@ fn parse(body: &str, allele: Substitution) -> Result<Vec<Finding>, SourceError> 
             }
         }
         if let Some(score) = data.cadd.and_then(|s| s.phred) {
+            if score < 0.0 {
+                return Err(SourceError::Unexpected("MyVariant.info reported an invalid CADD score".into()));
+            }
             let text = format!("Computational prediction · PHRED-scaled score {score}");
             let measure = Measure::Score { tool: Tool::Cadd, value: score };
             results.push(Finding::new("CADD · dbNSFP", text, Some(measure)));
@@ -172,6 +175,7 @@ mod tests {
             (r#""alt": "T""#, r#""alt": "G""#),
             ("38500636", "38500637"),
             (r#""ac": 0"#, r#""ac": 500"#),
+            (r#""phred": 22.6"#, r#""phred": -1"#),
         ] {
             assert!(parse(&RESPONSE.replace(key, other), allele()).is_err(), "{key}");
         }

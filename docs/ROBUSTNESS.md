@@ -7,7 +7,7 @@ open again the same way). They also check whether the tests notice when the
 scoring code is changed.
 
 The replay is part of the merge gate (`ci.yml`). The long random runs and the
-mutation run are not: they run weekly and by hand from
+mutation run are not: they run twice a week and by hand from
 `.github/workflows/robustness.yml`, on Linux.
 
 ## What is here
@@ -20,7 +20,7 @@ mutation run are not: they run weekly and by hand from
 | `fuzz/tests/replay.rs` | Stable-Rust replay: runs the seeds, then 2,000 / 300 / 5,000 random edits of them. Runs on Windows and Linux. |
 | `crates/classivar-sources/src/damaged.rs` | Random edits of recorded source answers. One test per reader, part of `cargo test`. They are not libFuzzer targets, because the fuzz package would then have to build the network code. |
 | `fuzz/corpus/` | Committed seeds: the RYR1 case from the two ClinGen expert panels in `view/real_case.rs` and nine variant texts. The rule file is not copied here; the replay and CI read the real `rules/acmg-amp-points.toml`. |
-| `.github/workflows/robustness.yml` | Weekly (Sunday 03:41 UTC) and manual runs: replay, libFuzzer, new random seeds, and the mutation run. |
+| `.github/workflows/robustness.yml` | Sunday and Wednesday (03:41 UTC) and manual runs: replay, libFuzzer, new random seeds, and the mutation run. |
 
 ## Commands
 
@@ -70,7 +70,8 @@ and sanitizer flags need nightly.
 - **libfuzzer** (one job per target, in parallel, after replay): fuzzes each target
   for `FUZZ_SECONDS` (300 by default; set `fuzz_seconds` when starting by hand). A
   crash is saved in `fuzz/artifacts/` and uploaded as an artifact. The inputs it found
-  are kept in the GitHub cache for the next run.
+  are kept in the GitHub cache for the next run. GitHub deletes a cache that nobody read
+  for 7 days, so a schedule of once a week could lose them.
 - **new-seeds**: the property tests and the damaged-answer tests with a new random seed.
   The damaged-answer tests and the "more evidence" property also run more rounds. To repeat a failure, set `CLASSIVAR_TEST_SEED` (and
   `CLASSIVAR_TEST_ROUNDS`) to the numbers in the log.

@@ -143,10 +143,10 @@ describe('HelperPanel validation and card styling (real WASM)', () => {
 
     it('counts PP1 only after the curator says that other genes can cause the phenotype', () => {
       typeFamilyCount();
-      expect(screen.getByText(/PP1 is not counted/i)).toBeInTheDocument();
+      expect(screen.getByText(/tick the box above only if/i)).toBeInTheDocument();
       expect(document.querySelector('[id^="btn-helper-locus-pp"]')).toBeNull();
       fireEvent.click(screen.getByLabelText(/more than one gene can cause this phenotype/i));
-      expect(screen.queryByText(/PP1 is not counted/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/tick the box above only if/i)).not.toBeInTheDocument();
       expect(document.getElementById('btn-helper-locus-pp1-0')).toBeInTheDocument();
     });
 

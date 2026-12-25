@@ -2,6 +2,7 @@
 //! crash left behind is offered. Each test uses its own folder.
 
 mod edges;
+mod programs;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -26,8 +27,9 @@ impl Folder {
         Self(path)
     }
 
+    /// The copy of a window of the first running program.
     fn copy(&self, number: u32) -> PathBuf {
-        self.0.join(format!("recovery-{number}.classivar.json"))
+        self.0.join(format!("recovery-1-{number}.classivar.json"))
     }
 }
 
@@ -74,7 +76,7 @@ fn apply(workbench: &Entity<Workbench>, code: &str, cx: &mut VisualTestContext) 
 }
 
 fn wait(cx: &mut VisualTestContext) {
-    cx.executor().advance_clock(Duration::from_secs(6));
+    cx.executor().advance_clock(Duration::from_millis(1_100));
     cx.run_until_parked();
 }
 
@@ -223,9 +225,9 @@ fn a_restored_case_scores_like_the_same_file_opened_by_hand(cx: &mut TestAppCont
 fn a_copy_left_behind_can_be_deleted_also_when_the_setting_is_off(cx: &mut TestAppContext) {
     let folder = Folder::new("delete");
     leave_copy(&folder.copy(1), cx);
-    std::fs::write(folder.0.join("recovery-1.classivar.json.tmp"), "{ half a case").expect("written");
+    std::fs::write(folder.0.join("recovery-1-1.classivar.json.tmp"), "{ half a case").expect("written");
     let (workbench, cx) = start(&folder, RecoveryCopy::Off, cx);
-    assert!(!folder.0.join("recovery-1.classivar.json.tmp").exists(), "a half-written file is not kept");
+    assert!(!folder.0.join("recovery-1-1.classivar.json.tmp").exists(), "a half-written file is not kept");
     draw(cx);
     assert!(cx.debug_bounds("recovery-banner").is_some());
     workbench.update(cx, |this, cx| this.delete_left_copy(cx));
@@ -246,32 +248,11 @@ fn a_damaged_copy_is_reported_and_stays(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_second_running_program_says_that_it_keeps_no_copy(cx: &mut TestAppContext) {
-    let folder = Folder::new("second");
-    leave_copy(&folder.copy(1), cx);
-    let other = std::fs::File::create(folder.0.join("recovery.lock")).expect("the lock file");
-    other.try_lock().expect("the other program has the lock");
-    let (workbench, cx) = start(&folder, RecoveryCopy::On, cx);
-    draw(cx);
-    assert!(cx.debug_bounds("recovery-banner").is_none(), "the copy belongs to the program that still runs");
-    apply(&workbench, "PP3", cx);
-    wait(cx);
-    assert!(message(&workbench, cx).contains("another running ClassiVAR"));
-    assert_eq!(copied(&folder.copy(1)), ["PM2"]);
-    // The other program ends: its copy is offered, and this work is copied too.
-    drop(other);
-    wait(cx);
-    draw(cx);
-    assert!(cx.debug_bounds("recovery-banner").is_some());
-    assert_eq!(copied(&folder.copy(2)), ["PP3"]);
-}
-
-#[gpui::test]
 fn a_problem_is_told_once_and_never_hides_another_message(cx: &mut TestAppContext) {
     let folder = Folder::new("blocked");
     let (workbench, cx) = start(&folder, RecoveryCopy::On, cx);
     // A folder where the temporary file should go makes the write fail.
-    std::fs::create_dir(folder.0.join("recovery-1.classivar.json.tmp")).expect("the blocking folder");
+    std::fs::create_dir(folder.0.join("recovery-1-1.classivar.json.tmp")).expect("the blocking folder");
     workbench.update(cx, |this, _| this.file_status = Some(Status::attention("Could not save.")));
     apply(&workbench, "PM2", cx);
     wait(cx);

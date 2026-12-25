@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { newCase, saveCase } from '../engine';
+import { saveCase } from '../engine';
 import type { ActiveSession } from '../hooks/useCaseSession';
 import { normalizeCaseForSave } from '../lib/caseHelpers';
 import { IconBookmark, IconRedo, IconTrash, IconUndo } from './Icons';
@@ -30,7 +30,8 @@ export function CaseTools({ session, undo, redo, restore, variant = 'inline' }: 
   function updateCopy(action: 'save' | 'delete') {
     try {
       const next = action === 'save' && session
-        ? saveCase(normalizeCaseForSave({ ...session.caseFile, rule_set: newCase().rule_set })) : null;
+        // The copy names the rules the case was saved with, so restoring it still tells that they differ.
+        ? saveCase(normalizeCaseForSave(session.caseFile)) : null;
       if (next) localStorage.setItem(key, next);
       else localStorage.removeItem(key);
       setCopy(next);

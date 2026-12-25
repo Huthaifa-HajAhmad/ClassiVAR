@@ -108,13 +108,13 @@ The unit tests do not draw the window, and a stack overflow or a bad binding onl
 
 ## Gotchas
 
-- Theme preference: `%APPDATA%\ClassiVAR\settings.txt` (`theme=dark|light`). The recovery copies (`view/recovery.rs`, off by default) are `recovery-<number>.classivar.json` beside it, one for each window. Each holds a whole case, so never read or attach one from a user's computer.
+- Theme preference: `%APPDATA%\ClassiVAR\settings.txt` (`theme=dark|light`). The recovery copies (`view/recovery.rs`, off by default) are `recovery-<program>-<window>.classivar.json` beside it, one for each window of each running program. Each holds a whole case, so never read or attach one from a user's computer.
 - A case saved under other rules says so on open; per-record rule sets are intentionally not saved.
 - Live source tests hit real services; run them separately, not in the merge gate.
 - CI (`.github/workflows/`) runs the merge gate on Windows and macOS, the browser tests and `cargo audit`. The Windows UI smoke test is not part of CI: run it yourself after a desktop UI change.
 - In a second checkout, set `CARGO_TARGET_DIR` to the first one's `target` folder: the desktop dependencies take about 6 GB and several minutes to build again.
 - Do not commit unless the user asks.
-- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py` (Rust) and `web/eslint-suppressions.json` (browser app). Remove each exception when the code meets the limit; for the browser app, `npm --prefix web run lint -- --prune-suppressions` does it. Never add one for new code; code that only moves to another file may keep its entry. The browser list counts functions, not their length, so do not let a listed function grow. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
+- Size limits: files of 300 lines (a test block in the same file may go over) and functions of 50 lines are the targets. Existing production exceptions are listed in `scripts/check_quality.py` (Rust) and `web/eslint-suppressions.json` (browser app). Remove each exception when the code meets the limit; for the browser app, `npm --prefix web run lint -- --prune-suppressions` does it. Never add one for new code; code that only moves to another file may keep its entry. `web/size-limits.json` holds the size of each listed function; `npm --prefix web run size` fails when one grows. A new helper is one state type in `view/helper_state.rs`, one file in `view/panels/helpers/` with a tested function that reads the typed values, and one entry in `view/panels/helper_bar.rs`.
 - Saved text with non-ASCII characters (`•`, `·`, `→`) is easy to damage when a script reads a file with the wrong encoding. `scripts/check_repo.py text` finds the damage.
 
 ## When you change behaviour
