@@ -19,6 +19,8 @@ exclude_re = [
   "replace verify", "in verify",
   # A VUS candidate in a doubtful gene is VUS on both paths.
   "replace > with >= in Decision::class",
+  # The rule file is refused when a row of the 2015 table gives VUS, so no row is equal to it.
+  "replace > with >= in TableRow::side",
   # The step on the screen is filtered out before, so the two numbers are never equal.
   "replace < with <= in CaseReview::next_step",
   # Only BA1 has the stand-alone strength, so "and" and "or" pick the same item here.
