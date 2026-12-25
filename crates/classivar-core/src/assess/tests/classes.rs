@@ -78,7 +78,7 @@ fn the_assessment_names_the_rows_of_the_table_it_meets() {
     // PVS1 + PM2 Supporting meets one row: the ClinGen 2020 addition.
     let a = apply(&[("PVS1", VeryStrong), ("PM2", Supporting)]);
     assert_eq!(a.table_rows.len(), 1);
-    assert_eq!(a.table_rows[0].added_by, Some("ClinGen 2020"));
+    assert_eq!(a.table_rows[0].added_by.as_deref(), Some("ClinGen 2020"));
     assert_eq!(a.table_rows[0].class, Class::LikelyPathogenic);
     // Two Strong criteria meet the "two Strong" row, and Pathogenic comes first.
     let a = apply(&[("PS1", Strong), ("PS3", Strong)]);
@@ -106,7 +106,7 @@ fn moderate_benign_evidence_meets_the_likely_benign_row_pejaver_added() {
     let a = apply(&[("BP4", Moderate)]);
     assert_eq!(a.classic_class, Some(Class::LikelyBenign));
     assert_eq!(a.table_rows.len(), 1);
-    assert_eq!(a.table_rows[0].added_by, Some("Pejaver 2022"));
+    assert_eq!(a.table_rows[0].added_by.as_deref(), Some("Pejaver 2022"));
     assert_eq!(apply(&[("BS1", Strong), ("BP4", Moderate)]).classic_class, Some(Class::LikelyBenign));
     // The points agree: -2 is Likely benign.
     assert_eq!(a.class(), Some(Class::LikelyBenign));
@@ -141,7 +141,7 @@ fn two_very_strong_criteria_meet_pathogenic_and_withhold_against_strong_benign_e
     // table had no row for them only because PVS1 was its one Very Strong criterion.
     let a = apply(&[("PVS1", VeryStrong), ("PM3", VeryStrong)]);
     assert_eq!(a.classic_class, Some(Class::Pathogenic));
-    assert_eq!(a.table_rows[0].added_by, Some("Tavtigian 2020 points"));
+    assert_eq!(a.table_rows[0].added_by.as_deref(), Some("Tavtigian 2020 points"));
     assert_eq!(a.frameworks_agree(), Some(true));
     // Against two Strong benign criteria both sides are met. Before the row, the points
     // (16 - 8 = 8) showed a confident Likely pathogenic here.

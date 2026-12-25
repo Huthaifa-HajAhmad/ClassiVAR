@@ -4,7 +4,6 @@
 //! curator applied, and explains the result. Keeping it separate makes it easy
 //! to test and lets other programs reuse it.
 
-#![forbid(unsafe_code)]
 // A panic would lose the curator's work, so errors are returned. Tests may still unwrap.
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
@@ -29,7 +28,7 @@ pub use case::{
     MAX_REVIEW_ENTRIES, MAX_REVIEW_NAME_CHARS, MAX_SOURCE_CHARS, MAX_VARIANT_CHARS, MAX_YEAR, MIN_YEAR, Progress,
     RecordSource, ReviewState, SavedRecord,
 };
-pub use combining_table::{Need, ROWS as TABLE_ROWS, TableRow};
+pub use combining_table::{Need, TableRow};
 pub use condition::{Condition, ConditionMatch, Inheritance, MAX_CONDITION_CHARS, is_mondo_id};
 pub use date::{ReportDate, is_calendar_date};
 pub use model::{Category, Class, Direction, Strength};
@@ -40,8 +39,8 @@ pub use rules::{
     AssayValidation, BA1_SOURCE, Ba1Exception, Criterion, Cutoff, DeNovoPhenotype, DeNovoReading, DeNovoRules,
     DiseaseArchitecture, EvidenceReading, FunctionalRules, HELPER_CRITERIA, LocusBand, LocusChoice, LocusReading,
     LocusRules, NonSegregationRules, NonSegregationSituation, Pm3Reading, Pm3Row, Pm3Rules, PopulationFacts,
-    PopulationFinding, PopulationRules, Predictor, RuleError, RuleSet, RuleSetRef, SegregationKind, YieldStep,
-    max_credible_frequency,
+    PopulationFinding, PopulationRules, Predictor, RuleError, RuleMatch, RuleSet, RuleSetRef, SegregationKind,
+    YieldStep, max_credible_frequency,
 };
 
 /// The longest gene symbol, in characters.

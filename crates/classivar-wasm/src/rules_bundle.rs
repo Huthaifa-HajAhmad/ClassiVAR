@@ -267,6 +267,7 @@ pub(crate) fn build_rules_bundle(rules: &RuleSet, is_custom: bool) -> RulesBundl
     };
     RulesBundleDto {
         meta: meta_dto(rules, is_custom),
+        reference: rules.reference(),
         class_min_points,
         sources,
         criteria: rules.criteria.iter().map(|c| criterion_detail(rules, c)).collect(),

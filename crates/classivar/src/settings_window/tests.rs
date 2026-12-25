@@ -9,7 +9,7 @@ fn setup(cx: &mut TestAppContext) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::look::install_fonts(cx);
-        crate::theme::install(ThemeMode::Light, cx);
+        crate::theme::install(ThemeMode::Light, cx).unwrap();
         cx.set_global(Appearance::default());
     });
 }
@@ -23,7 +23,7 @@ fn settings_opens_and_draws_before_appearance_is_initialized(cx: &mut TestAppCon
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::look::install_fonts(cx);
-        crate::theme::install(ThemeMode::Light, cx);
+        crate::theme::install(ThemeMode::Light, cx).unwrap();
         assert!(!cx.has_global::<Appearance>(), "the bare app has no shared appearance yet");
         super::open(RuleSet::builtin().unwrap(), cx).unwrap();
     });

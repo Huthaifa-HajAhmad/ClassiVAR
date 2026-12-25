@@ -11,8 +11,8 @@ class QualityTests(unittest.TestCase):
         self.assertEqual(production_lines(body + "fn more() {}\n"), 6)
 
     def test_existing_exceptions_cannot_grow_or_transfer(self):
-        self.assertFalse(exceeds_limit("case.rs", "check", 57, 50))
-        self.assertTrue(exceeds_limit("case.rs", "check", 58, 50))
+        self.assertFalse(exceeds_limit("case.rs", "check", 53, 50))
+        self.assertTrue(exceeds_limit("case.rs", "check", 54, 50))
         self.assertTrue(exceeds_limit("case.rs", "another", 51, 50))
         self.assertTrue(exceeds_limit("case.rs", "check", 11, 10))
 

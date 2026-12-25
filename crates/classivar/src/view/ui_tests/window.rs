@@ -29,7 +29,7 @@ pub(super) fn open(cx: &mut TestAppContext, theme_mode: ThemeMode) -> (Entity<Wo
             preferences: crate::settings::Preferences { theme: theme_mode, ..Default::default() },
             ..Default::default()
         });
-        theme::install(theme_mode, cx);
+        theme::install(theme_mode, cx).unwrap();
     });
     // The same call `main` makes, so the window has the toolkit's root around it (which owns Tab).
     let (handle, workbench) = cx

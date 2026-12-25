@@ -1,6 +1,7 @@
 /target
 /web/node_modules/
 /web/dist/
+*.tsbuildinfo
 /web/src/pkg/
 /web/test-results/
 /web/playwright-report/

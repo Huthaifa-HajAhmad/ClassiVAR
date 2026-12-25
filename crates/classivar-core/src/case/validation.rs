@@ -19,6 +19,23 @@ pub(super) fn check_applied(
     Ok(())
 }
 
+/// The rules a case names: short texts, never empty, and a well-formed fingerprint if there is one.
+pub(super) fn check_rule_set(
+    saved: &RuleSetRef,
+    capped: &impl Fn(String, &str, usize) -> Result<(), CaseError>,
+) -> Result<(), CaseError> {
+    capped("The rule-set id".to_string(), &saved.id, MAX_RULE_REF_CHARS)?;
+    capped("The rule-set version".to_string(), &saved.version, MAX_RULE_REF_CHARS)?;
+    if saved.id.trim().is_empty() || saved.version.trim().is_empty() {
+        return Err(CaseError::BadField("rule-set id and version cannot be empty".into()));
+    }
+    let hex = |text: &String| text.len() == 64 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    if saved.sha256.as_ref().is_some_and(|text| !hex(text)) {
+        return Err(CaseError::BadField("the rule fingerprint must be 64 lowercase hexadecimal characters".into()));
+    }
+    Ok(())
+}
+
 pub(super) fn check_mondo(mondo: Option<&str>, place: &str) -> Result<(), CaseError> {
     if mondo.is_some_and(|id| !crate::condition::is_mondo_id(id)) {
         return Err(CaseError::BadField(format!("{place} is not a valid MONDO id")));

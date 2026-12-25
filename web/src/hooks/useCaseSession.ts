@@ -193,19 +193,16 @@ export function useCaseSession() {
 
   function openText(text: string, filename?: string) {
     try {
-      const { caseFile: loaded, notes } = openCase(text);
+      const { caseFile: loaded, notes, rulesNote, rulesDiffer } = openCase(text);
       const scored = assess(loaded);
       replaceCase({ caseFile: loaded, assessment: scored }, !filename || notes.length > 0);
       setStep(loaded.today.length > 0 ? 'criteria' : 'variant');
-      const current = newCase().rule_set;
-      const prior = loaded.rule_set;
       const message = filename ? `Opened ${filename}.` : 'Restored local copy. Save to download it.';
       const parts = [message];
-      if (prior.id !== current.id || prior.version !== current.version) {
-        parts.push(`Saved under ${prior.id} v${prior.version}. Reassessed with ${scored.status}.`);
-      }
+      if (rulesNote) parts.push(rulesNote);
+      if (rulesDiffer) parts.push(`Reassessed with ${scored.status}.`);
       if (notes.length > 0) parts.push(notes.join(' '));
-      const isWarning = notes.length > 0 || prior.id !== current.id || prior.version !== current.version;
+      const isWarning = notes.length > 0 || rulesDiffer;
       setNotice({ kind: isWarning ? 'warning' : 'confirm', text: parts.join(' ') });
     } catch (err) {
       setNotice({

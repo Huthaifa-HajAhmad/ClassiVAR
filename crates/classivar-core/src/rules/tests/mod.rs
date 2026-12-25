@@ -3,11 +3,13 @@
 use super::*;
 use crate::model::{Direction, Strength};
 
+mod combining;
 mod de_novo;
 mod functional;
 mod general;
 mod locus;
 mod predictors;
+mod safety;
 mod tables;
 
 /// The built-in file with one piece of text replaced.
