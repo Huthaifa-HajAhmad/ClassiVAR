@@ -149,7 +149,7 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
 
         <PredictionToolChoice
           tools={predictors}
-          chosen={tool}
+          review={caseFile.review}
           onChoose={(toolId) => onChange(choosePredictionTool(caseFile, toolId))}
         />
         {VARIANT_SOURCES.map((source) => (

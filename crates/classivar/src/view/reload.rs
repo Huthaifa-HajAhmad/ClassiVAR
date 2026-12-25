@@ -67,6 +67,8 @@ impl Workbench {
     }
 
     fn sanitize_helpers(&mut self, rules: &RuleSet, window: &mut Window, cx: &mut Context<Self>) {
+        // The new file may word the tool's condition differently.
+        self.helpers.predictor.eligible = false;
         if rules.locus_evidence.as_ref().is_none_or(|l| self.helpers.locus.kind >= l.segregation.len()) {
             self.helpers.locus.kind = 0;
         }

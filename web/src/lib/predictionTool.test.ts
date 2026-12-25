@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
-import { addObservation, normalizeCaseForSave, removeObservation } from './caseHelpers';
+import { addObservation, normalizeCaseForSave, removeObservation, removeRecord } from './caseHelpers';
 import { applyCriterionToCase, replaceWithReading, setFactAnswer, setReviewDecision } from './criteria';
 import { choosePredictionTool } from './predictionTool';
 import type { CaseFile } from './types';
@@ -22,6 +22,7 @@ describe('the saved prediction tool', () => {
     const changes: ((current: CaseFile) => CaseFile)[] = [
       (f) => addObservation(f, observation),
       (f) => removeObservation(f, 0),
+      (f) => removeRecord(f, 0),
       (f) => setFactAnswer(f, 'consequence', 'missense'),
       (f) => setReviewDecision(f, 'BS1', 'deferred'),
       (f) => applyCriterionToCase(f, { code: 'PM2', strength: 'supporting' }),

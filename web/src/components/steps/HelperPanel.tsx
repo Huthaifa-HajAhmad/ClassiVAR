@@ -1,7 +1,6 @@
 import type { CachedFinding, PrefetchCategory } from '../../lib/prefetch';
 import type { CaseReview } from '../../generated/engine';
 import type { Inheritance } from '../../lib/types';
-import { chosenTool } from '../../lib/predictionTool';
 import type { HelperTables } from '../../reviewEngine';
 import { DeNovoHelperForm, Pm3HelperForm } from './HelperCaseCountForms';
 import {
@@ -66,7 +65,7 @@ export function HelperPanel({
         />
       ) : null}
       {helperKey === 'predictor' ? (
-        <PredictorHelperForm tables={tables} tool={chosenTool(review, tables.predictors)} found={found.predictors} actions={actions} />
+        <PredictorHelperForm tables={tables} review={review} found={found.predictors} actions={actions} />
       ) : null}
       {helperKey === 'functional' ? (
         <FunctionalHelperForm tables={tables} actions={actions} />

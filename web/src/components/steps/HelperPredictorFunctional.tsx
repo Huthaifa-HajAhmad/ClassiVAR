@@ -5,8 +5,9 @@ import {
   readPredictor,
   type HelperTables,
 } from '../../reviewEngine';
-import type { PredictorTable } from '../../generated/engine';
+import type { CaseReview, PredictorTable } from '../../generated/engine';
 import type { CachedFinding } from '../../lib/prefetch';
+import { chosenTool } from '../../lib/predictionTool';
 import { originWhileUnchanged } from '../../lib/worksheetValues';
 import { FoundScoreValues } from './FoundValues';
 import type { HelperActions } from './HelperLocusForms';
@@ -25,18 +26,19 @@ import { PredictorResult } from './PredictorResult';
 /** The tool comes first. Its score box appears after the choice, and starts empty for each tool. */
 export function PredictorHelperForm({
   tables,
-  tool,
+  review,
   found,
   actions,
 }: {
   tables: HelperTables;
-  tool: PredictorTable | null;
+  review: CaseReview | undefined;
   found: readonly CachedFinding[];
   actions: HelperActions;
 }) {
+  const tool = chosenTool(review, tables.predictors);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <PredictionToolChoice tools={tables.predictors} chosen={tool} onChoose={actions.onChooseTool} />
+      <PredictionToolChoice tools={tables.predictors} review={review} onChoose={actions.onChooseTool} />
       {tool ? <PredictorScoreForm key={tool.id} tool={tool} found={found} actions={actions} /> : null}
     </div>
   );

@@ -276,6 +276,10 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     expect(screen.getByText(/1 of 1461264 alleles/i)).toBeInTheDocument();
     expect(screen.getByText('gnomAD v4.1 exomes')).toBeInTheDocument();
     expect(screen.queryByText(/^gnomAD v4\.1$/)).toBeNull();
+    await user.click(document.getElementById('btn-criteria-suggested')!);
+    expect(screen.getByText(/2 prediction scores found/)).toBeInTheDocument();
+    expect(screen.queryByText(/0\.8583|0\.828/)).not.toBeInTheDocument();
+    await user.click(document.getElementById('btn-criteria-guided')!);
     await user.click(document.getElementById('btn-group-predictors')!);
     expect(screen.getByText(/2 prediction scores found/)).toBeInTheDocument();
     expect(screen.queryByText(/0\.8583|0\.828|PP3 (Supporting|Moderate)/)).not.toBeInTheDocument();
