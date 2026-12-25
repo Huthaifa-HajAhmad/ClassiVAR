@@ -1,3 +1,4 @@
+import { conditionParts } from './conditionParts';
 import type { CaseFile } from './types';
 
 /** A pause this long between two keystrokes starts a new undo step. */
@@ -12,14 +13,17 @@ const DEPENDENT_KEYS: Record<TypedField, readonly (keyof CaseFile)[]> = {
   'condition name': ['condition', 'gene_decision', 'comparison_record'],
 };
 
+function isNameTyped(before: CaseFile['condition'], after: CaseFile['condition']): boolean {
+  const old = conditionParts(before);
+  const now = conditionParts(after);
+  // A chosen suggestion also sets a MONDO id or the inheritance; typing a name sets neither.
+  return old.name !== now.name && !now.mondo && old.inheritance === now.inheritance;
+}
+
 function changedTextField(before: CaseFile, after: CaseFile): TypedField | null {
   if (before.variant !== after.variant) return after.identity ? null : 'variant';
   if (before.gene !== after.gene) return 'gene';
-  const renamed = (before.condition?.name ?? '') !== (after.condition?.name ?? '');
-  // A chosen suggestion also sets a MONDO id or the inheritance; typing a name sets neither.
-  const sameInheritance =
-    (before.condition?.inheritance ?? 'unknown') === (after.condition?.inheritance ?? 'unknown');
-  return renamed && !after.condition?.mondo && sameInheritance ? 'condition name' : null;
+  return isNameTyped(before.condition, after.condition) ? 'condition name' : null;
 }
 
 /**

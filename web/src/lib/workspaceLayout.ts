@@ -54,40 +54,30 @@ export interface CaseContextSummary {
   conditionLabel: string;
 }
 
-export function summarizeCaseContext(caseFile: CaseFile): CaseContextSummary {
-  const alleleId = caseFile.identity?.allele_id?.trim() || null;
-  const gene = caseFile.identity?.gene?.trim() || caseFile.gene.trim();
-  const protein = caseFile.identity?.protein?.trim() || '';
+function trimmed(text: string | null | undefined): string {
+  return text?.trim() ?? '';
+}
+
+function variantLabels(caseFile: CaseFile): Pick<CaseContextSummary, 'primaryLabel' | 'secondaryLabel'> {
+  const gene = trimmed(caseFile.identity?.gene) || caseFile.gene.trim();
+  const protein = trimmed(caseFile.identity?.protein);
   const variant = caseFile.variant.trim();
+  if (gene && protein) return { primaryLabel: gene, secondaryLabel: protein };
+  if (variant) return { primaryLabel: variant, secondaryLabel: gene === variant ? null : gene || null };
+  return { primaryLabel: gene || 'No variant entered', secondaryLabel: null };
+}
 
-  let primaryLabel = 'No variant entered';
-  let secondaryLabel: string | null = null;
+function describeCondition(condition: CaseFile['condition']): string {
+  const name = trimmed(condition?.name);
+  const mondo = trimmed(condition?.mondo);
+  if (name && mondo) return `${name} (${mondo})`;
+  return name || mondo || 'Condition not set';
+}
 
-  if (gene && protein) {
-    primaryLabel = gene;
-    secondaryLabel = protein;
-  } else if (variant) {
-    primaryLabel = variant;
-    secondaryLabel = gene && gene !== variant ? gene : null;
-  } else if (gene) {
-    primaryLabel = gene;
-  }
-
-  const condName = caseFile.condition?.name?.trim() || '';
-  const mondo = caseFile.condition?.mondo?.trim() || '';
-  let conditionLabel = 'Condition not set';
-  if (condName && mondo) {
-    conditionLabel = `${condName} (${mondo})`;
-  } else if (condName) {
-    conditionLabel = condName;
-  } else if (mondo) {
-    conditionLabel = mondo;
-  }
-
+export function summarizeCaseContext(caseFile: CaseFile): CaseContextSummary {
   return {
-    alleleId,
-    primaryLabel,
-    secondaryLabel,
-    conditionLabel,
+    alleleId: trimmed(caseFile.identity?.allele_id) || null,
+    ...variantLabels(caseFile),
+    conditionLabel: describeCondition(caseFile.condition),
   };
 }

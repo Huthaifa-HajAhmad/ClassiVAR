@@ -15,34 +15,37 @@ function normalizeZero(n: number): number {
   return n === 0 ? 0 : n;
 }
 
+interface NumberLimits {
+  min?: number;
+  max?: number;
+  exclusiveMin?: boolean;
+}
+
+function isWithin(n: number, { min = -Infinity, max = Infinity, exclusiveMin = false }: NumberLimits): boolean {
+  return (exclusiveMin ? n > min : n >= min) && n <= max;
+}
+
+/** The limits in words, to follow "enter a number". */
+function describeLimits({ min, max, exclusiveMin }: NumberLimits): string {
+  if (min === undefined) return `of ${max} or less`;
+  if (max === undefined) return exclusiveMin ? `above ${min}` : `${min} or greater`;
+  return exclusiveMin ? `above ${min} and at most ${max}` : `between ${min} and ${max}`;
+}
+
 export function parseOptionalNumber(
   raw: string,
   label: string,
-  opts?: { min?: number; max?: number; exclusiveMin?: boolean; example?: string },
+  opts: NumberLimits & { example?: string } = {},
 ): ParsedValue<number> {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: true, value: null };
-  const ex = exampleSuffix(opts?.example);
-  if (!DECIMAL_NUMBER.test(trimmed)) {
-    return { ok: false, error: `${label}: enter a finite number${ex}.` };
-  }
+  const ex = exampleSuffix(opts.example);
   const n = Number(trimmed);
-  if (!Number.isFinite(n)) {
+  if (!DECIMAL_NUMBER.test(trimmed) || !Number.isFinite(n)) {
     return { ok: false, error: `${label}: enter a finite number${ex}.` };
   }
-  const min = opts?.min;
-  const max = opts?.max;
-  const exclusiveMin = opts?.exclusiveMin ?? false;
-  if (min !== undefined && max !== undefined) {
-    if (exclusiveMin ? n <= min || n > max : n < min || n > max) {
-      const bound = exclusiveMin ? `above ${min} and at most ${max}` : `between ${min} and ${max}`;
-      return { ok: false, error: `${label}: enter a number ${bound}${ex}.` };
-    }
-  } else if (min !== undefined && (exclusiveMin ? n <= min : n < min)) {
-    const bound = exclusiveMin ? `above ${min}` : `${min} or greater`;
-    return { ok: false, error: `${label}: enter a number ${bound}${ex}.` };
-  } else if (max !== undefined && n > max) {
-    return { ok: false, error: `${label}: enter a number of ${max} or less${ex}.` };
+  if (!isWithin(n, opts)) {
+    return { ok: false, error: `${label}: enter a number ${describeLimits(opts)}${ex}.` };
   }
   return { ok: true, value: normalizeZero(n) };
 }
@@ -50,13 +53,11 @@ export function parseOptionalNumber(
 export function parseOptionalCount(
   raw: string,
   label: string,
-  opts?: { min?: number; max?: number; example?: string },
+  { min = 0, max = U32_MAX, example }: { min?: number; max?: number; example?: string } = {},
 ): ParsedValue<number> {
   const trimmed = raw.trim();
   if (!trimmed) return { ok: true, value: null };
-  const min = opts?.min ?? 0;
-  const max = opts?.max ?? U32_MAX;
-  const ex = exampleSuffix(opts?.example);
+  const ex = exampleSuffix(example);
   const msg = `${label}: enter a whole number between ${min} and ${max.toLocaleString('en-US')}${ex}.`;
   if (!WHOLE_NUMBER.test(trimmed)) {
     return { ok: false, error: msg };

@@ -33,15 +33,25 @@ export function formatPoints(points: number): string {
   return '0';
 }
 
+const CLASS_BY_LABEL: ReadonlyMap<string, ClassKey> = new Map([
+  ['pathogenic', 'pathogenic'],
+  ['p', 'pathogenic'],
+  ['likely pathogenic', 'likely_pathogenic'],
+  ['likely_pathogenic', 'likely_pathogenic'],
+  ['lp', 'likely_pathogenic'],
+  ['likely benign', 'likely_benign'],
+  ['likely_benign', 'likely_benign'],
+  ['lb', 'likely_benign'],
+  ['benign', 'benign'],
+  ['b', 'benign'],
+]);
+
 export function classKeyFromLabel(label: string | null): ClassKey | null {
   if (!label) return null;
   const norm = label.trim().toLowerCase();
-  if (norm === 'pathogenic' || norm === 'p') return 'pathogenic';
-  if (norm === 'likely pathogenic' || norm === 'likely_pathogenic' || norm === 'lp') return 'likely_pathogenic';
-  if (norm === 'likely benign' || norm === 'likely_benign' || norm === 'lb') return 'likely_benign';
-  if (norm === 'benign' || norm === 'b') return 'benign';
-  if (norm.includes('vus') || norm.includes('uncertain')) return 'vus';
-  return null;
+  const known = CLASS_BY_LABEL.get(norm);
+  if (known) return known;
+  return norm.includes('vus') || norm.includes('uncertain') ? 'vus' : null;
 }
 
 export function angleForPoints(points: number, min = SCALE_MIN, max = SCALE_MAX): number {
