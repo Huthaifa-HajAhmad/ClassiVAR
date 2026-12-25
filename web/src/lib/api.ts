@@ -226,7 +226,7 @@ export async function performLookup(
     typeof payload === 'object' &&
     payload !== null &&
     'ok' in payload &&
-    typeof (payload as { ok: unknown }).ok === 'boolean'
+    typeof payload.ok === 'boolean'
   ) {
     const typed = payload as LookupResponse;
     if (typed.ok) {

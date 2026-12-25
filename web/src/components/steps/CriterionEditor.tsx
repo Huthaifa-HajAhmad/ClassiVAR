@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
 import type { CriterionEditorDraft } from '../../hooks/useCriteriaWorkspaceState';
-import {
-  buildApplied,
-  formatStrength,
-  MAX_REASON_CHARS,
-  safeSourceUrl,
-} from '../../lib/criteria';
-import { formatPoints } from '../../lib/format';
+import { buildApplied, formatStrength } from '../../lib/criteria';
 import type { Applied, Criterion, Strength } from '../../lib/types';
 import type { CriterionDetail, GuideStrengthResult, RuleSource } from '../../reviewEngine';
+import {
+  GeneLevelField,
+  GuideField,
+  ReasonField,
+  SourceLine,
+  StrengthField,
+  StrengthHistory,
+} from './CriterionEditorFields';
 
 interface CriterionEditorProps {
   criterion: Criterion;
@@ -59,7 +61,6 @@ export function CriterionEditor({
     if (!detail || !sources) return null;
     return sources.find((s) => s.id === detail.strengthSource) ?? sources.find((s) => s.id === detail.source) ?? null;
   }, [detail, sources]);
-  const sourceUrl = safeSourceUrl(sourceRecord?.url);
 
   function syncGuideStrength(nextSituation: string, nextGeneLevel: string) {
     if (!nextSituation) return;
@@ -121,65 +122,14 @@ export function CriterionEditor({
 
       {detail?.note ? <p className="t-caption">{detail.note}</p> : null}
 
-      {detail?.originalStrength ? (
-        <p className="t-caption">
-          2015 default: {formatStrength(detail.originalStrength)} → today:{' '}
-          {formatStrength(detail.defaultStrength)}
-          {detail.maxStrength ? ` (limit: ${formatStrength(detail.maxStrength)})` : ''}.
-        </p>
-      ) : detail?.maxStrength ? (
-        <p className="t-caption">Published strength limit: {formatStrength(detail.maxStrength)}.</p>
-      ) : null}
+      <StrengthHistory detail={detail} />
 
       {hasGeneLevels ? (
-        <>
-          <div className="field">
-            <label htmlFor={`gene-level-${criterion.code}`} className="t-label">
-              Gene-level mechanism
-            </label>
-            <select
-              id={`gene-level-${criterion.code}`}
-              className="select"
-              value={geneLevel}
-              onChange={(e) => handleGeneLevelChange(e.target.value)}
-              aria-label={`${criterion.code} gene-level mechanism`}
-            >
-              <option value="">Choose gene-level answer…</option>
-              {allGeneLevels.map((gl) => (
-                <option key={gl.id} value={gl.id}>
-                  {gl.label}
-                  {gl.steps === null ? ' (does not apply)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-          <p className="t-caption" style={{ marginTop: '-4px' }}>
-            Choose both the gene-level answer and variant situation. The engine checks that they
-            agree with the selected strength before applying.
-          </p>
-        </>
+        <GeneLevelField code={criterion.code} levels={allGeneLevels} value={geneLevel} onChange={handleGeneLevelChange} />
       ) : null}
 
       {hasGuides ? (
-        <div className="field">
-          <label htmlFor={`guide-${criterion.code}`} className="t-label">
-            Variant situation
-          </label>
-          <select
-            id={`guide-${criterion.code}`}
-            className="select"
-            value={situation}
-            onChange={(e) => handleGuideChange(e.target.value)}
-            aria-label={`${criterion.code} guide situation`}
-          >
-            <option value="">Choose situation…</option>
-            {allGuides.map((guide) => (
-              <option key={guide.id} value={guide.id}>
-                {guide.label} ({guide.strength ? formatStrength(guide.strength) : 'does not apply'})
-              </option>
-            ))}
-          </select>
-        </div>
+        <GuideField code={criterion.code} guides={allGuides} value={situation} onChange={handleGuideChange} />
       ) : null}
 
       {engineGuideCheck ? (
@@ -190,61 +140,10 @@ export function CriterionEditor({
         </div>
       ) : null}
 
-      <div className="field">
-        <label htmlFor={`strength-${criterion.code}`} className="t-label">
-          Strength
-        </label>
-        <select
-          id={`strength-${criterion.code}`}
-          className="select"
-          value={strength}
-          onChange={(e) => setStrength(e.target.value as Strength)}
-          aria-label={`${criterion.code} strength`}
-        >
-          {criterion.strengths.map((s) => {
-            const pts = detail?.points[s];
-            return (
-              <option key={s} value={s}>
-                {formatStrength(s)}{pts !== undefined ? ` (${formatPoints(pts)} pts)` : ''}
-              </option>
-            );
-          })}
-        </select>
-      </div>
+      <StrengthField criterion={criterion} detail={detail} value={strength} onChange={setStrength} />
+      <ReasonField code={criterion.code} value={reason} onChange={setReason} />
 
-      <div className="field field-top">
-        <label htmlFor={`reason-${criterion.code}`} className="t-label">
-          Evidence note / reason
-        </label>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <textarea
-            id={`reason-${criterion.code}`}
-            className="textarea"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Explain why this criterion applies (no patient identifiers)."
-            aria-label={`Reason for ${criterion.code}`}
-            maxLength={MAX_REASON_CHARS}
-          />
-          <span className="t-caption t-figure" style={{ textAlign: 'right' }}>
-            {reason.length} / {MAX_REASON_CHARS}
-          </span>
-        </div>
-      </div>
-
-      {sourceRecord ? (
-        <p className="t-caption">
-          Source: {sourceRecord.citation}
-          {sourceUrl ? (
-            <>
-              {' '}
-              <a href={sourceUrl} target="_blank" rel="noreferrer">
-                Open source
-              </a>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      {sourceRecord ? <SourceLine source={sourceRecord} /> : null}
 
       {error ? (
         <div className="notice warning" role="alert">

@@ -1,0 +1,393 @@
+{
+  "src/App.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/CaseTools.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ConfirmDialog.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/InterpretationPane.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/LookupCard.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/PageFrame.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ResultPanel.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/ResultVisuals.tsx": {
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "src/components/StartScreen.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/TopBar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/WorkspaceBody.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/WorkspaceContextBar.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/BackgroundRetrievalPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ClinVarFilterBar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ClinVarSubmissionPanel.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ClinVarSubmissionRow.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ConditionFieldsSection.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ConditionStep.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ConditionSuggestionsPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/steps/CriteriaGuidedBody.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/CriteriaStep.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/CriterionEditor.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/CriterionRow.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/CustomRulesPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/EvidenceStep.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/FactsCard.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/GeneLinkSection.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/HelperCaseCountForms.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/steps/HelperLocusForms.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/steps/HelperPanel.tsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/components/steps/HelperPopulationForm.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/steps/HelperPredictorFunctional.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/components/steps/HelperReadingBar.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/HelperValidation.tsx": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/components/steps/IdentityDetailsGrid.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/LabReportsSection.tsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ManualLabReportForm.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ObservationSection.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/RecentInputsControl.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ReportComparison.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/ResultStep.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/SavedLabRecordCard.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/SuggestedView.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/VariantCandidatesPanel.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/VariantIdentityCard.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/VariantNotationSummary.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/components/steps/VariantStep.tsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/useCaseSession.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/useCriteriaPlan.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/hooks/useCriteriaWorkspaceState.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/api.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/caseHelpers.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/clinvarFilters.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/clinvarImport.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/lib/criteria.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/format.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/intake.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/prefetch.ts": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "src/lib/steps.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/typedField.ts": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "src/lib/variantDependencies.ts": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "src/lib/workspaceLayout.ts": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}
