@@ -124,6 +124,8 @@ pub struct SafetyRule {
 pub enum SafetyRuleId {
     /// See `assess/gene_limit.rs`.
     DoubtfulGeneLink,
+    /// See `assess/ba1_exception.rs`.
+    Ba1Exception,
     /// The next three: see `RuleSet::assess_as`.
     StandAloneBenign,
     StandAloneBenignConflict,
@@ -131,13 +133,19 @@ pub enum SafetyRuleId {
 }
 
 impl SafetyRuleId {
-    pub const ALL: [Self; 4] =
-        [Self::DoubtfulGeneLink, Self::StandAloneBenign, Self::StandAloneBenignConflict, Self::BothSidesMet];
+    pub const ALL: [Self; 5] = [
+        Self::DoubtfulGeneLink,
+        Self::Ba1Exception,
+        Self::StandAloneBenign,
+        Self::StandAloneBenignConflict,
+        Self::BothSidesMet,
+    ];
 
     /// The id as the rule file writes it.
     pub fn name(self) -> &'static str {
         match self {
             Self::DoubtfulGeneLink => "doubtful_gene_link",
+            Self::Ba1Exception => "ba1_exception",
             Self::StandAloneBenign => "stand_alone_benign",
             Self::StandAloneBenignConflict => "stand_alone_benign_conflict",
             Self::BothSidesMet => "both_sides_met",

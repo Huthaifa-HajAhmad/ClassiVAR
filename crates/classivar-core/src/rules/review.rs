@@ -129,8 +129,13 @@ impl RuleSet {
         let original: Vec<_> = self.combining_table.iter().filter(|row| row.added_by.is_none()).map(words).collect();
         let mut items = vec![ReviewItem { id: "combining_table".into(), summary: original.join("; ") }];
         items.extend(self.combining_table.iter().filter(|row| row.added_by.is_some()).map(|row| ReviewItem {
-            id: format!("combining_addition:{}", row.text()),
-            summary: format!("{} (added by {})", words(row), row.added_by.as_deref().unwrap_or_default()),
+            id: format!("combining_addition:{}: {}", row.class.label(), row.text()),
+            summary: format!(
+                "{}{} (added by {})",
+                choice_note(row.program_choice),
+                words(row),
+                row.added_by.as_deref().unwrap_or_default()
+            ),
         }));
         items
     }

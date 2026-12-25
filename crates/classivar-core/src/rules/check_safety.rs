@@ -21,8 +21,8 @@ impl RuleSet {
         Ok(())
     }
 
-    /// The file must describe exactly the rules the program applies, or a reviewer
-    /// would sign an incomplete list.
+    /// The file must describe each rule of `SafetyRuleId` once, or a reviewer would
+    /// sign an incomplete list.
     pub(super) fn check_safety_rules(&self, known: &HashSet<&str>) -> Result<(), RuleError> {
         for id in SafetyRuleId::ALL {
             let bad = |problem| Err(RuleError::BadSafetyRule { id: id.name(), problem });

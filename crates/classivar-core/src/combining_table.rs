@@ -33,6 +33,9 @@ pub struct TableRow {
     /// Who added the row, for the rows that are not in the 2015 paper.
     pub added_by: Option<String>,
     pub source: String,
+    /// True when the row goes further than its source.
+    #[serde(default)]
+    pub program_choice: bool,
 }
 
 /// Reads `{ strong = 1, moderate = 2 }`. A strength that is written twice or misspelled is an error.

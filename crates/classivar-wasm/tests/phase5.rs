@@ -300,3 +300,17 @@ fn set_custom_rules_for_case_validates_current_case_before_switching() {
         serde_json::from_str(&engine::reset_custom_rules_for_case(&updated.to_json()).unwrap()).unwrap();
     assert!(!reset.meta.is_custom);
 }
+
+#[test]
+fn the_table_shown_comes_from_the_custom_rules_in_use() {
+    let builtin_toml = include_str!("../../../rules/acmg-amp-points.toml");
+    let mut case = empty_case();
+    case.today = vec![Applied::new("PM2", Strength::Supporting)];
+    let shown = || classivar_wasm::compare::combining_table(&case.to_json()).unwrap();
+    assert!(shown().contains("ClinGen 2020"));
+    let custom = builtin_toml.replace("added_by = \"ClinGen 2020\"", "added_by = \"A custom panel\"");
+    engine::set_custom_rules(&custom, None).unwrap();
+    let with_custom = shown();
+    engine::reset_custom_rules().unwrap();
+    assert!(with_custom.contains("A custom panel") && !with_custom.contains("ClinGen 2020"));
+}

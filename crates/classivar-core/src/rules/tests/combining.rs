@@ -53,8 +53,8 @@ fn a_file_without_the_table_is_refused_instead_of_using_built_in_rows() {
 fn a_row_must_ask_for_something_the_side_can_have() {
     assert!(table_problem("needs = { strong = 2 }", "needs = {}").contains("needs nothing"));
     assert!(table_problem("needs = { strong = 2 }", "needs = { strong = 0 }").contains("at least 1"));
-    assert!(table_problem("needs = { strong = 2 }", "needs = { stand_alone = 1 }").contains("Stand-alone"));
-    assert!(table_problem("needs = { stand_alone = 1 }", "needs = { very_strong = 1 }").contains("Very strong"));
+    assert!(table_problem("needs = { strong = 2 }", "needs = { stand_alone = 1 }").contains("more criteria"));
+    assert!(table_problem("needs = { stand_alone = 1 }", "needs = { very_strong = 1 }").contains("more criteria"));
 }
 
 #[test]
@@ -85,4 +85,21 @@ fn an_added_row_names_who_added_it_and_every_row_has_a_listed_source() {
     assert!(
         matches!(with_edit(TWO_STRONG, &unknown), Err(RuleError::UnknownSource { source_id, .. }) if source_id == "nobody")
     );
+}
+
+#[test]
+fn a_row_may_not_ask_for_more_criteria_than_can_hold_the_strength() {
+    // Only BA1 can be stand-alone, so two can never be met.
+    assert!(table_problem("needs = { stand_alone = 1 }", "needs = { stand_alone = 2 }").contains("more criteria"));
+    assert!(table_problem("needs = { strong = 2 }", "needs = { strong = 100000 }").contains("more criteria"));
+}
+
+#[test]
+fn additions_with_the_same_needs_on_opposite_sides_are_signed_separately() {
+    let added = "[[combining_table]]\nclass = \"likely_pathogenic\"\nneeds = { moderate = 1 }\nadded_by = \"A panel\"\nsource = \"richards2015\"\n\n";
+    let first_benign = "[[combining_table]]\nclass = \"benign\"\n";
+    let rules = with_edit(first_benign, &format!("{added}{first_benign}")).unwrap();
+    let ids: Vec<_> = rules.review_items().into_iter().map(|item| item.id).collect();
+    let unique: std::collections::HashSet<_> = ids.iter().collect();
+    assert_eq!(unique.len(), ids.len(), "one sign-off must never cover two entries");
 }

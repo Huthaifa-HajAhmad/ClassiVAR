@@ -28,6 +28,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 - [x] Move the 2015 table rows from code into the reviewed rule file.
 - [x] Do the same for the double-counting pairs, and describe the safety rules that stay in code (such as the doubtful-gene limit) in the rule file, so the sign-off covers them.
+- [ ] Describe the rules that the evidence helpers still apply in code, so a reviewer can sign them: the population formulas (Whiffin 2017), how a yield is shared between variants on one allele, how a published strength is lowered to a criterion's limit, and how discouraged criteria count in earlier reports.
 - [ ] A qualified human reviews every rule entry.
 - [ ] A curator completes the [first-use walkthrough](review/FIRST-USE.md).
 - [ ] A signed release.
@@ -54,14 +55,14 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 
 - **A qualified reviewer** for the rule file. Nothing can be called "reviewed" before that.
 - **Hosting**: where the public site and the lookup service run, and who pays for them.
-- **BA1 with pathogenic evidence, please confirm.** The class is withheld when BA1 is applied together with evidence that meets any pathogenic row of the 2015 table. BA1 with weaker pathogenic evidence stays Benign.
+- **BA1 with pathogenic evidence, please confirm.** The class is withheld when BA1 is applied together with evidence that meets any pathogenic row of the 2015 table, or whose points alone reach Likely pathogenic (such as PVS1). BA1 with weaker pathogenic evidence stays Benign.
 - Before release: a check with a screen reader, a check in Safari, and one hand check of the desktop app on a Mac.
 
 ## Changes to clinical rules
 
 Every change to points, limits, classes, exclusive pairs or guide strengths is listed here with its source and its test. Changes before 25 December 2026 are in [the history file](history/ROADMAP-until-2026-12.md).
 
-- **Rules 0.17.0-draft (2026-12-25): the safety rules stay in code and are described in the rule file.** As settings, a wrong rule file could switch them off. The program refuses a file that leaves one out, and a test holds each description against what the program does. The double-counting cautions are plain data. The caution for PS1 with PM5 and two of the safety rules are marked as this program's own choice, because the source does not state them.
+- **Rules 0.17.0-draft (2026-12-25): the safety rules stay in code and are described in the rule file.** As settings, a wrong rule file could switch them off. The program refuses a file that leaves one out, and a test holds each description against what the program does. The double-counting cautions are plain data. Rows, cautions and safety rules that go further than their source, or differ from it, are marked as this program's own choice.
 - **Rules 0.16.0-draft (2026-12-25): the 2015 table is data in the rule file.** The rows and their classes are the same as before: a test compares them with the earlier conditions over all 390,625 combinations of counts, and the ERepo benchmark did not change. A rule file without the table is refused, because using built-in rows for it would hide a mistake.
 - **Rules 0.15.2-draft (2026-12-25): an entered PM2 gene limit counts for every inheritance.** Before, the population worksheet ignored it unless the disease was recessive. Sources: the ClinGen PTEN panel (Mester 2018, below 0.00001) and the MYH7 panel (Kelly 2018, below 0.004%), both for dominant disease. The strength stays Supporting. A typed frequency of 0 gives PM2 only when the curator also answers that the variant is absent, because 0 can mean that nobody was tested at the site. Without an entered limit no reading changed. Tests: `a_frequency_of_zero_is_pm2_only_when_absence_is_confirmed`, `a_panels_pm2_limit_counts_whatever_the_inheritance`.
 

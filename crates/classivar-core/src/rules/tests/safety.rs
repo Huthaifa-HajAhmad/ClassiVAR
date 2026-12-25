@@ -110,6 +110,12 @@ fn the_program_does_what_each_described_safety_rule_says() {
                 assert_eq!(scored(std::slice::from_ref(&pvs1)).table_rows, []);
                 assert_eq!(scored(&[pvs1, ba1()]).class(), None);
             }
+            SafetyRuleId::Ba1Exception => {
+                let listed = TodayLimits { on_ba1_exception_list: true, ..TodayLimits::default() };
+                assert_eq!(rules.assess_today(&[ba1()], listed).unwrap().class(), None);
+                let without_ba1 = strong(&["BS1", "BS2"]);
+                assert_eq!(rules.assess_today(&without_ba1, listed).unwrap().class(), Some(Class::Benign));
+            }
             SafetyRuleId::BothSidesMet => {
                 assert_eq!(scored(&strong(&["PS1", "PS2", "PS3", "PS4", "BS1", "BS2"])).class(), None);
                 let balanced = scored(&strong(&["PS1", "PS3", "BS1", "BS2"]));

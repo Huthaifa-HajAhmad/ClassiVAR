@@ -14,7 +14,7 @@ impl RuleSet {
         let rows = &self.combining_table;
         for (i, row) in rows.iter().enumerate() {
             needs_source(known, format!("combining table row '{}'", row.text()), &row.source)?;
-            if let Some(problem) = row_problem(row) {
+            if let Some(problem) = self.row_problem(row) {
                 return Err(bad(format!("the row '{}' for {} {problem}", row.text(), row.class.label())));
             }
             if rows[..i].iter().any(|other| other.side() == row.side() && other.needs == row.needs) {
@@ -33,6 +33,27 @@ impl RuleSet {
         }
         Ok(())
     }
+
+    fn row_problem(&self, row: &TableRow) -> Option<&'static str> {
+        // How many criteria of the row's side a record can hold at this strength.
+        let available = |strength: Strength| {
+            let on_side = self.criteria.iter().filter(|c| c.direction == row.side());
+            on_side.filter(|c| c.recorded_strengths().contains(&strength)).count()
+        };
+        if row.class == Class::Vus {
+            Some("is not allowed: VUS is what the table gives when no row is met")
+        } else if row.needs.is_empty() {
+            Some("needs nothing")
+        } else if row.needs.iter().any(|need| need.at_least == 0) {
+            Some("must ask for at least 1 criterion of each strength it names")
+        } else if row.needs.iter().any(|need| need.at_least > available(need.strength)) {
+            Some("can never be met: it asks for more criteria of a strength than that side has")
+        } else if row.added_by.as_deref().is_some_and(|by| by.trim().is_empty()) {
+            Some("has an empty added_by")
+        } else {
+            None
+        }
+    }
 }
 
 fn bad(problem: String) -> RuleError {
@@ -44,26 +65,5 @@ fn distance_from_vus(row: &TableRow) -> u8 {
         Class::Pathogenic | Class::Benign => 2,
         Class::LikelyPathogenic | Class::LikelyBenign => 1,
         Class::Vus => 0,
-    }
-}
-
-fn row_problem(row: &TableRow) -> Option<&'static str> {
-    // No criterion can hold these, so the row could never be met.
-    let impossible = match row.side() {
-        Direction::Pathogenic => Strength::StandAlone,
-        Direction::Benign => Strength::VeryStrong,
-    };
-    if row.class == Class::Vus {
-        Some("is not allowed: VUS is what the table gives when no row is met")
-    } else if row.needs.is_empty() {
-        Some("needs nothing")
-    } else if row.needs.iter().any(|need| need.at_least == 0) {
-        Some("must ask for at least 1 criterion of each strength it names")
-    } else if row.needs.iter().any(|need| need.strength == impossible) {
-        Some("asks for a strength that side does not have (Stand-alone is benign only, Very strong is pathogenic only)")
-    } else if row.added_by.as_deref().is_some_and(|by| by.trim().is_empty()) {
-        Some("has an empty added_by")
-    } else {
-        None
     }
 }
