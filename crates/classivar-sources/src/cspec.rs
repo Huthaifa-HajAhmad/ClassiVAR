@@ -101,6 +101,25 @@ fn document_row(doc: Document) -> Result<Option<Specification>, SourceError> {
     }))
 }
 
+/// The ids of the specifications that the registry links to this gene.
+fn specification_ids(body: &str, symbol: &str) -> Result<Vec<String>, SourceError> {
+    let gene = decode::<Envelope<Gene>>(body)?.data;
+    if gene.symbol != symbol {
+        return Err(SourceError::Unexpected("different gene returned".into()));
+    }
+    Ok(gene.links.specs.into_iter().map(|spec| spec.id).collect())
+}
+
+/// The released specifications among the ones that were asked for. A missing one is an error.
+fn released(body: &str, asked: &[String]) -> Result<Vec<Specification>, SourceError> {
+    let docs = decode::<Envelope<Vec<Document>>>(body)?.data;
+    if !asked.iter().all(|id| docs.iter().any(|d| &d.id == id)) {
+        return Err(SourceError::Unexpected("missing specification in registry response".into()));
+    }
+    let rows = docs.into_iter().filter(|doc| asked.contains(&doc.id)).map(document_row);
+    rows.filter_map(Result::transpose).collect()
+}
+
 /// Percent-encode one untrusted URL component (RFC 3986 unreserved characters are kept).
 fn url_component(text: &str) -> String {
     let mut out = String::new();
@@ -140,11 +159,7 @@ pub fn lookup_gene(symbol: &str) -> Result<Fetched<Vec<Specification>>, SourceEr
     if reply.status != 200 {
         return Err(SourceError::Status(reply.status));
     }
-    let gene = decode::<Envelope<Gene>>(&reply.body)?.data;
-    if gene.symbol != symbol {
-        return Err(SourceError::Unexpected("different gene returned".into()));
-    }
-    let ids: Vec<_> = gene.links.specs.iter().map(|s| s.id.as_str()).collect();
+    let ids = specification_ids(&reply.body, &symbol)?;
     let mut rows = Vec::new();
     for batch in ids.chunks(20) {
         let body = crate::get_ok(
@@ -153,17 +168,7 @@ pub fn lookup_gene(symbol: &str) -> Result<Fetched<Vec<Specification>>, SourceEr
             "application/json",
             CAP,
         )?;
-        let docs = decode::<Envelope<Vec<Document>>>(&body)?.data;
-        if !batch.iter().all(|id| docs.iter().any(|d| &d.id == id)) {
-            return Err(SourceError::Unexpected("missing specification in registry response".into()));
-        }
-        for doc in docs {
-            if batch.contains(&doc.id.as_str())
-                && let Some(row) = document_row(doc)?
-            {
-                rows.push(row);
-            }
-        }
+        rows.extend(released(&body, batch)?);
     }
     Ok(found(rows))
 }
@@ -208,6 +213,24 @@ mod tests {
             specification_url(&spec),
             "https://cspec.genome.network/cspec/ui/svi/doc/GN001%3Fx%3D1%23frag?version=1%26other%3D2"
         );
+    }
+
+    /// The answer inside a recording of the real registry.
+    fn recorded(file: &str) -> String {
+        let recording: serde_json::Value = serde_json::from_str(file).unwrap();
+        recording["body"].as_str().unwrap().to_string()
+    }
+
+    #[test]
+    fn damaged_answers_are_refused_or_read_without_a_panic() {
+        let gene = recorded(include_str!("../tests/recorded/cspec-gene.json"));
+        let documents = recorded(include_str!("../tests/recorded/cspec-documents.json"));
+        let ids = specification_ids(&gene, "RYR1").unwrap();
+        assert!(!released(&documents, &ids).unwrap().is_empty());
+        assert!(specification_ids(&gene, "BRCA1").is_err(), "the answer is about another gene");
+        assert!(released(&documents, &["GN000".to_string()]).is_err(), "the specification is missing");
+        crate::damaged::survives(&gene, |body| specification_ids(body, "RYR1").is_ok());
+        crate::damaged::survives(&documents, |body| released(body, &ids).is_ok());
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Damaged answers: each reader gets real recorded answers with random edits.
 //! It may refuse them, but it must never panic. The edits repeat, so a failure
 //! repeats too. `CLASSIVAR_TEST_SEED` and `CLASSIVAR_TEST_ROUNDS` change them;
-//! the weekly run uses new ones.
+//! the scheduled run uses new ones.
 
 /// splitmix64: a small random generator with a repeatable sequence.
 struct Rng(u64);
