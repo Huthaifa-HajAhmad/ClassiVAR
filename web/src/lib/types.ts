@@ -18,7 +18,10 @@ export type {
   VariantIdentity,
 } from '../engine';
 
+export type { LookupItem, Submission } from '../generated/lookup';
+
 import type { GenomeBuild } from '../engine';
+import type { LookupFailed, LookupFound } from '../generated/lookup';
 
 export type StepId = 'variant' | 'condition' | 'evidence' | 'criteria' | 'result';
 export type CriteriaViewMode = 'suggested' | 'guided' | 'all';
@@ -42,40 +45,13 @@ export interface LookupRequest {
   build?: GenomeBuild;
 }
 
-export interface ClinVarSubmissionItem {
-  accession: string;
-  submitter: string;
-  last_evaluated: string | null;
-  classification: string;
-  class: import('../engine').ClassKey | null;
-  review_status: string;
-  condition: import('../engine').Condition | null;
-  stated_criteria: string | null;
-  narrative: string;
-  pubmed_ids: string[];
-  variation_accession?: string | null;
-  variation_name?: string | null;
-  source_url?: string | null;
-}
-
-export interface LookupItem {
-  title: string;
-  detail: string;
-  disease_id?: string;
-  identity?: import('../engine').VariantIdentity;
-  pmids?: number[];
-  submission?: ClinVarSubmissionItem;
-}
-
-export type LookupResponse =
-  | { ok: true; source: string; fetched_on: string; data: LookupItem[] }
-  | { ok: false; message: string };
+export type LookupResponse = LookupFound | LookupFailed;
 
 export interface CachedLookupEntry {
   endpoint: LookupEndpoint;
   query: string;
   build?: GenomeBuild;
-  response: Extract<LookupResponse, { ok: true }>;
+  response: LookupFound;
   retrievedAtMs: number;
 }
 

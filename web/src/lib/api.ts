@@ -2,6 +2,7 @@ import type {
   CachedLookupEntry,
   GenomeBuild,
   LookupEndpoint,
+  LookupItem,
   LookupOptions,
   LookupRequest,
   LookupResponse,
@@ -166,6 +167,12 @@ export function describeOutboundQuery(
   return { endpoint, provider, valueType, value: trimmed, build, summary };
 }
 
+/** Checked once here: a page and a service from different versions must not show half an answer. */
+function isLookupItems(data: unknown): data is LookupItem[] {
+  const isItem = (item: Partial<LookupItem> | null) => typeof item?.title === 'string' && typeof item.detail === 'string';
+  return Array.isArray(data) && data.every(isItem);
+}
+
 export async function performLookup(
   endpoint: LookupEndpoint,
   query: string,
@@ -229,7 +236,7 @@ export async function performLookup(
   ) {
     const typed = payload as LookupResponse;
     if (typed.ok) {
-      if (!Array.isArray(typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
+      if (!isLookupItems(typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
         return recordFailure(`${ENDPOINT_LABELS[endpoint]} returned an unexpected response shape.`);
       }
       lookupFailures.delete(cacheKey);

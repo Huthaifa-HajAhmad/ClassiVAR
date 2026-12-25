@@ -1,0 +1,87 @@
+// Generated from the Rust types by crates/classivar-api/examples/lookup_types.rs. Do not edit.
+import type { ClassKey, Condition, GeneDecision, Inheritance, VariantIdentity } from './engine';
+
+/**
+ * The prediction tools the sources report.
+ */
+export type Tool = "revel" | "alphamissense" | "spliceai" | "pangolin" | "cadd" | "popeve" | "eve" | "esm1v" | "sift" | "polyphen2";
+
+/**
+ * What a finding measured.
+ */
+export type Measure = { "kind": "score", tool: Tool, value: number, } | { "kind": "frequency", value: number, } | { "kind": "absent" } | { "kind": "no_coverage" } | { "kind": "citations" };
+
+/**
+ * How well a source says the gene-disease link is supported.
+ */
+export type Support = "high" | "some" | "low" | "unknown";
+
+/**
+ * What a gene source says about a gene and a disease, or a gene and a panel.
+ */
+export type GeneLink = { 
+/**
+ * For example `MONDO:0100150`.
+ */
+disease_id: string | null, inheritance: Inheritance, 
+/**
+ * The rating in the source's own words.
+ */
+rating: string, support: Support, 
+/**
+ * Only ClinGen ratings suggest an answer. The curator decides.
+ */
+suggested_decision: GeneDecision | null, };
+
+/**
+ * One laboratory's submission to ClinVar.
+ */
+export type Submission = { accession: string, submitter: string, last_evaluated: string | null, 
+/**
+ * The class as ClinVar writes it.
+ */
+classification: string, 
+/**
+ * One of the five classes, or null when the text is not one of them.
+ */
+class: ClassKey | null, review_status: string, condition: Condition | null, stated_criteria: string | null, narrative: string, pubmed_ids: Array<string>, variation_accession: string, variation_name: string, source_url: string, };
+
+/**
+ * One record of a source. `title` and `detail` are for reading; a program uses the other fields.
+ */
+export type LookupItem = { title: string, detail: string, 
+/**
+ * The page of this record at its source.
+ */
+url?: string, 
+/**
+ * From the Allele Registry.
+ */
+identity?: VariantIdentity, 
+/**
+ * From ClinVar.
+ */
+submission?: Submission, 
+/**
+ * From the gene sources.
+ */
+gene_link?: GeneLink, 
+/**
+ * From the variant annotation sources.
+ */
+measure?: Measure, pmids?: Array<number>, };
+
+/**
+ * A lookup that worked. An empty `data` means the source has no record.
+ */
+export type LookupFound = { ok: true, source: string, 
+/**
+ * UTC date, as `YYYY-MM-DD`.
+ */
+fetched_on: string, data: Array<LookupItem>, };
+
+/**
+ * A lookup that failed. It never carries `data`, so it cannot be read as "nothing found".
+ */
+export type LookupFailed = { ok: false, message: string, };
+

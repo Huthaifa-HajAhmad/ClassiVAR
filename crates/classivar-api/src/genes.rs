@@ -1,70 +1,84 @@
-use super::{Failure, Results, rows};
-use classivar_sources::{clingen, cspec, g2p, panelapp};
-use serde_json::json;
+//! The gene sources: ClinGen, G2P, ClinGen CSPEC and the two PanelApps.
 
-pub(super) fn clingen_rows(result: clingen::ClinGenGene) -> Vec<serde_json::Value> {
-    result
-        .curations
-        .into_iter()
-        .map(|c| {
-            let disease_id = c.disease_id.trim();
-            let mut details = vec![c.classification.as_str(), c.inheritance.as_str()];
-            if !disease_id.is_empty() {
-                details.push(disease_id);
-            }
-            details.push(c.expert_panel.as_str());
-            details.push(c.classified_on.as_str());
-            let mut row = json!({
-                "title": c.disease,
-                "detail": details.join(" · "),
-            });
-            if !disease_id.is_empty() {
-                row["disease_id"] = json!(disease_id);
-            }
-            row
-        })
-        .collect()
+use classivar_core::Inheritance;
+use classivar_sources::{clingen, cspec, g2p, panelapp};
+
+use super::answer::{GeneLink, LookupItem};
+use super::{Failure, Results, rows};
+
+pub(super) fn clingen_row(curation: clingen::Curation) -> LookupItem {
+    let disease_id = Some(curation.disease_id.trim().to_string()).filter(|id| !id.is_empty());
+    let mut details = vec![curation.classification.as_str(), curation.inheritance.as_str()];
+    details.extend(disease_id.as_deref());
+    details.extend([curation.expert_panel.as_str(), curation.classified_on.as_str()]);
+    LookupItem {
+        detail: details.join(" · "),
+        gene_link: Some(GeneLink {
+            disease_id,
+            inheritance: Inheritance::from_clingen(&curation.inheritance),
+            support: curation.support(),
+            suggested_decision: Some(curation.suggested_decision()),
+            rating: curation.classification,
+        }),
+        title: curation.disease,
+        ..LookupItem::default()
+    }
+}
+
+pub(super) fn g2p_row(record: g2p::G2pRecord) -> LookupItem {
+    LookupItem {
+        detail: format!("{} · {} · {}", record.confidence, record.genotype, record.molecular_mechanism),
+        gene_link: Some(GeneLink {
+            disease_id: None,
+            inheritance: record.inheritance(),
+            support: record.support(),
+            suggested_decision: None,
+            rating: record.confidence,
+        }),
+        title: record.disease,
+        ..LookupItem::default()
+    }
+}
+
+pub(super) fn panel_row(entry: panelapp::PanelEntry) -> LookupItem {
+    let rating = entry.confidence.label();
+    LookupItem {
+        detail: format!("v{} · {rating} · {}", entry.panel_version, entry.mode_of_inheritance),
+        gene_link: Some(GeneLink {
+            disease_id: None,
+            inheritance: entry.inheritance(),
+            support: entry.support(),
+            suggested_decision: None,
+            rating: rating.into(),
+        }),
+        title: entry.panel_name,
+        ..LookupItem::default()
+    }
+}
+
+fn specification_row(specification: cspec::Specification) -> LookupItem {
+    LookupItem {
+        detail: format!("v{}", specification.version),
+        url: Some(cspec::specification_url(&specification)),
+        title: specification.title,
+        ..LookupItem::default()
+    }
+}
+
+fn panels(instance: panelapp::Instance, gene: &str) -> Results {
+    let found = panelapp::lookup_gene(instance, gene)?;
+    Ok(rows(found, |result| result.entries.into_iter().map(panel_row).collect()))
 }
 
 pub(super) fn search(provider: &str, gene: &str) -> Results {
-    let found =
-        match provider {
-            "clingen" => rows(clingen::lookup_gene(gene)?, clingen_rows),
-            "g2p" => rows(g2p::lookup_gene(gene)?, |result| {
-                result
-                    .records
-                    .into_iter()
-                    .map(|r| {
-                        json!({
-                            "title":r.disease,
-                            "detail":format!("{} · {} · {}",r.confidence,r.genotype,r.molecular_mechanism)
-                        })
-                    })
-                    .collect()
-            }),
-            "cspec" => rows(cspec::lookup_gene(gene)?, |specs| {
-                specs
-                    .into_iter()
-                    .map(|s| {
-                        json!({
-                            "title":s.title, "detail":format!("v{} · {}",s.version,cspec::specification_url(&s))
-                        })
-                    })
-                    .collect()
-            }),
-            "panelapp-uk" | "panelapp-au" => {
-                let instance = match provider {
-                    "panelapp-uk" => panelapp::Instance::England,
-                    _ => panelapp::Instance::Australia,
-                };
-                rows(panelapp::lookup_gene(instance, gene)?, |result| {
-                    result.entries.into_iter().map(|e| json!({
-                    "title":e.panel_name,
-                    "detail":format!("v{} · {} · {}",e.panel_version,e.confidence.label(),e.mode_of_inheritance)
-                })).collect()
-                })
-            }
-            _ => return Err(Failure::Invalid("Unknown evidence source.".into())),
-        };
-    Ok(found)
+    match provider {
+        "clingen" => {
+            Ok(rows(clingen::lookup_gene(gene)?, |result| result.curations.into_iter().map(clingen_row).collect()))
+        }
+        "g2p" => Ok(rows(g2p::lookup_gene(gene)?, |result| result.records.into_iter().map(g2p_row).collect())),
+        "cspec" => Ok(rows(cspec::lookup_gene(gene)?, |found| found.into_iter().map(specification_row).collect())),
+        "panelapp-uk" => panels(panelapp::Instance::England, gene),
+        "panelapp-au" => panels(panelapp::Instance::Australia, gene),
+        _ => Err(Failure::Invalid("Unknown evidence source.".into())),
+    }
 }

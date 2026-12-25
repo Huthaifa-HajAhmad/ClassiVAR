@@ -49,6 +49,7 @@ GENERATED = {
     "docs/review/REVIEW-PACKET.md": ["-p", "classivar-core", "--example", "review_packet"],
     "docs/review/BENCHMARK-erepo.md": ["-p", "classivar-core", "--example", "erepo_benchmark"],
     "web/src/generated/engine.ts": ["-p", "classivar-wasm", "--features", "ts", "--example", "ts_types"],
+    "web/src/generated/lookup.ts": ["-p", "classivar-api", "--features", "ts", "--example", "lookup_types"],
 }
 
 

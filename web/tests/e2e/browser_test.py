@@ -182,26 +182,35 @@ def check_layout(page) -> None:
 
 
 
+def gene_link(rating, inheritance, decision=None, disease_id=None):
+    return {"gene_link": {"disease_id": disease_id, "inheritance": inheritance, "rating": rating,
+                          "support": "high", "suggested_decision": decision}}
+
+
+def score(tool, value):
+    return {"measure": {"kind": "score", "tool": tool, "value": value}, "pmids": []}
+
+
+LOOKUP_ITEMS = {
+    "registry": {"title": "CA024770", "detail": "NM_000540.3:c.7354C>T", "identity": REAL_RYR1_CASE["identity"]},
+    "clingen": {"title": "RYR1-related myopathy", "detail": "Definitive · AR · Congenital Myopathies GCEP",
+                **gene_link("Definitive", "autosomal_recessive", "established", "MONDO:0100150")},
+    "g2p": {"title": "RYR1-related myopathy", "detail": "strong · monoallelic_autosomal · undetermined",
+            **gene_link("strong", "autosomal_dominant")},
+    "panelapp-uk": {"title": "Congenital myopathy", "detail": "v4.0 · green (high) · MONOALLELIC",
+                    **gene_link("green (high)", "autosomal_dominant")},
+    "gnomad": {"title": "gnomAD v4.1 exomes", "detail": "1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes",
+               "measure": {"kind": "frequency", "value": 6.843e-7}, "pmids": []},
+    "protvar": {"title": "AlphaMissense (ProtVar)", "detail": "RYR1 P21817 (Arg2452Trp): 0.9916 (PATHOGENIC)",
+                **score("alphamissense", 0.9916)},
+    "vep": {"title": "REVEL (Ensembl VEP)", "detail": "RYR1 NM_000540.3: score 0.828", **score("revel", 0.828)},
+}
+
+
 def answer_lookup(route):
     provider = route.request.url.split("/")[-1]
-    values = {
-        "registry": ("CA024770", "NM_000540.3:c.7354C>T"),
-        "clingen": ("RYR1-related myopathy", "Definitive · Congenital Myopathies GCEP"),
-        "g2p": ("RYR1-related myopathy", "strong · monoallelic_autosomal · undetermined"),
-        "panelapp-uk": ("Congenital myopathy", "v4.0 · green (high) · MONOALLELIC"),
-        "gnomad": ("gnomAD v4.1 exomes", "1 of 1461264 alleles (AF 6.843e-7), 0 homozygotes"),
-        "protvar": ("AlphaMissense (ProtVar)", "RYR1 P21817 (Arg2452Trp): 0.9916 (PATHOGENIC)"),
-        "vep": ("SIFT (Ensembl VEP)", "deleterious, score 0"),
-    }
-    entry = values.get(provider)
-    if entry is None:
-        route.fulfill(json={"ok": True, "source": provider, "fetched_on": "2026-12-21", "data": []})
-        return
-    title, detail = entry
-    item = {"title": title, "detail": detail}
-    if provider == "registry":
-        item["identity"] = REAL_RYR1_CASE["identity"]
-    route.fulfill(json={"ok": True, "source": provider, "fetched_on": "2026-12-21", "data": [item]})
+    data = [LOOKUP_ITEMS[provider]] if provider in LOOKUP_ITEMS else []
+    route.fulfill(json={"ok": True, "source": provider, "fetched_on": "2026-12-21", "data": data})
 
 
 def run():

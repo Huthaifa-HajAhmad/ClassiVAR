@@ -7,14 +7,14 @@ import {
 } from '../../lib/clinvarImport';
 import { CLASS_LABELS, CLASS_SHORT } from '../../lib/format';
 import type {
-  ClinVarSubmissionItem,
+  Submission,
   Condition,
   LookupItem,
 } from '../../lib/types';
 
 interface ClinVarSubmissionRowProps {
   ruleStatus: string;
-  submission: ClinVarSubmissionItem;
+  submission: Submission;
   lookupItem?: LookupItem;
   caseCondition: Condition | null | undefined;
   alreadyImported: boolean;

@@ -17,7 +17,9 @@ pub mod clingen;
 pub mod clinvar;
 pub mod cspec;
 mod date;
+mod finding;
 pub mod g2p;
+mod gene_terms;
 pub mod gnomad;
 pub mod myvariant;
 pub mod panelapp;
@@ -27,13 +29,8 @@ pub mod vep;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
-/// One public annotation for the checked allele. A curator chooses which to keep.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Finding {
-    pub source: String,
-    pub text: String,
-    pub pmids: Vec<u64>,
-}
+pub use finding::{Finding, Measure, Tool};
+pub use gene_terms::Support;
 
 /// A value together with where it came from and when.
 #[derive(Debug, Clone, PartialEq, Eq)]

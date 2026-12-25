@@ -45,6 +45,23 @@ describe('performLookup', () => {
     }
   });
 
+  it('refuses the whole answer when one record has another shape, instead of showing part of it', async () => {
+    const answer = { ok: true, source: 'ClinVar', fetched_on: '2026-12-21' };
+    for (const damaged of [null, { title: 'SCV000271320' }, { title: 1, detail: 'Pathogenic' }]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          status: 200,
+          json: async () => ({ ...answer, data: [{ title: 'SCV000271320', detail: 'Pathogenic' }, damaged] }),
+        }),
+      );
+      const result = await performLookup('clinvar', '17677');
+      expect(result).toEqual({ ok: false, message: 'ClinVar returned an unexpected response shape.' });
+      expect(getCachedLookup('clinvar', '17677')).toBeNull();
+    }
+  });
+
   it('returns explicit failure on server ok:false or network error and never caches failures', async () => {
     vi.stubGlobal(
       'fetch',

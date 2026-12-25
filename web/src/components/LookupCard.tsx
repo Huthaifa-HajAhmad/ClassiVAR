@@ -7,7 +7,7 @@ import {
   subscribeLookupCache,
 } from '../lib/api';
 import { validateLookupQuery } from '../lib/caseHelpers';
-import { scoreBadgeForItem } from '../lib/scoreBadge';
+import { badgeForItem } from '../lib/scoreBadge';
 import type {
   CachedLookupEntry,
   GenomeBuild,
@@ -35,13 +35,6 @@ export interface LookupCardProps {
 
 export function LookupCard(props: LookupCardProps) {
   return <LookupResults key={JSON.stringify([props.endpoint, props.query, props.build])} {...props} />;
-}
-
-function extractUrl(text: string): { cleanText: string; url: string | null } {
-  const match = text.match(/\bhttps:\/\/[^\s]+/);
-  if (!match) return { cleanText: text, url: null };
-  const cleanText = text.replace(match[0], '').replace(/\s*·\s*$/, '').trim();
-  return { cleanText, url: match[0] };
 }
 
 function LookupResults({
@@ -198,9 +191,8 @@ function LookupResults({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {okResponse.data.map((item, idx) => {
-                const badge = item.identity ? null : scoreBadgeForItem(item.title, item.detail);
+                const badge = badgeForItem(item);
                 const actionDisabled = Boolean(isActionDisabled?.(item, okResponse));
-                const { cleanText, url } = extractUrl(item.detail);
                 return (
                   <div key={`${item.title}-${idx}`} className="cv-card">
                     <div className="row" style={{ justifyContent: 'space-between', gap: '8px' }}>
@@ -232,10 +224,10 @@ function LookupResults({
                     ) : (
                       <div className="row" style={{ justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                         <p className="t-caption" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>
-                          {cleanText}
+                          {item.detail}
                         </p>
-                        {url ? (
-                          <a className="inline-link t-caption" href={url} target="_blank" rel="noreferrer">
+                        {item.url ? (
+                          <a className="inline-link t-caption" href={item.url} target="_blank" rel="noreferrer">
                             Open source
                             <IconExternalLink size={12} />
                           </a>

@@ -49,36 +49,6 @@ export interface InheritanceSuggestion {
   context?: string;
 }
 
-const MONDO_RE = /\b(MONDO:\d{7})\b/i;
-
-function parseInheritanceText(text: string): Inheritance {
-  const lower = text.toLowerCase();
-  if (/\b(?:semidominant|semi-dominant)\b/.test(lower) || /both\s+monoallelic\s+and\s+biallelic/.test(lower)) {
-    return 'semidominant';
-  }
-  if (/\b(?:x-linked|x linked|xl|hemizygous)\b/.test(lower)) return 'x_linked';
-  if (/\b(?:mitochondrial|mt)\b/.test(lower)) return 'mitochondrial';
-  const hasAd = /\b(?:ad|autosomal dominant|monoallelic)\b/.test(lower);
-  const hasAr = /\b(?:ar|autosomal recessive|biallelic)\b/.test(lower);
-  if (hasAd && hasAr) return 'semidominant';
-  if (hasAd) return 'autosomal_dominant';
-  if (hasAr) return 'autosomal_recessive';
-  return 'unknown';
-}
-
-function parseValidityHint(detail: string): { hint?: GeneDecision; label?: string } {
-  const match = detail.match(
-    /\b(Definitive|Strong|Moderate|Limited|Disputed|Refuted|No Known Disease Relationship)\b/i,
-  );
-  const rating = match?.[1];
-  if (!rating) return {};
-  const lower = rating.toLowerCase();
-  if (lower === 'definitive' || lower === 'strong' || lower === 'moderate') {
-    return { hint: 'established', label: rating };
-  }
-  return { hint: 'not_established', label: rating };
-}
-
 export function suggestGenesForCase(
   file: CaseFile,
   recentGenes: readonly string[] = [],
@@ -128,44 +98,38 @@ export function suggestConditionsFromReports(file: CaseFile): ConditionSuggestio
   return out;
 }
 
-export function parseGeneLookupSuggestions(
+export function geneLookupSuggestions(
   endpoint: LookupEndpoint,
   response: Extract<LookupResponse, { ok: true }>,
 ): { conditions: ConditionSuggestion[]; inheritances: InheritanceSuggestion[] } {
-  const conditions: ConditionSuggestion[] = [];
+  const conditions = new Map<string, ConditionSuggestion>();
   const inheritances: InheritanceSuggestion[] = [];
-  const seenCond = new Set<string>();
+  const source = `${response.source} (${response.fetched_on})`;
+  // PanelApp names a panel, not a disease, so only its inheritance is suggested.
+  const isPanel = endpoint === 'panelapp-uk' || endpoint === 'panelapp-au';
 
-  for (const item of response.data) {
-    const title = item.title.trim();
-    const detail = item.detail.trim();
-    const structuredMondo = item.disease_id?.trim().match(MONDO_RE);
-    const mondoMatch = structuredMondo ?? detail.match(MONDO_RE) ?? title.match(MONDO_RE);
-    const mondo = mondoMatch?.[1]?.toUpperCase();
-    const inheritance = parseInheritanceText(detail);
-    const source = `${response.source} (${response.fetched_on})`;
-
-    if (endpoint === 'clingen' || endpoint === 'g2p') {
-      if (!title) continue;
-      const key = `${endpoint}|${title.toLowerCase()}|${mondo ?? ''}|${inheritance}`;
-      if (seenCond.has(key)) continue;
-      seenCond.add(key);
-      const validity = endpoint === 'clingen' ? parseValidityHint(detail) : {};
-      conditions.push({
-        key,
-        name: title,
-        mondo,
-        inheritance,
-        validityHint: validity.hint,
-        validityLabel: validity.label,
-        source,
-        provenance: 'retrieved',
-      });
-    } else if ((endpoint === 'panelapp-uk' || endpoint === 'panelapp-au') && inheritance !== 'unknown') {
-      inheritances.push({ inheritance, source, provenance: 'retrieved', context: title || undefined });
+  for (const { title, gene_link: link } of response.data) {
+    if (!link) continue;
+    const { inheritance } = link;
+    if (isPanel) {
+      if (inheritance !== 'unknown') inheritances.push({ inheritance, source, provenance: 'retrieved', context: title });
+      continue;
     }
+    const mondo = link.disease_id ?? undefined;
+    const key = `${endpoint}|${title.toLowerCase()}|${mondo ?? ''}|${inheritance}`;
+    if (conditions.has(key)) continue;
+    conditions.set(key, {
+      key,
+      name: title,
+      mondo,
+      inheritance,
+      validityHint: link.suggested_decision ?? undefined,
+      validityLabel: link.suggested_decision ? link.rating : undefined,
+      source,
+      provenance: 'retrieved',
+    });
   }
-  return { conditions, inheritances };
+  return { conditions: [...conditions.values()], inheritances };
 }
 
 export function collectMondoSuggestions(conditions: readonly ConditionSuggestion[]): MondoSuggestion[] {

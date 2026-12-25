@@ -13,7 +13,7 @@ import {
   pubmedUrl,
 } from './clinvarImport';
 import { SOURCE_COVERAGE } from './sourceCoverage';
-import type { ClinVarSubmissionItem, Condition, SavedRecord } from './types';
+import type { Submission, Condition, SavedRecord } from './types';
 import { BRCA1_VCV17677_SUBMISSIONS } from '../test-fixtures/clinvarBrca1';
 
 describe('planClinVarImport', () => {
@@ -78,8 +78,11 @@ describe('planClinVarImport', () => {
   });
 
   it('bounds long text, drops malformed dates/MONDO/PMIDs, and cuts stated_criteria at whole codes', () => {
-    const dirty: ClinVarSubmissionItem[] = [
+    const dirty: Submission[] = [
       {
+        variation_accession: 'VCV000017677',
+        variation_name: 'NM_007294.4(BRCA1):c.5266dup (p.Gln1756fs)',
+        source_url: 'https://www.ncbi.nlm.nih.gov/clinvar/variation/17677/',
         accession: 'SCV999999',
         submitter: 'L'.repeat(120),
         last_evaluated: '2023-02-29',
@@ -121,7 +124,10 @@ describe('planClinVarImport', () => {
   });
 
   it('warns when accession, review status, evaluation date, or invalid MONDO is shortened or omitted', () => {
-    const base: ClinVarSubmissionItem = {
+    const base: Submission = {
+      variation_accession: 'VCV000017677',
+      variation_name: 'NM_007294.4(BRCA1):c.5266dup (p.Gln1756fs)',
+      source_url: 'https://www.ncbi.nlm.nih.gov/clinvar/variation/17677/',
       accession: 'SCV000123456',
       submitter: 'Lab A',
       last_evaluated: '2024-01-01',

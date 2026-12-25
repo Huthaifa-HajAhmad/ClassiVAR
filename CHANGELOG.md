@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The lookup service sends scores, frequencies and gene ratings as typed values. The browser no longer searches sentences for numbers. G2P records now suggest their inheritance, which the browser did not read before. A PanelApp panel that lists both one-copy and two-copy inheritance no longer suggests "Semidominant": the inheritance stays open for you, as in the desktop app. Update the browser app and the lookup service together.
 - Rules 0.15.2-draft, still UNVERIFIED: the population worksheet uses an expert panel's PM2 limit for every inheritance. Before, it ignored the limit for a dominant disease and said only that the variant was present. It also asks for a frequency when none is typed, and a frequency of 0 counts only when you confirm that the variant is absent.
 - The browser's Result step says why today's class differs from an earlier report, change by change. You choose the report, or leave it on the latest one. When the report lists no criteria, the page says that it cannot know what changed.
 - The browser shows the 2015 combining table with today's evidence marked: which rows are met, and what a row still needs. Both explanations use the same words as the desktop app.

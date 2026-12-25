@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 
 use super::{Finding, Substitution};
-use crate::SourceError;
+use crate::{Measure, SourceError, Tool};
 
 const BUILD: &str = "GRCh38";
 /// Most PubMed ids written out. The rest are counted.
@@ -149,10 +149,9 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
                 return Err(SourceError::Unexpected("Ensembl reported an allele frequency outside 0 to 1".into()));
             }
             found.extend(datasets.into_iter().filter_map(|(source, value)| {
-                value.map(|value| Finding {
-                    pmids: Vec::new(),
-                    source: source.to_string(),
-                    text: format!("{}, allele {alternate}: overall frequency {value}", record.id),
+                value.map(|value| {
+                    let text = format!("{}, allele {alternate}: overall frequency {value}", record.id);
+                    Finding::new(source, text, Some(Measure::Frequency { value }))
                 })
             }));
         }
@@ -162,6 +161,7 @@ fn findings(site: &RawSite, snv: &Substitution) -> Result<Vec<Finding>, SourceEr
             let more = if more > 0 { format!(" and {more} more") } else { String::new() };
             found.push(Finding {
                 pmids: record.pubmed.iter().take(MAX_PUBMED_IDS_WRITTEN).copied().collect(),
+                measure: Some(Measure::Citations),
                 source: "PubMed (Ensembl VEP)".to_string(),
                 text: format!(
                     "{} is cited in {} PubMed records. PubMed IDs: {}{more}",
@@ -211,10 +211,9 @@ fn spliceai_finding(place: &str, sp: &RawSpliceAi) -> Result<Option<Finding>, So
             parts.push(format!("{name} {v:.2}"));
         }
     }
-    Ok(max_delta.map(|max| Finding {
-        pmids: Vec::new(),
-        source: "SpliceAI (Ensembl VEP)".to_string(),
-        text: format!("{place}: max delta {max:.2} ({})", parts.join(", ")),
+    Ok(max_delta.map(|value| {
+        let text = format!("{place}: max delta {value:.2} ({})", parts.join(", "));
+        Finding::new("SpliceAI (Ensembl VEP)", text, Some(Measure::Score { tool: Tool::SpliceAi, value }))
     }))
 }
 
@@ -240,28 +239,19 @@ fn prediction_findings(site: &RawSite, alternate: &str) -> Result<Vec<Finding>, 
     };
     let mut found = Vec::new();
     if let Some(prediction) = &transcript.sift_prediction {
-        let score = score_text(transcript.sift_score);
-        found.push(Finding {
-            pmids: Vec::new(),
-            source: "SIFT (Ensembl VEP)".to_string(),
-            text: format!("{place}: {prediction}{score}"),
-        });
+        let text = format!("{place}: {prediction}{}", score_text(transcript.sift_score));
+        let measure = transcript.sift_score.map(|value| Measure::Score { tool: Tool::Sift, value });
+        found.push(Finding::new("SIFT (Ensembl VEP)", text, measure));
     }
     if let Some(prediction) = &transcript.polyphen_prediction {
-        let score = score_text(transcript.polyphen_score);
-        found.push(Finding {
-            pmids: Vec::new(),
-            source: "PolyPhen-2 (Ensembl VEP)".to_string(),
-            text: format!("{place}: {prediction}{score}"),
-        });
+        let text = format!("{place}: {prediction}{}", score_text(transcript.polyphen_score));
+        let measure = transcript.polyphen_score.map(|value| Measure::Score { tool: Tool::PolyPhen2, value });
+        found.push(Finding::new("PolyPhen-2 (Ensembl VEP)", text, measure));
     }
     if let Some(revel) = transcript.revel {
-        let score = check_unit_score(revel, "REVEL")?;
-        found.push(Finding {
-            pmids: Vec::new(),
-            source: "REVEL (Ensembl VEP)".to_string(),
-            text: format!("{place}: score {score:.3}"),
-        });
+        let value = check_unit_score(revel, "REVEL")?;
+        let measure = Measure::Score { tool: Tool::Revel, value };
+        found.push(Finding::new("REVEL (Ensembl VEP)", format!("{place}: score {value:.3}"), Some(measure)));
     }
     if let Some(sp) = &transcript.spliceai
         && let Some(item) = spliceai_finding(&place, sp)?
