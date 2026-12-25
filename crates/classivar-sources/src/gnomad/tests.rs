@@ -228,6 +228,7 @@ fn hemizygotes(items: &[Finding]) -> Option<crate::HemizygoteCounts> {
 fn a_variant_on_x_shows_how_many_people_carry_it_on_their_only_copy() {
     let items = read_reply(200, G6PD, &g6pd()).unwrap();
     assert!(items[0].text.contains("1139 homozygotes, 2770 hemizygotes"), "{}", items[0].text);
+    assert!(items[1].text.contains("2718 hemizygotes") && items[2].text.contains("5488 hemizygotes"), "{items:?}");
     let counts = hemizygotes(&items).unwrap();
     assert_eq!(counts.total, Some(5488));
     let groups: Vec<_> = counts.groups.iter().map(|group| (group.id.as_str(), group.count)).collect();
@@ -270,12 +271,51 @@ fn more_hemizygotes_than_alleles_is_a_failed_lookup() {
 }
 
 #[test]
-fn the_region_that_x_and_y_share_is_never_reported_absent_on_y() {
-    for (position, listed) in
-        [(10_001, false), (2_781_479, false), (2_781_480, true), (56_887_902, true), (56_887_903, false)]
-    {
+fn a_change_that_touches_a_region_shared_with_x_is_never_reported_absent_on_y() {
+    for (position, listed) in [
+        (10_000, true),
+        (10_001, false),
+        (2_781_479, false),
+        (2_781_480, true),
+        (56_887_902, true),
+        (56_887_903, false),
+        (57_217_415, false),
+        (57_217_416, true),
+    ] {
         let on_y = check_listed(&placed(&format!("NC_000024.10:g.{position}A>G")));
         assert_eq!(on_y.is_ok(), listed, "{position}: {on_y:?}");
         assert!(check_listed(&placed(&format!("NC_000023.11:g.{position}A>G"))).is_ok(), "X has them all");
+    }
+}
+
+/// `change` on Y, with made-up bases that hold no repeat.
+fn indel_on_y(change: &str, first_base: u64) -> Placed {
+    let hgvs = format!("NC_000024.10:g.{change}");
+    let Some(SmallChange::Indel(indel)) = SmallChange::from_grch38(&hgvs) else { panic!("{hgvs}") };
+    let bases = classivar_core::variant::GenomeBases::new(first_base, "ACGTACGTACGTACGT").unwrap();
+    bases.place(&indel).unwrap()
+}
+
+#[test]
+fn an_indel_at_the_edge_of_a_shared_region_is_refused() {
+    for (change, listed) in [
+        ("56887901del", true),
+        ("56887903del", false),
+        ("56887900_56887906del", false),
+        ("56887902_56887903insT", false),
+        ("56887901_56887902insA", true),
+    ] {
+        assert_eq!(check_listed(&indel_on_y(change, 56_887_896)).is_ok(), listed, "{change}");
+    }
+    for (change, listed) in [("2781479del", false), ("2781479_2781480insT", false), ("2781482del", true)] {
+        assert_eq!(check_listed(&indel_on_y(change, 2_781_472)).is_ok(), listed, "{change}");
+    }
+}
+
+#[test]
+fn the_refusal_names_the_place_on_x() {
+    for (position, name, on_x) in [(1_190_003, "PAR1", "X:1190003"), (56_887_903, "PAR2", "X:155701383")] {
+        let refused = check_listed(&placed(&format!("NC_000024.10:g.{position}A>G"))).unwrap_err().to_string();
+        assert!(refused.contains(name) && refused.contains(on_x), "{refused}");
     }
 }

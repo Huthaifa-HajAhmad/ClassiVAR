@@ -31,7 +31,7 @@ pub struct PopulationCounts {
     /// Quality warnings of the source, in its own words. Empty when the record passed.
     pub quality_warnings: Vec<String>,
     /// People who carry the allele on their only X or Y chromosome. None where people
-    /// normally have two copies: on the other chromosomes and in the region X and Y share.
+    /// normally have two copies: on the other chromosomes and in the two regions X and Y share.
     pub hemizygotes: Option<HemizygoteCounts>,
 }
 

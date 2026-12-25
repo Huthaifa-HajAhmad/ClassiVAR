@@ -101,6 +101,16 @@ describe('Values found by a lookup', () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['no group', { total: 5488, groups: [] }, 'By gnomAD group: not given.'],
+    ['groups without a total', { total: null, groups: [{ id: 'afr', count: 2 }] }, 'By gnomAD group: afr 2.'],
+  ])('says what gnomAD gave: %s', (_, hemizygotes, text) => {
+    // Only a founder group was tested, so there is no frequency to copy. The count still shows.
+    const groups = [{ id: 'asj', observed: 1, tested: 29606 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups, hemizygotes } })]);
+    expect(box('helper-pop-hemizygotes')).toHaveTextContent(text);
+  });
+
   it('never writes a missing hemizygote count as 0, and shows none where people have two copies', () => {
     const missing = { ...RYR1_GROUPS, hemizygotes: { total: null, groups: [] } };
     const { unmount } = render(<Panel helperKey="population" findings={[finding({ population: missing })]} />);

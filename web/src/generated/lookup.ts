@@ -65,7 +65,7 @@ filtering_group: string | null,
 quality_warnings: Array<string>, 
 /**
  * People who carry the allele on their only X or Y chromosome. None where people
- * normally have two copies: on the other chromosomes and in the region X and Y share.
+ * normally have two copies: on the other chromosomes and in the two regions X and Y share.
  */
 hemizygotes: HemizygoteCounts | null, };
 

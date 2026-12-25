@@ -7,19 +7,28 @@ use classivar_core::variant::Placed;
 use super::Subset;
 use crate::{GroupHemizygotes, HemizygoteCounts, SourceError};
 
-/// The two shared regions as positions on Y in GRCh38, from the Genome Reference Consortium
+/// The two shared regions, PAR1 and PAR2, as positions on Y in GRCh38, and how much higher
+/// the same place is on X. From the Genome Reference Consortium
 /// (<https://www.ncbi.nlm.nih.gov/grc/human>). On X they are X:10001-2781479 and X:155701383-156030895.
-const SHARED_ON_Y: [std::ops::RangeInclusive<u64>; 2] = [10_001..=2_781_479, 56_887_903..=57_217_415];
+const SHARED_ON_Y: [(&str, u64, u64, u64); 2] =
+    [("PAR1", 10_001, 2_781_479, 0), ("PAR2", 56_887_903, 57_217_415, 98_813_480)];
 
 /// gnomAD lists the shared regions under X only. For the same place on Y it answers
-/// "Variant not found", which would look like a variant that nobody carries.
+/// "Variant not found", which would look like a variant that nobody carries. A change that
+/// only touches the edge of a region is refused too: a needless refusal is safe, a false "absent" is not.
 pub(super) fn check_listed(allele: &Placed) -> Result<(), SourceError> {
-    if allele.chromosome() == "Y" && SHARED_ON_Y.iter().any(|region| region.contains(&allele.position())) {
-        return Err(SourceError::Refused(
-            "gnomAD lists the region that X and Y share under X only. Look the variant up at its place on X.".into(),
-        ));
+    let (start, removed, _) = allele.edit();
+    let first = allele.position();
+    // An insertion lies between the base in front (`first`) and the next one (`start`).
+    let last = start.saturating_add((removed.len() as u64).saturating_sub(1));
+    let touched = SHARED_ON_Y.iter().find(|(_, from, to, _)| first <= *to && last >= *from);
+    match touched {
+        Some((name, _, _, shift)) if allele.chromosome() == "Y" => Err(SourceError::Refused(format!(
+            "this change touches {name}, one of the two regions that X and Y share. gnomAD lists them under X only. Look the variant up at its place on X, near X:{}.",
+            start + shift
+        ))),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 /// Do some people have only one copy of this place?

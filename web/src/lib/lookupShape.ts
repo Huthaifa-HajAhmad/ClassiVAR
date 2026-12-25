@@ -46,11 +46,14 @@ function isCount(value: unknown): boolean {
 /** Null where people have two copies of the chromosome. An older service sends nothing, which is refused. */
 function isHemizygotes(counts: HemizygoteCounts | null | undefined): boolean {
   if (counts === null) return true;
+  if (!counts || !Array.isArray(counts.groups)) return false;
+  const { total, groups } = counts;
+  const isGroupCount = (group: GroupHemizygotes | null) =>
+    isName(group?.id) && isCount(group?.count) && (total === null || Number(group?.count) <= total);
   return (
-    counts !== undefined &&
-    (counts.total === null || isCount(counts.total)) &&
-    Array.isArray(counts.groups) &&
-    counts.groups.every((group: GroupHemizygotes | null) => isName(group?.id) && isCount(group?.count))
+    (total === null || isCount(total)) &&
+    groups.every(isGroupCount) &&
+    new Set(groups.map(({ id }) => id)).size === groups.length
   );
 }
 
