@@ -135,6 +135,21 @@ describe('Values found by a lookup', () => {
     expect(screen.getByText(/no alleles in a continental group/)).toHaveTextContent(/not absent/);
   });
 
+  it('does not claim that no allele was tested when one of two data sets saw the variant', () => {
+    show('population', [finding({ measure: { kind: 'no_coverage' } }), finding({})]);
+    expect(screen.getByText(/gave no count for each group/)).toBeInTheDocument();
+    expect(screen.queryByText(/tested no alleles/)).not.toBeInTheDocument();
+  });
+
+  it('says once, and records a filtering frequency whose group gnomAD does not name', () => {
+    const groups = [{ id: 'afr', observed: 6000, tested: 75032 }, { id: 'asj', observed: 1, tested: 29606 }];
+    show('population', [finding({ population: { ...RYR1_GROUPS, groups, filtering_frequency: 0.06 } })]);
+    expect(screen.getByText(/Also seen once in groups/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /copy these values/i }));
+    fireEvent.click(screen.getByRole('button', { name: /apply BA1/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/FAF95 from group not named/);
+  });
+
   it('says that a site without coverage has nothing to copy', () => {
     show('population', [finding({ measure: { kind: 'no_coverage' } })]);
     expect(screen.getByText(/tested no alleles at this site/)).toHaveTextContent(/not the same as absent/);
@@ -189,6 +204,7 @@ describe('Values found by a lookup', () => {
     chooseTool('revel');
     fireEvent.change(box('helper-predictor-score'), { target: { value: '0.828' } });
     fireEvent.click(screen.getByRole('button', { name: /apply PP3/i }));
+    expect(onApply.mock.lastCall?.[2]).toMatch(/^REVEL score 0.828/);
     expect(onApply.mock.lastCall?.[2]).not.toMatch(/read 2026-12-25/);
   });
 });
