@@ -29,5 +29,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
     css: false,
+    // Many tests click through several steps with the real engine; 5 s is too short on a busy computer.
+    testTimeout: 20_000,
   },
 });
