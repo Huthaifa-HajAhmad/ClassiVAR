@@ -131,6 +131,7 @@ pub(crate) fn window_options(cx: &mut App) -> WindowOptions {
 
 fn die(message: String) -> ! {
     eprintln!("ClassiVAR could not start: {message}");
+    crash_log::record("start", &message);
     std::process::exit(2);
 }
 

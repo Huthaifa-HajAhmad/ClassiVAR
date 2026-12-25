@@ -9,6 +9,8 @@ cargo build --workspace --locked
 python3 -B -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/check_quality.py
 python3 -B scripts/check_repo.py
+rustfmt --edition 2024 --check fuzz/src/lib.rs fuzz/tests/replay.rs fuzz/fuzz_targets/*.rs
+cargo clippy --manifest-path fuzz/Cargo.toml --all-targets --locked --features libfuzzer -- -D warnings
 cargo test --manifest-path fuzz/Cargo.toml --locked
 sh crates/classivar-wasm/build-wasm.sh
 node crates/classivar-wasm/tests/verify-wasm.mjs
@@ -16,6 +18,7 @@ npm --prefix web run lint
 npm --prefix web run unused
 npm --prefix web test
 npm --prefix web run build
+npm --prefix web audit --omit=dev
 
 # These need tools that are not on every computer. CI always runs them.
 skipped=0

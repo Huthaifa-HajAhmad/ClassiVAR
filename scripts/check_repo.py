@@ -13,9 +13,9 @@ RULES = "rules/acmg-amp-points.toml"
 ROADMAP = "docs/ROADMAP.md"
 BASE = "origin/main"
 
-# UTF-8 text that was read as Windows-1252: a bullet turns into three odd characters.
-# The first character of such a run is one of these four.
-DAMAGED = re.compile(r"[\u00c2\u00c3\u00e2\u00f0][^\x00-\x7f]+")
+# UTF-8 text that was read as Windows-1252: one character turns into two to four odd ones.
+# The first of them tells how many there are (accents and symbols, Greek, punctuation, emoji).
+DAMAGED = re.compile(r"[\u00c2\u00c3\u00ce\u00cf][^\x00-\x7f]|\u00e2[^\x00-\x7f]{2}|\u00f0[^\x00-\x7f]{3}")
 REPLACEMENT = "\ufffd"
 
 
@@ -57,15 +57,23 @@ def rule_change_problems(before, after, roadmap):
     problems = []
     if old["meta"]["version"] == version:
         problems.append(f"{RULES} changed but its version is still {version}. Give it a new version.")
-    if version not in roadmap:
+    # The whole version, so that 0.15.3 is not found inside 0.15.30.
+    if not re.search(rf"(?<![\w.-]){re.escape(version)}(?![\w-]|\.\d)", roadmap):
         problems.append(f"{ROADMAP} does not name rules {version}. Describe the change, its source and its test there.")
     return problems
 
 
+def git(*arguments):
+    return subprocess.run(["git", *arguments], capture_output=True, encoding="utf-8")
+
+
 def rules():
-    shown = subprocess.run(["git", "show", f"{BASE}:{RULES}"], capture_output=True, encoding="utf-8")
+    # A branch behind main is compared with the commit it started from. The short copy
+    # of the history in CI does not know that commit, but there HEAD already includes main.
+    start = git("merge-base", BASE, "HEAD").stdout.strip() or BASE
+    shown = git("show", f"{start}:{RULES}")
     if shown.returncode:
-        yield f"Cannot read the rules on {BASE}. Run: git fetch origin main"
+        yield f"Cannot read the rules on {BASE}. Run: git fetch origin +refs/heads/main:refs/remotes/{BASE}"
         return
     yield from rule_change_problems(shown.stdout, Path(RULES).read_text("utf-8"), Path(ROADMAP).read_text("utf-8"))
 

@@ -19,6 +19,9 @@ Run @('python', '-B', '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test
 Run @('python', 'scripts/check_quality.py')
 Run @('python', '-B', 'scripts/check_repo.py')
 Run @('python', '-B', 'scripts/third_party_notices.py', '--check')
+$fuzz = @('fuzz/src/lib.rs', 'fuzz/tests/replay.rs') + (Get-ChildItem 'fuzz/fuzz_targets/*.rs').FullName
+Run (@('rustfmt', '--edition', '2024', '--check') + $fuzz)
+Run @('cargo', 'clippy', '--manifest-path', 'fuzz/Cargo.toml', '--all-targets', '--locked', '--features', 'libfuzzer', '--', '-D', 'warnings')
 Run @('cargo', 'test', '--manifest-path', 'fuzz/Cargo.toml', '--locked')
 Run @('powershell', '-ExecutionPolicy', 'Bypass', '-File', 'crates/classivar-wasm/build-wasm.ps1')
 Run @('node', 'crates/classivar-wasm/tests/verify-wasm.mjs')
@@ -26,6 +29,7 @@ Run @('npm.cmd', '--prefix', 'web', 'run', 'lint')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'unused')
 Run @('npm.cmd', '--prefix', 'web', 'test')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'build')
+Run @('npm.cmd', '--prefix', 'web', 'audit', '--omit=dev')
 
 # These need tools that are not on every computer. CI always runs them.
 $skipped = @()
