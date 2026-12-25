@@ -122,6 +122,27 @@ fn pm2_is_absence_and_for_recessive_disease_only_a_gene_limit_counts() {
 }
 
 #[test]
+fn a_panels_pm2_limit_counts_whatever_the_inheritance() {
+    // The PTEN panel (dominant disease) uses PM2 below 0.00001: Mester 2018, Table 1.
+    // Its example is PTEN c.50_51delAA, seen once in 246,272 alleles.
+    let pten =
+        |frequency, inheritance| PopulationFacts { frequency, inheritance, gene_pm2: Some(1e-5), ..Default::default() };
+    let seen = Some(1. / 246_272.);
+    for inheritance in [Some(Inheritance::AutosomalDominant), Some(Inheritance::XLinked), None] {
+        assert_eq!(found(&read(pten(seen, inheritance)), "PM2"), Some(Strength::Supporting), "{inheritance:?}");
+    }
+    let above = read(pten(Some(2e-5), Some(Inheritance::AutosomalDominant)));
+    assert_eq!(found(&above, "PM2"), None);
+    assert!(above[2].why.contains("above the gene's own limit"), "{}", above[2].why);
+}
+
+#[test]
+fn pm2_asks_for_a_frequency_instead_of_calling_the_variant_present() {
+    let nothing = read(PopulationFacts::default());
+    assert!(nothing[2].why.starts_with("Type the highest"), "{}", nothing[2].why);
+}
+
+#[test]
 fn a_population_table_that_cannot_be_read_as_written_is_refused() {
     let builtin = super::super::BUILTIN;
     for (old, new) in [

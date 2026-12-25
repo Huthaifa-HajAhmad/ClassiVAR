@@ -16,7 +16,7 @@ pub(in crate::view) const POPULATION_BOXES: [(&str, &str); 10] = [
     ("Share of cases from this gene (0 to 1, recessive)", "e.g. 0.09"),
     ("Gene's own BA1 limit (optional)", "e.g. 0.01"),
     ("Gene's own BS1 limit (optional)", "e.g. 0.0001"),
-    ("Gene's own PM2 limit (optional, recessive)", "e.g. 0.00002"),
+    ("Gene's own PM2 limit (optional)", "e.g. 0.00002"),
 ];
 
 /// The boxes that hold a frequency or a share, so a value from 0 to 1.
@@ -122,8 +122,7 @@ impl Workbench {
             .map(|facts| self.rules.read_population(&facts, exempt).unwrap_or_default());
         let inheritance_line = match inheritance {
             Inheritance::Unknown => {
-                "Inheritance: not set. Set it under Condition in the case form; BS1 and recessive PM2 need it."
-                    .to_string()
+                "Inheritance: not set. Set it under Condition in the case form; BS1 needs it.".to_string()
             }
             known => format!("Inheritance (from the case): {}.", known.label()),
         };

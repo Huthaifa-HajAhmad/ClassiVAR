@@ -7,8 +7,9 @@
 //!   frequency for the disease, worked out from its prevalence, penetrance and
 //!   genetic make-up. An expert panel's gene-specific limit replaces it.
 //! - PM2 (ClinGen 2020, Supporting): absent from controls, or "at extremely low
-//!   frequency if recessive". No general number exists for "extremely low", so
-//!   for recessive disease only an expert panel's limit is used.
+//!   frequency if recessive". No general number exists for "extremely low". An
+//!   expert panel's limit is used for any inheritance: panels for dominant
+//!   disease set one too (Mester 2018 for PTEN, Kelly 2018 for MYH7).
 
 use serde::Deserialize;
 
@@ -222,17 +223,29 @@ impl RuleSet {
             return finding(self.reading("PM2", Strength::Supporting), "Absent from the population data.".into());
         }
         let recessive = facts.inheritance == Some(Inheritance::AutosomalRecessive);
-        match (recessive, facts.gene_pm2, facts.frequency) {
-            (true, Some(limit), Some(frequency)) if zero_to_one(frequency) && frequency <= limit => finding(
+        match (facts.gene_pm2, facts.frequency.filter(|&f| zero_to_one(f))) {
+            (Some(limit), Some(frequency)) if frequency <= limit => finding(
                 self.reading("PM2", Strength::Supporting),
-                format!("{frequency} is at or below the gene's limit of {limit} for a recessive disease."),
+                format!("{frequency} is at or below the gene's own limit of {limit}."),
             ),
-            (true, None, _) => finding(
+            (Some(limit), Some(frequency)) => {
+                finding(None, format!("{frequency} is above the gene's own limit of {limit}."))
+            }
+            (None, _) if recessive => finding(
                 None,
                 "For a recessive disease, \"extremely low\" has no general number: use the gene's expert panel limit."
                     .into(),
             ),
-            _ => finding(None, "Present in the population data, so not absent.".into()),
+            (_, None) => finding(
+                None,
+                "Type the highest continental allele frequency, or answer that the variant is absent, to judge PM2."
+                    .into(),
+            ),
+            (None, Some(_)) => finding(
+                None,
+                "Present in the population data, so not absent. If the gene's expert panel sets a PM2 limit, enter it."
+                    .into(),
+            ),
         }
     }
 }

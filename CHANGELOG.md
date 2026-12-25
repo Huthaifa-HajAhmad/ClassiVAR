@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rules 0.15.2-draft, still UNVERIFIED: the population worksheet uses an expert panel's PM2 limit for every inheritance. Before, it ignored the limit for a dominant disease and said only that the variant was present. It also asks for a frequency when none is typed.
 - The browser's Result step says why today's class differs from an earlier report, change by change. You choose the report, or leave it on the latest one. When the report lists no criteria, the page says that it cannot know what changed.
 - The browser shows the 2015 combining table with today's evidence marked: which rows are met, and what a row still needs. Both explanations use the same words as the desktop app.
 - The browser app downloads about 830 KB less: an unused font is gone. The lookup service no longer offers MyVariant.info, which the browser had stopped using.

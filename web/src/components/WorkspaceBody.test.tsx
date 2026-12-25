@@ -7,7 +7,7 @@ import { REAL_RYR1_CASE, SAMPLE_CRITERIA } from '../test-fixtures/realCase';
 import { WorkspaceBody } from './WorkspaceBody';
 
 const SCORED_ASSESSMENT: Assessment = {
-  status: 'UNVERIFIED rules v0.15.1-draft',
+  status: 'UNVERIFIED rules v0.15.2-draft',
   points: 12,
   classification: 'Pathogenic',
   reasons: ['Scored from real RYR1 VCEP criteria.'],
@@ -48,14 +48,14 @@ describe('WorkspaceBody shared layout', () => {
     const context = screen.getByRole('region', { name: /case context/i });
     expect(within(context).getByText(/RYR1-related myopathy \(MONDO:0100150\)/i)).toBeInTheDocument();
     expect(document.querySelector('.interp-width-label')).toBeNull();
-    expect(within(context).queryByText('UNVERIFIED rules v0.15.1-draft')).toBeNull();
-    expect(within(document.getElementById('interpretation-pane')!).getByText('UNVERIFIED rules v0.15.1-draft')).toBeInTheDocument();
+    expect(within(context).queryByText('UNVERIFIED rules v0.15.2-draft')).toBeNull();
+    expect(within(document.getElementById('interpretation-pane')!).getByText('UNVERIFIED rules v0.15.2-draft')).toBeInTheDocument();
 
     const toggle = document.getElementById('btn-context-toggle-interp')!;
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(document.getElementById('btn-collapse-interp')!);
-    expect(within(context).getByText('UNVERIFIED rules v0.15.1-draft')).toBeInTheDocument();
+    expect(within(context).getByText('UNVERIFIED rules v0.15.2-draft')).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.workspace')).toHaveClass('is-collapsed');
     expect(window.localStorage.getItem('classivar-interp-collapsed')).toBe('true');
