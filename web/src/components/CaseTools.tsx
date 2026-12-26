@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { saveCase } from '../engine';
-import type { ActiveSession } from '../hooks/useCaseSession';
+import type { ActiveSession } from '../lib/caseSession';
 import { normalizeCaseForSave } from '../lib/caseHelpers';
 import { IconBookmark, IconRedo, IconTrash, IconUndo } from './Icons';
 

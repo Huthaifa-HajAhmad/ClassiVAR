@@ -35,11 +35,14 @@ export function isGuidedCriterion(criterion: Criterion): boolean {
   return criterion.guides.length > 0 || criterion.geneLevels.length > 0;
 }
 
-export function buildApplied(
-  criterion: Criterion,
-  input: { strength: Strength; situation?: string; geneLevel?: string; reason?: string },
-): Applied {
-  const reason = input.reason?.trim() ?? '';
+interface AppliedInput {
+  strength: Strength;
+  situation?: string;
+  geneLevel?: string;
+  reason?: string;
+}
+
+function requireAnswers(criterion: Criterion, input: AppliedInput, reason: string): void {
   if (reason.length > MAX_REASON_CHARS) {
     throw new Error(`Reason for ${criterion.code} must be ${MAX_REASON_CHARS} characters or fewer.`);
   }
@@ -49,6 +52,11 @@ export function buildApplied(
   if (criterion.guides.length > 0 && !input.situation) {
     throw new Error(`${criterion.code} requires a guide situation answer before it can be applied.`);
   }
+}
+
+export function buildApplied(criterion: Criterion, input: AppliedInput): Applied {
+  const reason = input.reason?.trim() ?? '';
+  requireAnswers(criterion, input, reason);
 
   const applied: Applied = { code: criterion.code, strength: input.strength };
   if (input.situation) applied.situation = input.situation;

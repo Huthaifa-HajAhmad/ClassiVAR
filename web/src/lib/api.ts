@@ -1,3 +1,5 @@
+import type { LookupFound } from '../generated/lookup';
+import { GENE_ENDPOINTS } from './lookupEndpoints';
 import { isLookupItems } from './lookupShape';
 import type {
   CachedLookupEntry,
@@ -35,14 +37,6 @@ const ENDPOINT_VALUE_TYPES: Record<LookupEndpoint, string> = {
   vep: 'GRCh38 NC_ genomic HGVS',
 };
 
-const GENE_ENDPOINTS = new Set<LookupEndpoint>([
-  'clingen',
-  'g2p',
-  'panelapp-uk',
-  'panelapp-au',
-  'cspec',
-]);
-
 // Strictly in-memory cache; never written to localStorage, sessionStorage, or offline asset caches.
 const MAX_LOOKUP_CACHE_ENTRIES = 64;
 const memoryCache = new Map<string, CachedLookupEntry>();
@@ -51,7 +45,7 @@ const cacheListeners = new Set<() => void>();
 
 function normalizeLookupQuery(endpoint: LookupEndpoint, query: string): string {
   const trimmed = query.trim();
-  return GENE_ENDPOINTS.has(endpoint) ? trimmed.toUpperCase() : trimmed;
+  return GENE_ENDPOINTS.includes(endpoint) ? trimmed.toUpperCase() : trimmed;
 }
 
 function writeFailureEntry(key: string, message: string): void {
@@ -195,33 +189,38 @@ async function readPayload(response: Response, signal: AbortSignal | undefined):
   }
 }
 
-export async function performLookup(
+function isAnswer(payload: unknown): payload is LookupResponse {
+  return typeof payload === 'object' && payload !== null && 'ok' in payload && typeof payload.ok === 'boolean';
+}
+
+function isComplete(endpoint: LookupEndpoint, answer: LookupFound): boolean {
+  return (
+    isLookupItems(endpoint, answer.data) &&
+    typeof answer.source === 'string' &&
+    typeof answer.fetched_on === 'string'
+  );
+}
+
+/** The answer when it has the expected shape; otherwise a failure that says what is wrong with it. */
+function checkAnswer(endpoint: LookupEndpoint, payload: unknown, status: number): LookupResponse {
+  const label = ENDPOINT_LABELS[endpoint];
+  const failed: LookupResponse = { ok: false, message: `${label} lookup failed with HTTP ${status}.` };
+  if (!isAnswer(payload)) return failed;
+  if (payload.ok) {
+    return isComplete(endpoint, payload)
+      ? payload
+      : { ok: false, message: `${label} returned an unexpected response shape.` };
+  }
+  const { message } = payload;
+  return typeof message === 'string' && message.trim() ? { ok: false, message } : failed;
+}
+
+/** Asks the service once. A request that the app stopped itself throws; every other problem is a failed answer. */
+async function askService(
   endpoint: LookupEndpoint,
-  query: string,
-  build?: GenomeBuild,
-  signal?: AbortSignal,
-  options?: LookupOptions,
+  body: LookupRequest,
+  signal: AbortSignal | undefined,
 ): Promise<LookupResponse> {
-  const trimmed = normalizeLookupQuery(endpoint, query);
-  const cacheKey = lookupCacheKey(endpoint, trimmed, build);
-  if (!options?.bypassCache) {
-    const cached = readCacheEntry(cacheKey);
-    if (cached) {
-      return cached.response;
-    }
-  }
-
-  const recordFailure = (message: string): LookupResponse => {
-    writeFailureEntry(cacheKey, message);
-    notifyCacheListeners();
-    return { ok: false, message };
-  };
-
-  const body: LookupRequest = { query: trimmed };
-  if (build) {
-    body.build = build;
-  }
-
   let response: Response;
   try {
     response = await fetch(`/api/v1/${endpoint}`, {
@@ -233,40 +232,34 @@ export async function performLookup(
     });
   } catch {
     signal?.throwIfAborted();
-    return recordFailure(notReachable(endpoint));
+    return { ok: false, message: notReachable(endpoint) };
   }
-
   const payload = await readPayload(response, signal);
-  if (payload === undefined) return recordFailure(unreadableMessage(endpoint, response.status));
+  return payload === undefined
+    ? { ok: false, message: unreadableMessage(endpoint, response.status) }
+    : checkAnswer(endpoint, payload, response.status);
+}
 
-  if (
-    typeof payload === 'object' &&
-    payload !== null &&
-    'ok' in payload &&
-    typeof payload.ok === 'boolean'
-  ) {
-    const typed = payload as LookupResponse;
-    if (typed.ok) {
-      if (!isLookupItems(endpoint, typed.data) || typeof typed.source !== 'string' || typeof typed.fetched_on !== 'string') {
-        return recordFailure(`${ENDPOINT_LABELS[endpoint]} returned an unexpected response shape.`);
-      }
-      lookupFailures.delete(cacheKey);
-      writeCacheEntry(cacheKey, {
-        endpoint,
-        query: trimmed,
-        build,
-        response: typed,
-        retrievedAtMs: options?.nowMs ?? Date.now(),
-      });
-      notifyCacheListeners();
-      return typed;
-    }
-    return recordFailure(
-      typeof typed.message === 'string' && typed.message.trim()
-        ? typed.message
-        : `${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status}.`,
-    );
+export async function performLookup(
+  endpoint: LookupEndpoint,
+  query: string,
+  build?: GenomeBuild,
+  signal?: AbortSignal,
+  options?: LookupOptions,
+): Promise<LookupResponse> {
+  const trimmed = normalizeLookupQuery(endpoint, query);
+  const cacheKey = lookupCacheKey(endpoint, trimmed, build);
+  const cached = options?.bypassCache ? null : readCacheEntry(cacheKey);
+  if (cached) return cached.response;
+
+  const response = await askService(endpoint, build ? { query: trimmed, build } : { query: trimmed }, signal);
+  if (response.ok) {
+    lookupFailures.delete(cacheKey);
+    const retrievedAtMs = options?.nowMs ?? Date.now();
+    writeCacheEntry(cacheKey, { endpoint, query: trimmed, build, response, retrievedAtMs });
+  } else {
+    writeFailureEntry(cacheKey, response.message);
   }
-
-  return recordFailure(`${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status}.`);
+  notifyCacheListeners();
+  return response;
 }

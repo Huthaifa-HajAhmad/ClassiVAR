@@ -1,3 +1,4 @@
+import type { GeneLink } from '../generated/lookup';
 import type {
   CaseFile,
   GeneDecision,
@@ -107,6 +108,25 @@ export function suggestConditionsFromReports(file: CaseFile): ConditionSuggestio
   return out;
 }
 
+function conditionFromLink(
+  endpoint: LookupEndpoint,
+  title: string,
+  link: GeneLink,
+  source: string,
+): ConditionSuggestion {
+  const mondo = link.disease_id ?? undefined;
+  return {
+    key: `${endpoint}|${title.toLowerCase()}|${mondo ?? ''}|${link.inheritance}`,
+    name: title,
+    mondo,
+    inheritance: link.inheritance,
+    validityHint: link.suggested_decision ?? undefined,
+    validityLabel: link.suggested_decision ? link.rating : undefined,
+    source,
+    provenance: 'retrieved',
+  };
+}
+
 export function geneLookupSuggestions(
   endpoint: LookupEndpoint,
   response: Extract<LookupResponse, { ok: true }>,
@@ -124,19 +144,8 @@ export function geneLookupSuggestions(
       if (inheritance !== 'unknown') inheritances.push({ inheritance, source, provenance: 'retrieved', context: title });
       continue;
     }
-    const mondo = link.disease_id ?? undefined;
-    const key = `${endpoint}|${title.toLowerCase()}|${mondo ?? ''}|${inheritance}`;
-    if (conditions.has(key)) continue;
-    conditions.set(key, {
-      key,
-      name: title,
-      mondo,
-      inheritance,
-      validityHint: link.suggested_decision ?? undefined,
-      validityLabel: link.suggested_decision ? link.rating : undefined,
-      source,
-      provenance: 'retrieved',
-    });
+    const condition = conditionFromLink(endpoint, title, link, source);
+    if (!conditions.has(condition.key)) conditions.set(condition.key, condition);
   }
   return { conditions: [...conditions.values()], inheritances };
 }

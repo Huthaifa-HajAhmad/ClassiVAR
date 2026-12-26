@@ -40,12 +40,5 @@
   "src/components/steps/VariantCandidatesPanel.tsx | Function 'VariantCandidatesPanel' | max-lines-per-function": [76],
   "src/components/steps/VariantIdentityCard.tsx | Function 'VariantIdentityCard' | max-lines-per-function": [66],
   "src/components/steps/VariantStep.tsx | Function 'VariantStep' | complexity": [21],
-  "src/components/steps/VariantStep.tsx | Function 'VariantStep' | max-lines-per-function": [217],
-  "src/hooks/useCaseSession.ts | Function 'openText' | complexity": [11],
-  "src/hooks/useCaseSession.ts | Function 'useCaseSession' | max-lines-per-function": [192],
-  "src/lib/api.ts | Async function 'performLookup' | complexity": [21],
-  "src/lib/api.ts | Async function 'performLookup' | max-lines-per-function": [77],
-  "src/lib/criteria.ts | Function 'buildApplied' | complexity": [11],
-  "src/lib/intake.ts | Function 'geneLookupSuggestions' | complexity": [11],
-  "src/lib/steps.ts | Function 'stepSummary' | complexity": [13]
+  "src/components/steps/VariantStep.tsx | Function 'VariantStep' | max-lines-per-function": [217]
 }
