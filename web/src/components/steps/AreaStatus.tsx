@@ -1,9 +1,4 @@
-export type StatusArea = 'gene' | 'condition' | 'evidence';
-
-export interface AreaStatusText {
-  area: StatusArea;
-  text: string;
-}
+import type { AreaStatusText, StatusArea } from '../../lib/conditionPage';
 
 /** What just changed, shown beside the part of the page where the curator made the change. */
 export function AreaStatus({ area, status }: { area: StatusArea; status: AreaStatusText | null }) {

@@ -1,6 +1,4 @@
-import type { LookupEndpoint } from '../../lib/types';
-
-export type GeneExplorerTab = 'curations' | LookupEndpoint;
+import type { GeneExplorerTab } from '../../lib/conditionPage';
 
 export const geneTabDomId = (tab: GeneExplorerTab) => `btn-gene-src-${tab}`;
 

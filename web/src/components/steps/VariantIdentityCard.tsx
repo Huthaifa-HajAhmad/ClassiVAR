@@ -9,16 +9,34 @@ interface VariantIdentityCardProps {
   onClear: () => void;
 }
 
+/** Offers the gene of the checked identity when the case names another one. */
+function OtherGeneNotice({ gene, currentGene, onUseGene }: {
+  gene: string;
+  currentGene: string;
+  onUseGene: (gene: string) => void;
+}) {
+  if (currentGene.trim().toUpperCase() === gene.trim().toUpperCase()) return null;
+  return (
+    <div className="notice confirm" role="status">
+      <div className="notice-row">
+        <span>
+          Suggested gene from checked identity: <strong>{gene}</strong> (current
+          case gene is <strong>{currentGene || 'blank'}</strong>; explicit edit preserved).
+        </span>
+        <button id="btn-use-identity-gene" type="button" className="btn secondary sm" onClick={() => onUseGene(gene)}>
+          Use gene {gene}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function VariantIdentityCard({
   identity,
   currentGene,
   onUseGene,
   onClear,
 }: VariantIdentityCardProps) {
-  const geneDiffers =
-    Boolean(identity.gene) &&
-    currentGene.trim().toUpperCase() !== identity.gene!.trim().toUpperCase();
-
   return (
     <div className="section">
       <div className="row between">
@@ -41,24 +59,7 @@ export function VariantIdentityCard({
 
         <IdentityDetailsGrid identity={identity} showPrefetchStatus />
 
-        {geneDiffers && identity.gene ? (
-          <div className="notice confirm" role="status">
-            <div className="notice-row">
-              <span>
-                Suggested gene from checked identity: <strong>{identity.gene}</strong> (current
-                case gene is <strong>{currentGene || 'blank'}</strong>; explicit edit preserved).
-              </span>
-              <button
-                id="btn-use-identity-gene"
-                type="button"
-                className="btn secondary sm"
-                onClick={() => onUseGene(identity.gene!)}
-              >
-                Use gene {identity.gene}
-              </button>
-            </div>
-          </div>
-        ) : null}
+        {identity.gene ? <OtherGeneNotice gene={identity.gene} currentGene={currentGene} onUseGene={onUseGene} /> : null}
 
         <div className="row end">
           <button
