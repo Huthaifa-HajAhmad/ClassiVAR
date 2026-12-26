@@ -15,6 +15,37 @@ interface PageFrameProps {
   children: ReactNode;
 }
 
+function PrintedClass({ assessment }: { assessment: Assessment }) {
+  if (assessment.classification) {
+    return (
+      <>
+        <span className={`class-badge ${classKeyFromLabel(assessment.classification) ?? 'vus'}`}>
+          {assessment.classification}
+        </span>
+        <span><span className="t-figure">{formatPoints(assessment.points)}</span> pts</span>
+      </>
+    );
+  }
+  return isAssessmentWithheld(assessment) ? (
+    <span className="notice warning context-withheld">
+      <strong>Class withheld</strong>
+    </span>
+  ) : (
+    <span className="t-body muted strong">No class yet</span>
+  );
+}
+
+/** Printed only: on screen the bar above the page shows the class. */
+function PrintedSummary({ assessment }: { assessment: Assessment }) {
+  return (
+    <div className="result-strip" aria-label="Current assessment summary">
+      <PrintedClass assessment={assessment} />
+      <span className="grow" />
+      <RuleStatusPill status={assessment.status} />
+    </div>
+  );
+}
+
 export function PageFrame({
   step,
   title,
@@ -26,8 +57,6 @@ export function PageFrame({
 }: PageFrameProps) {
   const def = stepById(step);
   const prev = previousStep(step);
-  const isWithheld = isAssessmentWithheld(assessment);
-  const classKey = classKeyFromLabel(assessment.classification);
 
   return (
     <section className="cv-panel page-frame" aria-labelledby={`page-title-${step}`}>
@@ -41,27 +70,7 @@ export function PageFrame({
         {tools ? <div className="row">{tools}</div> : null}
       </div>
 
-      {/* Printed only: on screen the bar above the page shows the class. */}
-      {step !== 'result' ? (
-        <div className="result-strip" aria-label="Current assessment summary">
-          {assessment.classification ? (
-            <>
-              <span className={`class-badge ${classKey ?? 'vus'}`}>{assessment.classification}</span>
-              <span><span className="t-figure">{formatPoints(assessment.points)}</span> pts</span>
-            </>
-          ) : isWithheld ? (
-            <span className="notice warning context-withheld">
-              <strong>Class withheld</strong>
-            </span>
-          ) : (
-            <span className="t-body muted strong">
-              No class yet
-            </span>
-          )}
-          <span className="grow" />
-          <RuleStatusPill status={assessment.status} />
-        </div>
-      ) : null}
+      {step !== 'result' ? <PrintedSummary assessment={assessment} /> : null}
 
       <div className="page-body">{children}</div>
 

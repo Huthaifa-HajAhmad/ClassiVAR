@@ -66,6 +66,29 @@ function ThemeButton({ theme, onToggleTheme }: Pick<TopBarProps, 'theme' | 'onTo
   );
 }
 
+/** Save, and the button that unfolds the rest of the header on a narrow screen. */
+function SaveAndMenu({ menu, onSave }: Pick<TopBarProps, 'onSave'> & { menu: ReturnType<typeof useMenu> }) {
+  return (
+    <>
+      <button id="btn-save-case" type="button" className="btn secondary sm topbar-save" onClick={onSave}>
+        <IconDownload size={14} />
+        Save
+      </button>
+      <button
+        id="btn-topbar-menu"
+        ref={menu.buttonRef}
+        type="button"
+        className="btn secondary sm topbar-menu-btn"
+        aria-expanded={menu.open}
+        aria-controls="topbar-menu"
+        onClick={menu.toggle}
+      >
+        Menu
+      </button>
+    </>
+  );
+}
+
 export function TopBar(props: TopBarProps) {
   const { hasCase, status, caseTools, onNewCase, onOpen, onSave } = props;
   const menu = useMenu();
@@ -97,25 +120,7 @@ export function TopBar(props: TopBarProps) {
         <ThemeButton theme={props.theme} onToggleTheme={props.onToggleTheme} />
       </div>
 
-      {hasCase ? (
-        <>
-          <button id="btn-save-case" type="button" className="btn secondary sm topbar-save" onClick={onSave}>
-            <IconDownload size={14} />
-            Save
-          </button>
-          <button
-            id="btn-topbar-menu"
-            ref={menu.buttonRef}
-            type="button"
-            className="btn secondary sm topbar-menu-btn"
-            aria-expanded={menu.open}
-            aria-controls="topbar-menu"
-            onClick={menu.toggle}
-          >
-            Menu
-          </button>
-        </>
-      ) : null}
+      {hasCase ? <SaveAndMenu menu={menu} onSave={onSave} /> : null}
     </header>
   );
 }
