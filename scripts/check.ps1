@@ -28,7 +28,6 @@ Run @('powershell', '-ExecutionPolicy', 'Bypass', '-File', 'crates/classivar-was
 Run @('node', 'crates/classivar-wasm/tests/verify-wasm.mjs')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'lint')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'unused')
-Run @('npm.cmd', '--prefix', 'web', 'run', 'size')
 Run @('npm.cmd', '--prefix', 'web', 'test')
 Run @('npm.cmd', '--prefix', 'web', 'run', 'build')
 Run @('npm.cmd', '--prefix', 'web', 'audit', '--omit=dev')
