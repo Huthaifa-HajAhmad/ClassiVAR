@@ -9,6 +9,7 @@ import {
   MAX_REVIEW_NAME_CHARS,
   MAX_VARIANT_CHARS,
 } from '../generated/engine';
+import { GENE_ENDPOINTS } from './lookupEndpoints';
 import { recognizeVariantNotation, variantSourcesFor } from './variantNotation';
 export { isSingleSubstitutionGrch38 } from './variantNotation';
 export {
@@ -66,11 +67,21 @@ export function isValidGeneSymbol(value: string): boolean {
 
 const SMALL_CHANGE =
   'This lookup needs one changed base, or an insertion, deletion or duplication of at most 49 bases, on a GRCh38 chromosome (for example, NC_000017.11:g.43057065dup).';
-const VARIANT_FORMS = {
+/** What a source needs, for the sources that are asked about the variant itself. */
+const VARIANT_FORMS: Partial<Record<LookupEndpoint, string>> = {
   gnomad: SMALL_CHANGE,
   vep: SMALL_CHANGE,
   protvar: 'ProtVar covers single-base changes on a GRCh38 chromosome only (for example, NC_000019.10:g.38500636C>T).',
-} as const;
+};
+
+function registryQueryProblem(query: string, build?: GenomeBuild): string | null {
+  if (build && build !== 'GRCh37' && build !== 'GRCh38') {
+    return 'Choose GRCh37 or GRCh38 for the registry lookup.';
+  }
+  const parsed = recognizeVariantNotation(query, build);
+  if (parsed.status === 'valid') return null;
+  return parsed.message ?? 'This variant description cannot be looked up yet.';
+}
 
 export function validateLookupQuery(
   endpoint: LookupEndpoint,
@@ -86,28 +97,17 @@ export function validateLookupQuery(
       ? null
       : 'ClinVar lookup requires a numeric variation ID (for example, 65979).';
   }
-  if (endpoint === 'gnomad' || endpoint === 'protvar' || endpoint === 'vep') {
-    return variantSourcesFor(trimmed).includes(endpoint) ? null : VARIANT_FORMS[endpoint];
+  const variantForm = VARIANT_FORMS[endpoint];
+  if (variantForm) {
+    const covered: readonly LookupEndpoint[] = variantSourcesFor(trimmed);
+    return covered.includes(endpoint) ? null : variantForm;
   }
-  if (
-    endpoint === 'clingen' ||
-    endpoint === 'g2p' ||
-    endpoint === 'panelapp-uk' ||
-    endpoint === 'panelapp-au' ||
-    endpoint === 'cspec'
-  ) {
+  if (GENE_ENDPOINTS.includes(endpoint)) {
     return isValidGeneSymbol(trimmed)
       ? null
       : 'Enter a valid gene symbol (for example, RYR1 or BRCA1).';
   }
-  if (endpoint === 'registry') {
-    if (build && build !== 'GRCh37' && build !== 'GRCh38') {
-      return 'Choose GRCh37 or GRCh38 for the registry lookup.';
-    }
-    const parsed = recognizeVariantNotation(trimmed, build);
-    if (parsed.status !== 'valid') return parsed.message ?? 'This variant description cannot be looked up yet.';
-  }
-  return null;
+  return endpoint === 'registry' ? registryQueryProblem(trimmed, build) : null;
 }
 
 export function identityDisplayName(identity: VariantIdentity): string | null {
@@ -135,16 +135,20 @@ export function applyRegistryIdentity(file: CaseFile, identity: VariantIdentity)
 
 export type ConditionMatch = 'same' | 'different' | 'unknown';
 
+/** The MONDO id in capital letters, or null when there is none or it is not valid. */
+function validMondoId(condition: Condition): string | null {
+  const id = condition.mondo?.trim();
+  return id && isMondoId(id) ? id.toUpperCase() : null;
+}
+
 export function compareConditions(
   caseCondition: Condition | null | undefined,
   recordCondition: Condition | null | undefined,
 ): ConditionMatch {
   if (!caseCondition || !recordCondition) return 'unknown';
-  const a = caseCondition.mondo?.trim();
-  const b = recordCondition.mondo?.trim();
-  if (a && isMondoId(a) && b && isMondoId(b)) {
-    return a.toUpperCase() === b.toUpperCase() ? 'same' : 'different';
-  }
+  const a = validMondoId(caseCondition);
+  const b = validMondoId(recordCondition);
+  if (a && b) return a === b ? 'same' : 'different';
   const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
   return normalize(caseCondition.name) === normalize(recordCondition.name) ? 'same' : 'unknown';
 }
