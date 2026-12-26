@@ -203,11 +203,6 @@
       "count": 1
     }
   },
-  "src/components/steps/HelperValidation.tsx": {
-    "complexity": {
-      "count": 2
-    }
-  },
   "src/components/steps/IdentityDetailsGrid.tsx": {
     "complexity": {
       "count": 1
@@ -328,28 +323,7 @@
       "count": 2
     }
   },
-  "src/lib/clinvarFilters.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/lib/clinvarImport.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/lib/criteria.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/format.ts": {
     "complexity": {
       "count": 1
     }
@@ -365,21 +339,6 @@
     }
   },
   "src/lib/steps.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/typedField.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/variantDependencies.ts": {
-    "complexity": {
-      "count": 3
-    }
-  },
-  "src/lib/workspaceLayout.ts": {
     "complexity": {
       "count": 1
     }

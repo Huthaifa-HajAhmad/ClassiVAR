@@ -25,60 +25,64 @@ export function isValidPubmedId(id: string): boolean {
   );
 }
 
+function matchesSearch(sub: Submission, needle: string): boolean {
+  if (!needle) return true;
+  const texts = [
+    sub.submitter,
+    sub.accession,
+    sub.classification,
+    sub.review_status,
+    sub.condition?.name ?? '',
+    sub.condition?.mondo ?? '',
+    sub.stated_criteria ?? '',
+    sub.narrative,
+  ];
+  return texts.join(' ').toLowerCase().includes(needle);
+}
+
+function matchesClass(sub: Submission, filter: ClinVarClassFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'classified':
+      return sub.class !== null;
+    case 'unclassified':
+      return sub.class === null;
+    case 'pathogenic':
+      return sub.class === 'pathogenic' || sub.class === 'likely_pathogenic';
+    case 'vus':
+      return sub.class === 'vus';
+    case 'benign':
+      return sub.class === 'benign' || sub.class === 'likely_benign';
+  }
+}
+
+function matchesStatus(sub: Submission, filter: ClinVarStatusFilter, alreadyImported: boolean): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'already_imported':
+      return alreadyImported;
+    case 'unclassified':
+      return sub.class === null;
+    case 'importable':
+      return !alreadyImported && sub.class !== null;
+  }
+}
+
 export function filterClinVarSubmissions(
   submissions: Submission[],
   options: ClinVarFilterOptions,
 ): Submission[] {
+  const { classFilter, conditionFilter, statusFilter, caseCondition, existingAccessions } = options;
   const needle = options.search.trim().toLowerCase();
-  return submissions.filter((sub) => {
-    if (needle) {
-      const hay = [
-        sub.submitter,
-        sub.accession,
-        sub.classification,
-        sub.review_status,
-        sub.condition?.name ?? '',
-        sub.condition?.mondo ?? '',
-        sub.stated_criteria ?? '',
-        sub.narrative,
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!hay.includes(needle)) return false;
-    }
-
-    if (options.classFilter === 'classified' && sub.class === null) return false;
-    if (options.classFilter === 'unclassified' && sub.class !== null) return false;
-    if (
-      options.classFilter === 'pathogenic' &&
-      sub.class !== 'pathogenic' &&
-      sub.class !== 'likely_pathogenic'
-    ) {
-      return false;
-    }
-    if (options.classFilter === 'vus' && sub.class !== 'vus') return false;
-    if (
-      options.classFilter === 'benign' &&
-      sub.class !== 'benign' &&
-      sub.class !== 'likely_benign'
-    ) {
-      return false;
-    }
-
-    if (options.conditionFilter !== 'all') {
-      const match = compareConditions(options.caseCondition, sub.condition);
-      if (match !== options.conditionFilter) return false;
-    }
-
-    if (options.statusFilter !== 'all') {
-      const already = options.existingAccessions.has(sub.accession);
-      if (options.statusFilter === 'already_imported' && !already) return false;
-      if (options.statusFilter === 'unclassified' && sub.class !== null) return false;
-      if (options.statusFilter === 'importable' && (already || sub.class === null)) return false;
-    }
-
-    return true;
-  });
+  return submissions.filter(
+    (sub) =>
+      matchesSearch(sub, needle) &&
+      matchesClass(sub, classFilter) &&
+      (conditionFilter === 'all' || compareConditions(caseCondition, sub.condition) === conditionFilter) &&
+      matchesStatus(sub, statusFilter, existingAccessions.has(sub.accession)),
+  );
 }
 
 export function pubmedUrl(pmid: string): string | null {
