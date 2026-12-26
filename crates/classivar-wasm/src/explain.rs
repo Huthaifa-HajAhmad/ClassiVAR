@@ -137,7 +137,7 @@ fn warning_text(warning: &Warning, rules: &RuleSet) -> String {
                 None if rules.magnitude(*to) > rules.magnitude(*from) => " No reason is recorded.".to_string(),
                 None => String::new(),
             };
-            format!("{code} strength changed from {} to {}.{why}", from.label(), to.label())
+            format!("{code} is applied at {}. Its usual strength in these rules is {}.{why}", to.label(), from.label())
         }
         Warning::DoubleCounted { a, b, reason } => format!("{a} and {b} may count the same observation. {reason}"),
     }
