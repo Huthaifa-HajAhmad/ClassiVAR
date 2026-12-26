@@ -479,52 +479,132 @@
     {
       "id": "UR-02",
       "title": "Shell: steps open at the top, clear saving, simple start screen",
-      "state": "todo",
+      "state": "review",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
       "by": "claude-code",
-      "desc": "Each step opens at its title. The start screen asks only for a variant or a file. Saving, the recovery copy and recent inputs are explained. The phone header is one row."
+      "desc": "Each step opens at its title. The start screen asks only for a variant or a file. Saving, the recovery copy and recent inputs are explained. The phone header is one row.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "Every step opens at its top, the Saved notice ends at your next edit, and a narrow window has a one-line header with a Menu. Checked with automatic tests and in a real browser. Please try: start a case, make the window narrow and open the Menu."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "UR-03",
       "title": "Variant and condition pages: one clear action per choice",
-      "state": "todo",
+      "state": "review",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
       "by": "claude-code",
-      "desc": "Unchanged alleles are set apart, inheritance is written in full words, duplicate buttons are gone, and the gene link question is hard to miss."
+      "desc": "Unchanged alleles are set apart, inheritance is written in full words, duplicate buttons are gone, and the gene link question is hard to miss.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "'Use condition' fills the name, MONDO id and inheritance together, and the gene link question stands on its own. Please check: step 2 with RYR1, and whether an unanswered gene link is easy to see."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "UR-04",
       "title": "Evidence page: short, without repeated values",
-      "state": "todo",
+      "state": "review",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
       "by": "claude-code",
-      "desc": "Your own reports come before the ClinVar list, which opens a few rows at a time. Each score appears once and says which direction is damaging. Failed lookups stay visible."
+      "desc": "Your own reports come before the ClinVar list, which opens a few rows at a time. Each score appears once and says which direction is damaging. Failed lookups stay visible.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "Your own reports come before the ClinVar list, which opens five rows at a time. A score that two sources send is shown once, and scores stay hidden until you choose one prediction tool. A failed refresh stays visible. Please check: step 3 for a variant with many ClinVar records."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "UR-05",
       "title": "Criteria helpers: use a value the app already found",
-      "state": "todo",
+      "state": "review",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
       "by": "claude-code",
-      "desc": "A button copies a retrieved score into the helper; you still press Apply. Helper table scores are no longer called points. The overall gnomAD frequency is never offered as the continental one."
+      "desc": "A button copies a retrieved score into the helper; you still press Apply. Helper table scores are no longer called points. The overall gnomAD frequency is never offered as the continental one.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The helpers offer the values the lookups found; you copy them with one click and still apply the criterion yourself. The fields line up, and helper scores are no longer called points. Please check: the Population and Predictors tabs in step 4."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "UR-06",
       "title": "Result page: explain the class on the first screen",
-      "state": "todo",
+      "state": "review",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
       "by": "claude-code",
-      "desc": "The class is the largest text, with the scale, and each criterion with its name, strength, points and reason. The comparison heading no longer claims a difference when there is none."
+      "desc": "The class is the largest text, with the scale, and each criterion with its name, strength, points and reason. The comparison heading no longer claims a difference when there is none.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:54Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:54Z",
+          "by": "claude-code",
+          "text": "The class, the limits of the five classes and the reason for every criterion are at the top of the result. Please check: open a saved case with a class and read only the first screen."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:54Z",
+        "by": "claude-code"
+      }
     },
     {
       "id": "WB-05",
