@@ -38,8 +38,7 @@ export default tseslint.config(
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       // React ignores what an event handler returns, so an async handler is fine there.
       '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
-      // The size limits of AGENTS.md. Code that was already over a limit is listed in
-      // eslint-suppressions.json; `npm run lint` fails when an entry there is no longer needed.
+      // The size limits of AGENTS.md. No code has an exception: split it by responsibility instead.
       'max-lines': ['error', { max: 300 }],
       'max-lines-per-function': ['error', { max: 50 }],
       complexity: ['error', { max: 10 }],
