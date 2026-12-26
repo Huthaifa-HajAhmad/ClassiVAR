@@ -27,61 +27,80 @@ function ManualReportToggle({ open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
-export function LabReportsSection(props: LabReportsSectionProps) {
-  const { caseFile, onChange } = props;
-  const checkedId = caseFile.identity?.clinvar_variation ? String(caseFile.identity.clinvar_variation) : '';
-  const [localId, setLocalId] = useState(checkedId);
-  const clinvarId = props.clinvarId ?? localId;
-  const [showClinvarLookup, setShowClinvarLookup] = useState(Boolean(clinvarId.trim()));
-  const [showManualForm, setShowManualForm] = useState(false);
+interface CaseReportsProps {
+  caseFile: CaseFile;
+  onChange: LabReportsSectionProps['onChange'];
+  ruleStatus: string;
+  clinvarVisible: boolean;
+  onShowClinvar: () => void;
+}
+
+/** The reports already in the case, and the form that adds one by hand. */
+function CaseReports({ caseFile, onChange, ruleStatus, clinvarVisible, onShowClinvar }: CaseReportsProps) {
+  const [formOpen, setFormOpen] = useState(false);
   const [saved, setSaved] = useAdditionNote<ActionNote>(caseFile.records.length);
   const manual = useManualLabReport(caseFile, onChange, () => {
-    setShowManualForm(false);
+    setFormOpen(false);
     setSaved({ ok: true, message: 'Lab report saved as a record for comparison.' });
   });
-
-  const clinvarVisible = showClinvarLookup || Boolean(clinvarId.trim());
-  const isPureEmpty = caseFile.records.length === 0 && !clinvarVisible && !showManualForm;
-  const ruleStatus = props.ruleStatus || `UNVERIFIED rules v${caseFile.rule_set.version}`;
+  const nothingShown = caseFile.records.length === 0 && !clinvarVisible && !formOpen;
   const toggleForm = () => {
     setSaved(null);
-    setShowManualForm((prev) => !prev);
+    setFormOpen((prev) => !prev);
   };
-
   const changeRecords = (next: CaseFile) => {
     setSaved(null);
     return onChange(next);
   };
 
   return (
-    <>
-      <div className="section">
-        <div className="row between">
-          <h2 className="t-heading">Lab reports ({caseFile.records.length})</h2>
-          {isPureEmpty ? null : <ManualReportToggle open={showManualForm} onToggle={toggleForm} />}
-        </div>
-
-        {isPureEmpty ? (
-          <EmptyLabReports
-            noClinvarId={caseFile.identity?.clinvar_variation === null}
-            onShowClinvar={() => setShowClinvarLookup(true)}
-            onShowForm={toggleForm}
-          />
-        ) : null}
-
-        {showManualForm ? (
-          <ManualLabReportForm
-            draft={manual.draft}
-            error={manual.error}
-            atLimit={caseFile.records.length >= MAX_RECORDS}
-            onChange={manual.change}
-            onSubmit={manual.submit}
-          />
-        ) : null}
-        <ActionNoteLine note={saved} />
-        <SavedLabRecords caseFile={caseFile} onChange={changeRecords} ruleStatus={ruleStatus} />
+    <div className="section">
+      <div className="row between">
+        <h2 className="t-heading">Lab reports ({caseFile.records.length})</h2>
+        {nothingShown ? null : <ManualReportToggle open={formOpen} onToggle={toggleForm} />}
       </div>
 
+      {nothingShown ? (
+        <EmptyLabReports
+          noClinvarId={caseFile.identity?.clinvar_variation === null}
+          onShowClinvar={onShowClinvar}
+          onShowForm={toggleForm}
+        />
+      ) : null}
+
+      {formOpen ? (
+        <ManualLabReportForm
+          draft={manual.draft}
+          error={manual.error}
+          atLimit={caseFile.records.length >= MAX_RECORDS}
+          onChange={manual.change}
+          onSubmit={manual.submit}
+        />
+      ) : null}
+      <ActionNoteLine note={saved} />
+      <SavedLabRecords caseFile={caseFile} onChange={changeRecords} ruleStatus={ruleStatus} />
+    </div>
+  );
+}
+
+export function LabReportsSection(props: LabReportsSectionProps) {
+  const { caseFile, onChange } = props;
+  const checkedId = String(caseFile.identity?.clinvar_variation || '');
+  const [localId, setLocalId] = useState(checkedId);
+  const clinvarId = props.clinvarId ?? localId;
+  const [lookupOpen, setLookupOpen] = useState(Boolean(clinvarId.trim()));
+  const clinvarVisible = lookupOpen || Boolean(clinvarId.trim());
+  const ruleStatus = props.ruleStatus || `UNVERIFIED rules v${caseFile.rule_set.version}`;
+
+  return (
+    <>
+      <CaseReports
+        caseFile={caseFile}
+        onChange={onChange}
+        ruleStatus={ruleStatus}
+        clinvarVisible={clinvarVisible}
+        onShowClinvar={() => setLookupOpen(true)}
+      />
       {clinvarVisible ? (
         <ClinVarSection
           caseFile={caseFile}

@@ -65,6 +65,38 @@ function RecordTitle({ record, caseCondition, ruleStatus }: Pick<SavedLabRecordC
   );
 }
 
+function CardActions({ index, hasSource, showProvenance, writing, onToggleProvenance, onToggleNote, onRemove }: {
+  index: number;
+  hasSource: boolean;
+  showProvenance: boolean;
+  writing: boolean;
+  onToggleProvenance: () => void;
+  onToggleNote: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="row">
+      {hasSource ? (
+        <button
+          id={`btn-record-provenance-${index}`}
+          type="button"
+          className="btn quiet sm"
+          aria-expanded={showProvenance}
+          onClick={onToggleProvenance}
+        >
+          {showProvenance ? 'Hide provenance' : 'Provenance'}
+        </button>
+      ) : null}
+      <button id={`btn-reconstruct-record-${index}`} type="button" className="btn quiet sm" aria-expanded={writing} onClick={onToggleNote}>
+        Add a note on the lab&apos;s reasoning
+      </button>
+      <button id={`btn-remove-record-${index}`} type="button" className="btn quiet sm" onClick={onRemove}>
+        Remove
+      </button>
+    </div>
+  );
+}
+
 export function SavedLabRecordCard(props: SavedLabRecordCardProps) {
   const { record, index, atObservationLimit = false } = props;
   const [showProvenance, setShowProvenance] = useState(false);
@@ -74,31 +106,15 @@ export function SavedLabRecordCard(props: SavedLabRecordCardProps) {
     <div className="cv-card">
       <div className="record-head">
         <RecordTitle record={record} caseCondition={props.caseCondition} ruleStatus={props.ruleStatus} />
-        <div className="row">
-          {record.source ? (
-            <button
-              id={`btn-record-provenance-${index}`}
-              type="button"
-              className="btn quiet sm"
-              aria-expanded={showProvenance}
-              onClick={() => setShowProvenance((prev) => !prev)}
-            >
-              {showProvenance ? 'Hide provenance' : 'Provenance'}
-            </button>
-          ) : null}
-          <button
-            id={`btn-reconstruct-record-${index}`}
-            type="button"
-            className="btn quiet sm"
-            aria-expanded={writing}
-            onClick={() => setWriting((prev) => !prev)}
-          >
-            Add a note on the lab&apos;s reasoning
-          </button>
-          <button id={`btn-remove-record-${index}`} type="button" className="btn quiet sm" onClick={() => props.onRemove(index)}>
-            Remove
-          </button>
-        </div>
+        <CardActions
+          index={index}
+          hasSource={Boolean(record.source)}
+          showProvenance={showProvenance}
+          writing={writing}
+          onToggleProvenance={() => setShowProvenance((prev) => !prev)}
+          onToggleNote={() => setWriting((prev) => !prev)}
+          onRemove={() => props.onRemove(index)}
+        />
       </div>
 
       <SavedRecordBody record={record} noteCount={props.reconstructedNoteCount} showProvenance={showProvenance} />
