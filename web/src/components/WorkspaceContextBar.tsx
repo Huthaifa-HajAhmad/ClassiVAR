@@ -48,6 +48,26 @@ function CompactClass({ assessment }: { assessment: Assessment }) {
   );
 }
 
+function PanelToggle({
+  collapsed,
+  onToggleCollapsed,
+}: Pick<WorkspaceContextBarProps, 'collapsed' | 'onToggleCollapsed'>) {
+  return (
+    <button
+      id="btn-context-toggle-interp"
+      type="button"
+      className="btn secondary sm context-toggle"
+      aria-expanded={!collapsed}
+      aria-controls="interpretation-pane"
+      aria-label={collapsed ? 'Show live interpretation' : 'Hide live interpretation'}
+      onClick={onToggleCollapsed}
+    >
+      {collapsed ? <IconPanelRightOpen size={14} /> : <IconPanelRightClose size={14} />}
+      {collapsed ? 'Show panel' : 'Hide panel'}
+    </button>
+  );
+}
+
 export function WorkspaceContextBar({
   step,
   caseFile,
@@ -86,20 +106,7 @@ export function WorkspaceContextBar({
         </div>
       )}
 
-      {onResult ? null : (
-        <button
-          id="btn-context-toggle-interp"
-          type="button"
-          className="btn secondary sm context-toggle"
-          aria-expanded={!collapsed}
-          aria-controls="interpretation-pane"
-          aria-label={collapsed ? 'Show live interpretation' : 'Hide live interpretation'}
-          onClick={onToggleCollapsed}
-        >
-          {collapsed ? <IconPanelRightOpen size={14} /> : <IconPanelRightClose size={14} />}
-          {collapsed ? 'Show panel' : 'Hide panel'}
-        </button>
-      )}
+      {onResult ? null : <PanelToggle collapsed={collapsed} onToggleCollapsed={onToggleCollapsed} />}
     </div>
   );
 }

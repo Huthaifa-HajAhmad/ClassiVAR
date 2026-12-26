@@ -1,42 +1,4 @@
 {
-  "src/App.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/ConfirmDialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/InterpretationPane.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/PageFrame.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/ResultVisuals.tsx": {
-    "max-lines-per-function": {
-      "count": 3
-    }
-  },
-  "src/components/TopBar.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/WorkspaceContextBar.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/steps/BackgroundRetrievalPanel.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -131,19 +93,6 @@
     }
   },
   "src/components/steps/ObservationSection.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/ReportComparison.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/ResultStep.tsx": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -3,7 +3,7 @@ import type { CaseFile } from './types';
 export const DEFAULT_INTERP_WIDTH = 332;
 export const MIN_INTERP_WIDTH = 260;
 export const MAX_INTERP_WIDTH = 520;
-export const INTERP_RESIZE_STEP = 20;
+const INTERP_RESIZE_STEP = 20;
 
 const WIDTH_STORAGE_KEY = 'classivar-interp-width';
 const COLLAPSED_STORAGE_KEY = 'classivar-interp-collapsed';
@@ -11,6 +11,25 @@ const COLLAPSED_STORAGE_KEY = 'classivar-interp-collapsed';
 export function clampInterpWidth(width: number): number {
   if (!Number.isFinite(width)) return DEFAULT_INTERP_WIDTH;
   return Math.max(MIN_INTERP_WIDTH, Math.min(MAX_INTERP_WIDTH, Math.round(width)));
+}
+
+/** The panel width after a key press on its edge, or null for a key that does not resize. */
+export function interpWidthForKey(key: string, width: number): number | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return clampInterpWidth(width + INTERP_RESIZE_STEP);
+    case 'ArrowRight':
+      return clampInterpWidth(width - INTERP_RESIZE_STEP);
+    case 'Home':
+      return MIN_INTERP_WIDTH;
+    case 'End':
+      return MAX_INTERP_WIDTH;
+    case 'Enter':
+    case ' ':
+      return DEFAULT_INTERP_WIDTH;
+    default:
+      return null;
+  }
 }
 
 export function readStoredInterpWidth(): number {
