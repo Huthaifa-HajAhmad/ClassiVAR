@@ -10,13 +10,49 @@ problem is left alone. Needs the `gh` command, signed in.
 import argparse
 import json
 import subprocess
+import time
 from collections.abc import Callable
-from urllib.parse import quote
 
 NO_MACHINE = "was not acquired by Runner"
+MAX_RUN_ATTEMPT = 4
 
 
-def should_restart(run_id: int, newest_run_id: int, jobs: list[dict], notes: Callable[[int], list[str]]) -> bool:
+def wait_for_completion(
+    fetch_run: Callable[[], dict],
+    sleep: Callable[[float], None] = time.sleep,
+    attempts: int = 12,
+    interval: float = 5.0,
+) -> dict:
+    """Poll until the dispatched parent run finishes its own tail job."""
+    run = fetch_run()
+    for _ in range(attempts - 1):
+        if run.get("status") == "completed":
+            return run
+        sleep(interval)
+        run = fetch_run()
+    return run
+
+
+def run_is_retryable(run: dict) -> bool:
+    """Only completed failed runs under the retry cap may be restarted."""
+    return (
+        run.get("status") == "completed"
+        and run.get("conclusion") == "failure"
+        and int(run.get("run_attempt") or 0) < MAX_RUN_ATTEMPT
+    )
+
+
+def newest_run_for_ref(workflow_runs: list[dict], head_branch: str | None) -> int | None:
+    """Return the newest run id matching `head_branch` (branch or tag), client-side."""
+    if not head_branch:
+        return None
+    for run in workflow_runs:
+        if run.get("head_branch") == head_branch:
+            return run["id"]
+    return None
+
+
+def should_restart(run_id: int, newest_run_id: int | None, jobs: list[dict], notes: Callable[[int], list[str]]) -> bool:
     """`notes` gives the messages GitHub attached to a job.
 
     An old run is never restarted: GitHub would cancel the newer run of the same branch.
@@ -44,9 +80,15 @@ def main() -> None:
     args = parser.parse_args()
 
     base = f"repos/{args.repo}"
-    run = json.loads(gh("api", f"{base}/actions/runs/{args.run_id}"))
-    runs = f"{base}/actions/workflows/{run['workflow_id']}/runs?per_page=1&branch={quote(run['head_branch'], safe='')}"
-    newest = json.loads(gh("api", runs))["workflow_runs"][0]["id"]
+    run = wait_for_completion(lambda: json.loads(gh("api", f"{base}/actions/runs/{args.run_id}")))
+    if not run_is_retryable(run):
+        print("Leaving the run as it is.")
+        return
+
+    workflow_runs = json.loads(gh("api", f"{base}/actions/workflows/{run['workflow_id']}/runs?per_page=30"))[
+        "workflow_runs"
+    ]
+    newest = newest_run_for_ref(workflow_runs, run.get("head_branch"))
     jobs = json.loads(gh("api", f"{base}/actions/runs/{args.run_id}/jobs?per_page=100"))["jobs"]
 
     def notes(job_id: int) -> list[str]:

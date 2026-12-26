@@ -315,3 +315,31 @@ jobs:
           fi
           # The guard above refused a published release, so --clobber replaces draft files only.
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber dist/*.exe dist/*.dmg dist/SHA256SUMS
+
+  # Dispatches retry-unstarted.yml only when a job ended cancelled without a real failure.
+  # Inspects the run's jobs via the API, because GitHub can report a matrix job as `success`
+  # in `needs.*.result` even when one leg never got a runner.
+  retry-unstarted:
+    needs: [guard, checks, package, publish]
+    if: >-
+      !cancelled()
+      && !contains(needs.*.result, 'failure')
+      && github.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch retry-unstarted if a job was cancelled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          counts=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '"\([.jobs[] | select(.conclusion == "cancelled")] | length) \([.jobs[] | select(.conclusion == "failure")] | length)"')
+          read -r cancelled failed <<< "$counts"
+          if [ "$cancelled" -gt 0 ] && [ "$failed" -eq 0 ]; then
+            gh workflow run retry-unstarted.yml --repo "$REPO" --ref main -f "run_id=$RUN_ID"
+          fi
