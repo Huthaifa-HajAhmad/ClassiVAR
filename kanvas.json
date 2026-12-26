@@ -257,7 +257,7 @@
     {
       "id": "WB-04",
       "title": "Verify the public release",
-      "state": "proposed",
+      "state": "todo",
       "group": "WB",
       "deps": ["WB-02", "WB-03"],
       "at": "2026-12-21T12:40:57Z",
@@ -479,7 +479,7 @@
     {
       "id": "UR-02",
       "title": "Shell: steps open at the top, clear saving, simple start screen",
-      "state": "review",
+      "state": "done",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
@@ -505,7 +505,7 @@
     {
       "id": "UR-03",
       "title": "Variant and condition pages: one clear action per choice",
-      "state": "review",
+      "state": "done",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
@@ -531,7 +531,7 @@
     {
       "id": "UR-04",
       "title": "Evidence page: short, without repeated values",
-      "state": "review",
+      "state": "done",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
@@ -557,7 +557,7 @@
     {
       "id": "UR-05",
       "title": "Criteria helpers: use a value the app already found",
-      "state": "review",
+      "state": "done",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
@@ -583,7 +583,7 @@
     {
       "id": "UR-06",
       "title": "Result page: explain the class on the first screen",
-      "state": "review",
+      "state": "done",
       "group": "UR",
       "deps": ["UR-01"],
       "at": "2026-12-25T19:43:13Z",
@@ -609,7 +609,7 @@
     {
       "id": "WB-05",
       "title": "Show how many males carry an X or Y variant on their only copy",
-      "state": "review",
+      "state": "done",
       "group": "WB",
       "at": "2026-12-25T20:12:51Z",
       "by": "claude-code",
