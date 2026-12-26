@@ -87,6 +87,13 @@ pub fn verdict_detail(verdict: Verdict, compared: &Rescored, today: &Assessment,
         Verdict::Holds => {
             format!("{summary} Today's evidence gives {} points: {}.", today.total_points, today_class.label())
         }
+        // The link only ever lowers a class, so it explains a lower class today, never a higher one.
+        Verdict::DowngradeCandidate if today.lowered_for_gene() => format!(
+            "{summary} Today's evidence gives {} points, which alone would be {}. The class is held at {} because you marked the gene-disease link as not established.",
+            today.total_points,
+            today.points_class.label(),
+            today_class.label()
+        ),
         Verdict::UpgradeCandidate | Verdict::DowngradeCandidate => format!(
             "{summary} Today's evidence gives {} points: {}. The cause of the difference is unknown.",
             today.total_points,
@@ -114,7 +121,7 @@ pub fn verdict_detail(verdict: Verdict, compared: &Rescored, today: &Assessment,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Counting, ReportDate, Strength};
+    use crate::{Applied, Counting, GeneDecision, ReportDate, Strength, TodayLimits};
 
     fn rules() -> &'static RuleSet {
         RuleSet::builtin().expect("the built-in rules are valid")
@@ -157,6 +164,30 @@ mod tests {
         let detail = verdict_detail(Verdict::FrameworkDiffers, &report, &today, Class::Pathogenic);
         assert!(detail.contains("ClassiVAR cannot tell why the classes differ"), "{detail}");
         assert!(!detail.contains("new evidence"), "{detail}");
+    }
+
+    #[test]
+    fn a_class_held_at_vus_for_the_gene_link_names_that_cause() {
+        let evidence = [("PS3", Strength::Strong), ("PM1", Strength::Moderate), ("PP3", Strength::Supporting)]
+            .map(|(code, strength)| Applied::new(code, strength));
+        let limits = |gene| TodayLimits { gene, ..TodayLimits::default() };
+        let detail = |verdict, gene, reported_class| {
+            let today = rules().assess_today(&evidence, limits(gene)).expect("scored");
+            let report = Rescored { reported_class, ..compared(ConditionMatch::Same) };
+            verdict_detail(verdict, &report, &today, today.class().expect("a class"))
+        };
+        // The points alone are already below the report, and the sentence shows it.
+        let held = detail(Verdict::DowngradeCandidate, GeneDecision::NotEstablished, Class::Pathogenic);
+        assert_eq!(
+            held,
+            "Lab A, 2019 reported Pathogenic. Today's evidence gives 7 points, which alone would be Likely pathogenic. The class is held at Uncertain significance (VUS) because you marked the gene-disease link as not established."
+        );
+
+        // The link lowers the class, so it cannot be why today is higher than a benign report.
+        let higher = detail(Verdict::UpgradeCandidate, GeneDecision::NotEstablished, Class::Benign);
+        assert!(higher.ends_with("The cause of the difference is unknown."), "{higher}");
+        let established = detail(Verdict::DowngradeCandidate, GeneDecision::Established, Class::Pathogenic);
+        assert!(established.ends_with("The cause of the difference is unknown."), "{established}");
     }
 
     #[test]
