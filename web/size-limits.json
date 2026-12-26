@@ -1,14 +1,3 @@
 {
-  "src/components/steps/CriteriaStep.tsx | Function 'CriteriaStep' | complexity": [25],
-  "src/components/steps/CriteriaStep.tsx | Function 'CriteriaStep' | max-lines-per-function": [184],
-  "src/components/steps/CriterionEditor.tsx | Function 'CriterionEditor' | complexity": [31],
-  "src/components/steps/CriterionEditor.tsx | Function 'CriterionEditor' | max-lines-per-function": [142],
-  "src/components/steps/CriterionEditor.tsx | Function 'syncGuideStrength' | complexity": [12],
-  "src/components/steps/CriterionRow.tsx | Function 'CriterionRow' | complexity": [17],
-  "src/components/steps/CriterionRow.tsx | Function 'CriterionRow' | max-lines-per-function": [96],
-  "src/components/steps/CustomRulesPanel.tsx | Function 'CustomRulesPanel' | max-lines-per-function": [207],
-  "src/components/steps/HelperCaseCountForms.tsx | Function 'DeNovoHelperForm' | max-lines-per-function": [56],
-  "src/components/steps/HelperLocusForms.tsx | Function 'LocusHelperForm' | max-lines-per-function": [101],
-  "src/components/steps/HelperLocusForms.tsx | Function 'NonSegregationHelperForm' | max-lines-per-function": [52],
-  "src/components/steps/HelperPopulationForm.tsx | Function 'PopulationHelperForm' | max-lines-per-function": [59]
+
 }

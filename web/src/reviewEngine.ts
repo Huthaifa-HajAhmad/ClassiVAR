@@ -70,6 +70,19 @@ export function checkGuideStrength(
   );
 }
 
+/** The same check, or null when the engine cannot answer. */
+export function tryCheckGuideStrength(
+  code: string,
+  situation: string,
+  geneLevel?: string | null,
+): GuideStrengthResult | null {
+  try {
+    return checkGuideStrength(code, situation, geneLevel);
+  } catch {
+    return null;
+  }
+}
+
 export function readPopulation(
   input: PopulationInput,
   onBa1ExceptionList: boolean,

@@ -2,7 +2,25 @@ import { useMemo, useState } from 'react';
 import { readDeNovo, readPm3, type HelperTables } from '../../reviewEngine';
 import { DeNovoCounts, DeNovoResult, Pm3Counts, Pm3Result } from './HelperCaseCountParts';
 import type { HelperActions } from './HelperLocusForms';
-import { firstError, HelperInputError, parseOptionalCount, readSafely } from './HelperValidation';
+import { countOf, firstError, HelperInputError, parseOptionalCount, readSafely } from './HelperValidation';
+
+type DeNovoTable = HelperTables['deNovo'];
+
+/** The confirmed and unconfirmed cases of each phenotype, checked before the engine sees them. */
+function readDeNovoCounts(table: DeNovoTable, counts: Record<string, [string, string]>, recessive: boolean) {
+  if (!table) return { result: null, error: null };
+  const count = (text: string | undefined, label: string) => parseOptionalCount(text ?? '', label, { example: '2' });
+  const parsed = table.phenotypes.map(
+    ({ id, label }) =>
+      [count(counts[id]?.[0], `${label} (confirmed)`), count(counts[id]?.[1], `${label} (unconfirmed)`)] as const,
+  );
+  const error = firstError(parsed.flat());
+  if (error) return { result: null, error };
+  const pairs = parsed.map(([confirmed, unconfirmed]): [number, number] => [countOf(confirmed), countOf(unconfirmed)]);
+  if (pairs.flat().every((n) => n === 0)) return { result: null, error: null };
+  const safe = readSafely(() => readDeNovo({ counts: pairs, recessive_without_second_variant: recessive }));
+  return safe.ok ? { result: safe.value, error: null } : { result: null, error: safe.error };
+}
 
 export function DeNovoHelperForm({
   tables,
@@ -15,28 +33,7 @@ export function DeNovoHelperForm({
   const [counts, setCounts] = useState<Record<string, [string, string]>>({});
   const [recessive, setRecessive] = useState(false);
 
-  const outcome = useMemo(() => {
-    if (!table) return { result: null, error: null };
-    const parsedPairs = table.phenotypes.map(
-      (p) =>
-        [
-          parseOptionalCount(counts[p.id]?.[0] ?? '', `${p.label} (confirmed)`, { example: '2' }),
-          parseOptionalCount(counts[p.id]?.[1] ?? '', `${p.label} (unconfirmed)`, { example: '2' }),
-        ] as const,
-    );
-    const err = firstError(parsedPairs.flatMap(([c, u]) => [c, u]));
-    if (err) return { result: null, error: err };
-    const pairs: [number, number][] = parsedPairs.map(([c, u]) => [
-      c.ok ? (c.value ?? 0) : 0,
-      u.ok ? (u.value ?? 0) : 0,
-    ]);
-    if (pairs.every(([c, u]) => c === 0 && u === 0)) return { result: null, error: null };
-    const safe = readSafely(() =>
-      readDeNovo({ counts: pairs, recessive_without_second_variant: recessive }),
-    );
-    return safe.ok ? { result: safe.value, error: null } : { result: null, error: safe.error };
-  }, [table, counts, recessive]);
-  const { result, error } = outcome;
+  const { result, error } = useMemo(() => readDeNovoCounts(table, counts, recessive), [table, counts, recessive]);
 
   if (!table) return null;
 

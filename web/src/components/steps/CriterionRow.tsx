@@ -49,97 +49,87 @@ function buildStatusLine(
   return null;
 }
 
-export function CriterionRow({
-  visible,
-  criterion,
-  applied,
-  decision,
-  countedPoints,
-  isCounted,
-  detail,
-  sources,
-  rivals,
-  draft,
-  onUpdateDraft,
-  onClearDraft,
-  checkGuide,
-  onApply,
-  onRemove,
-  onDecision,
-}: CriterionRowProps) {
-  const [localExpanded, setLocalExpanded] = useState(false);
-  const expanded = draft ? draft.expanded : localExpanded;
-  const setExpanded = (next: boolean) => {
-    setLocalExpanded(next);
-    if (onUpdateDraft) {
-      if (!next && onClearDraft) onClearDraft();
-      else onUpdateDraft({ expanded: next });
-    }
-  };
-  // Keep an open editor mounted so filtering or switching views preserves unfinished notes.
-  if (!visible && !expanded) return null;
-  const direction = criterionDirection(criterion.code);
-  const guided = isGuidedCriterion(criterion);
+/** Whether the editor of this row is open: the page holds it when it gives a draft, otherwise the row does. */
+function useEditorOpen({ draft, onUpdateDraft, onClearDraft }: CriterionRowProps) {
+  const [localOpen, setLocalOpen] = useState(false);
+  function setOpen(next: boolean) {
+    setLocalOpen(next);
+    if (!onUpdateDraft) return;
+    if (!next && onClearDraft) onClearDraft();
+    else onUpdateDraft({ expanded: next });
+  }
+  return [draft ? draft.expanded : localOpen, setOpen] as const;
+}
+
+function CriterionSummary({ criterion, applied, decision, countedPoints, isCounted, rivals = [] }: CriterionRowProps) {
   const statusLine = buildStatusLine(criterion, applied, decision, countedPoints, isCounted);
-  const rowClass = applied
-    ? `crit-row ${direction === 'benign' ? 'applied-b' : 'applied-p'}`
-    : 'crit-row';
+  return (
+    <div className="stack-1">
+      <div className="row">
+        <strong className="t-body strong">{criterion.title}</strong>
+        {isGuidedCriterion(criterion) ? <span className="t-caption">Has strength questions</span> : null}
+      </div>
+      <p className="t-caption">{criterion.description}</p>
+      {statusLine ? <span className="t-caption strong ink">{statusLine}</span> : null}
+      {!applied && rivals.length > 0 ? (
+        <span className="t-caption">Cannot be used with applied {joinCodes(rivals)}.</span>
+      ) : null}
+      {applied?.reason ? <span className="t-caption">Reason: {applied.reason}</span> : null}
+    </div>
+  );
+}
+
+/** The code with its sign. It is coloured only when the criterion is applied. */
+function CodeChip({ code, applied }: { code: string; applied: boolean }) {
+  const direction = criterionDirection(code);
+  return (
+    <span className={`code-chip ${applied ? direction : 'neutral'}`} aria-label={`${code}, ${direction}`}>
+      {direction === 'benign' ? '−' : '+'} {code}
+    </span>
+  );
+}
+
+function rowClass(code: string, applied: boolean): string {
+  if (!applied) return 'crit-row';
+  return `crit-row ${criterionDirection(code) === 'benign' ? 'applied-b' : 'applied-p'}`;
+}
+
+export function CriterionRow(props: CriterionRowProps) {
+  const { visible, criterion, applied } = props;
+  const { code } = criterion;
+  const [editorOpen, setEditorOpen] = useEditorOpen(props);
+  // Keep an open editor mounted so filtering or switching views preserves unfinished notes.
+  if (!visible && !editorOpen) return null;
 
   return (
-    <div style={visible ? undefined : { display: 'none' }} className={rowClass} id={`crit-row-${criterion.code}`}>
+    <div style={visible ? undefined : { display: 'none' }} className={rowClass(code, Boolean(applied))} id={`crit-row-${code}`}>
       <div className="crit-main">
-        <span
-          className={`code-chip ${applied ? direction : 'neutral'}`}
-          aria-label={`${criterion.code}, ${direction}`}
-        >
-          {direction === 'benign' ? '−' : '+'} {criterion.code}
-        </span>
-
-        <div className="stack-1">
-          <div className="row">
-            <strong className="t-body strong">
-              {criterion.title}
-            </strong>
-            {guided ? <span className="t-caption">Has strength questions</span> : null}
-          </div>
-          <p className="t-caption">{criterion.description}</p>
-          {statusLine ? (
-            <span className="t-caption strong ink">
-              {statusLine}
-            </span>
-          ) : null}
-          {!applied && rivals && rivals.length > 0 ? (
-            <span className="t-caption">
-              Cannot be used with applied {joinCodes(rivals)}.
-            </span>
-          ) : null}
-          {applied?.reason ? <span className="t-caption">Reason: {applied.reason}</span> : null}
-        </div>
-
+        <CodeChip code={code} applied={Boolean(applied)} />
+        <CriterionSummary {...props} />
         <CriterionActions
-          code={criterion.code}
+          code={code}
           applied={applied !== undefined}
           discouraged={criterion.discouraged}
-          decision={decision}
-          expanded={expanded}
-          onExpand={setExpanded}
-          onRemove={onRemove}
-          onDecision={onDecision}
+          decision={props.decision}
+          expanded={editorOpen}
+          onExpand={setEditorOpen}
+          onRemove={props.onRemove}
+          onDecision={props.onDecision}
         />
       </div>
 
-      {expanded ? (
+      {editorOpen ? (
         <CriterionEditor
           criterion={criterion}
           initialApplied={applied}
-          detail={detail}
-          sources={sources}
-          draft={draft}
-          onUpdateDraft={onUpdateDraft}
-          checkGuide={checkGuide}
-          onApply={onApply}
-          onDone={() => setExpanded(false)}
-          onCancel={() => setExpanded(false)}
+          detail={props.detail}
+          sources={props.sources}
+          draft={props.draft}
+          onUpdateDraft={props.onUpdateDraft}
+          checkGuide={props.checkGuide}
+          onApply={props.onApply}
+          onDone={() => setEditorOpen(false)}
+          onCancel={() => setEditorOpen(false)}
         />
       ) : null}
     </div>
