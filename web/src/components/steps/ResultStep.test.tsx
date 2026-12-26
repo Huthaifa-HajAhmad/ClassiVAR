@@ -49,4 +49,21 @@ describe('ResultStep safety and visualization parity', () => {
     expect(screen.getByText('+16')).toBeInTheDocument();
     expect(screen.getByText('+10 P')).toBeInTheDocument();
   });
+
+  it('titles the page Result and gives the class its own heading below it', () => {
+    render(
+      <ResultStep
+        list={SAMPLE_CRITERIA}
+        commit={() => null}
+        caseFile={REAL_RYR1_CASE}
+        assessment={PEAK16_FINAL12}
+        pictureMode="column"
+        onChangePictureMode={vi.fn()}
+        onSave={vi.fn()}
+        onGoTo={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Result' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Pathogenic' })).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import { formatStrength, MAX_REASON_CHARS, safeSourceUrl } from '../../lib/criteria';
+import { formatStrength, isAboveDefault, MAX_REASON_CHARS, safeSourceUrl } from '../../lib/criteria';
 import { formatPoints } from '../../lib/format';
 import type { Criterion, Strength } from '../../lib/types';
 import type { CriterionDetail, RuleSource } from '../../reviewEngine';
@@ -52,7 +52,7 @@ export function GeneLevelField({ code, levels, value, onChange }: GeneLevelField
           ))}
         </select>
       </div>
-      <p className="t-caption" style={{ marginTop: '-4px' }}>
+      <p className="t-caption">
         Choose both the gene-level answer and variant situation. The engine checks that they
         agree with the selected strength before applying.
       </p>
@@ -89,6 +89,12 @@ export function GuideField({ code, guides, value, onChange }: GuideFieldProps) {
   );
 }
 
+interface StrengthContext {
+  criterion: Criterion;
+  detail?: CriterionDetail;
+  strength: Strength;
+}
+
 interface StrengthFieldProps extends FieldProps<Strength> {
   criterion: Criterion;
   detail?: CriterionDetail;
@@ -120,13 +126,20 @@ export function StrengthField({ criterion, detail, value, onChange }: StrengthFi
   );
 }
 
-export function ReasonField({ code, value, onChange }: FieldProps<string> & { code: string }) {
+export function ReasonField({
+  criterion: { code, defaultStrength },
+  detail,
+  strength,
+  value,
+  onChange,
+}: FieldProps<string> & StrengthContext) {
+  const raised = isAboveDefault(detail?.points, strength, defaultStrength);
   return (
     <div className="field field-top">
       <label htmlFor={`reason-${code}`} className="t-label">
         Evidence note / reason
       </label>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <div className="stack-1">
         <textarea
           id={`reason-${code}`}
           className="textarea"
@@ -136,7 +149,12 @@ export function ReasonField({ code, value, onChange }: FieldProps<string> & { co
           aria-label={`Reason for ${code}`}
           maxLength={MAX_REASON_CHARS}
         />
-        <span className="t-caption t-figure" style={{ textAlign: 'right' }}>
+        {raised && !value.trim() ? (
+          <span className="t-caption" role="status">
+            No reason is recorded for using a strength above the default.
+          </span>
+        ) : null}
+        <span className="t-caption align-right">
           {value.length} / {MAX_REASON_CHARS}
         </span>
       </div>
@@ -152,7 +170,7 @@ export function SourceLine({ source }: { source: RuleSource }) {
       {url ? (
         <>
           {' '}
-          <a href={url} target="_blank" rel="noreferrer">
+          <a className="inline-link" href={url} target="_blank" rel="noreferrer">
             Open source
           </a>
         </>

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The browser app is easier to follow for a first-time user. Every step opens at its top. All pages share one spacing scale and one set of control sizes, so cards, fields and buttons line up.
+- The start screen asks only for a variant or a saved file. How the criteria are shown is chosen in the Criteria step.
+- Condition & gene: "Use condition" fills the name, the MONDO id and the inheritance together. Inheritance is written in full words. The question whether the gene causes the condition stands on its own, so an open answer is easy to see.
+- Evidence: the reports in your case come before the ClinVar list, which opens a few rows at a time. A score that gnomAD and Ensembl VEP both send is shown once.
+- The scores in the PM3, segregation and de novo helpers are no longer called points, because they are not the points of the class.
+- Result: the class, the limits of the five classes, and the name, strength, points and reason of every criterion are at the top of the page.
+- When ClinGen has its own rules for the gene, the browser says that ClassiVAR does not apply them by itself.
+- A note about a strength you set by hand now says "PP3 is applied at Moderate. Its usual strength in these rules is Supporting." in both apps. The old text, "strength changed", could be read as a change made by the program.
+- When the lookup service does not run, the browser says so, instead of showing a technical message.
+- The message about a failed refresh stays until that source answers. Before, another lookup that finished could remove it. Two failed sources can now be retried at the same time.
+- On a phone or a narrow window, the header is one line: New case, Undo, Open and the theme are behind a Menu button. Tables become short lists.
 - For a variant on X or Y, outside the two regions that they share, the browser's population worksheet shows gnomAD's hemizygote count: people with one copy of that chromosome, usually males, who carry the variant on it. It also shows the count of each gnomAD group. Both apps name the count in the gnomAD finding. A count that gnomAD does not give is called missing, never 0. The count applies no criterion. Update the browser app and the lookup service together.
 - Corrected: X and Y share two regions, and gnomAD lists them under X only. A variant that was written there on Y was reported as absent from gnomAD. The lookup now fails and names the place on X. If you applied PM2 to such a variant, please check it again.
 - Both apps look up small insertions, deletions and duplications (at most 49 bases) in gnomAD and Ensembl VEP, not only single-base changes. Inside a repeat, one such change can be written at several positions, and gnomAD answers "not found" for all but the first. The app reads the genome bases from Ensembl and asks about that first position, so a known variant is not reported as absent. When it cannot find the position, the lookup fails with the reason. ProtVar covers single-base changes only, and combined changes (`delins`) still need a check by hand.

@@ -55,9 +55,14 @@ def recover(page):
     assert page.evaluate("localStorage.getItem('classivar-recovery')") is None
     for width, height in [(1240, 900), (960, 600), (390, 844)]:
         page.set_viewport_size({"width": width, "height": height})
+        if not page.locator("#btn-theme-toggle").is_visible():
+            page.click("#btn-topbar-menu")
         for theme in range(2):
             assert_no_horizontal_overflow(page, f"timeline {width} theme {theme}")
             page.click("#btn-theme-toggle")
+    # A press on the page beside the open menu closes it.
+    page.locator(".page-head").click(position={"x": 5, "y": 5})
+    assert not page.locator("#btn-theme-toggle").is_visible()
 
 
 def switch_rules(page):

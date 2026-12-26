@@ -70,7 +70,7 @@ function DialView({ assessment, width = 264 }: { assessment: Assessment; width?:
               y={ly.toFixed(1)}
               textAnchor="middle"
               dominantBaseline="middle"
-              fontSize="10"
+              fontSize="12"
               fontWeight="600"
               fontFamily="var(--font-mono)"
               fill="var(--muted-foreground)"
@@ -135,7 +135,7 @@ function ColumnView({ assessment }: { assessment: Assessment }) {
   const pct = (value: number) => `${((value - min) / span) * 100}%`;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+    <div className="stack">
       <div
         role="img"
         aria-label={
@@ -186,7 +186,7 @@ function ColumnView({ assessment }: { assessment: Assessment }) {
           />
         ) : null}
       </div>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row between">
         <span className="t-caption t-figure">{formatPoints(min)}</span>
         <span className="t-caption t-figure">{formatPoints(thresholds.likelyBenign)} LB</span>
         <span className="t-caption t-figure">{formatPoints(thresholds.vus)} VUS</span>
@@ -205,11 +205,11 @@ function TrackView({ assessment }: { assessment: Assessment }) {
   const summary = summarizeTrackSteps(steps);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
+    <div className="stack">
       {steps.length === 0 ? (
         <p className="t-caption">No counted evidence blocks to draw yet.</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div className="stack">
           {steps.map((step) => {
             const left = ((Math.min(step.from, step.to) - min) / span) * 100;
             const width = Math.max(2, (Math.abs(step.points) / span) * 100);
@@ -217,12 +217,7 @@ function TrackView({ assessment }: { assessment: Assessment }) {
             return (
               <div
                 key={step.code}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '92px minmax(0, 1fr) 54px',
-                  gap: '8px',
-                  alignItems: 'center',
-                }}
+                className="track-row"
               >
                 <span className={`code-chip ${isBenign ? 'benign' : 'pathogenic'}`}>
                   {step.code} {formatPoints(step.points)}
@@ -248,7 +243,7 @@ function TrackView({ assessment }: { assessment: Assessment }) {
                     }}
                   />
                 </div>
-                <span className="t-caption t-figure" style={{ textAlign: 'right' }}>
+                <span className="t-caption t-figure align-right">
                   = {formatPoints(step.to)}
                 </span>
               </div>

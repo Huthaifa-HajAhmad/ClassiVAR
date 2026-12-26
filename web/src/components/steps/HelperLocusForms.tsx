@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Strength } from '../../engine';
-import type { LocusReading, LocusTable } from '../../generated/engine';
 import { readLocus, readNonSegregation, type HelperTables } from '../../reviewEngine';
+import { TextField } from './HelperFields';
+import { LocusReading, SegregationCounts } from './HelperLocusParts';
 import { HelperReadingBar } from './HelperReadingBar';
 import {
   firstError,
@@ -14,40 +15,12 @@ import {
 export interface HelperActions {
   rivalsFor: (code: string) => string[];
   isKept: (code: string) => boolean;
+  appliedStrength: (code: string) => Strength | undefined;
   onApply: (code: string, strength: Strength, reason: string) => void;
   onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => void;
   onKeep: (code: string) => void;
   onReconsider: (code: string) => void;
   onChooseTool: (toolId: string) => void;
-}
-
-function LocusSummary({
-  result,
-  locus,
-  familyLeftOut,
-}: {
-  result: LocusReading;
-  locus: LocusTable;
-  familyLeftOut: boolean;
-}) {
-  return (
-    <>
-      <span className="t-caption">
-        PP1 {result.pp1Points} pts + PP4 {result.pp4Points} pts = {result.total} pts
-        {result.capped ? ` (capped from ${result.sum} at ${locus.capPoints})` : ''}
-      </span>
-      {familyLeftOut ? (
-        <span className="t-caption">
-          PP1 is not counted. Tick the box above only if more than one gene can cause this phenotype.
-        </span>
-      ) : null}
-      {result.belowTextMinimum ? (
-        <span className="t-caption">
-          Yield is below the paper text minimum ({locus.yieldTextMinimum}%).
-        </span>
-      ) : null}
-    </>
-  );
 }
 
 export function LocusHelperForm({
@@ -104,37 +77,31 @@ export function LocusHelperForm({
   if (!locus) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div className="stack">
       <p className="t-caption">{locus.homogeneityText}</p>
-      <div className="row" style={{ flexWrap: 'wrap', gap: '10px' }}>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          PP4 diagnostic yield (%)
-          <input
-            id="helper-locus-yield"
-            className="input"
-            type="number"
-            step="any"
-            min="0"
-            max="100"
-            value={yieldText}
-            onChange={(e) => setYieldText(e.target.value)}
-            aria-label="PP4 diagnostic yield percent"
-          />
-        </label>
-        <label className="t-caption" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          Variants on allele
-          <input
-            id="helper-locus-variants"
-            className="input"
-            type="number"
-            min="1"
-            value={variantsOnAllele}
-            onChange={(e) => setVariantsOnAllele(e.target.value)}
-            aria-label="Variants sharing one allele"
-          />
-        </label>
+      <div className="form-grid">
+        <TextField
+          id="helper-locus-yield"
+          label="PP4 diagnostic yield (%)"
+          type="number"
+          step="any"
+          min="0"
+          max="100"
+          value={yieldText}
+          onValue={setYieldText}
+          aria-label="PP4 diagnostic yield percent"
+        />
+        <TextField
+          id="helper-locus-variants"
+          label="Variants on allele"
+          type="number"
+          min="1"
+          value={variantsOnAllele}
+          onValue={setVariantsOnAllele}
+          aria-label="Variants sharing one allele"
+        />
       </div>
-      <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
+      <label className="row t-caption">
         <input
           id="helper-locus-pp1-allowed"
           type="checkbox"
@@ -143,69 +110,16 @@ export function LocusHelperForm({
         />
         More than one gene can cause this phenotype (allows PP1)
       </label>
-      {locus.segregation.map((kind) => (
-        <div key={kind.id} className="row" style={{ justifyContent: 'space-between', gap: '8px' }}>
-          <label htmlFor={`helper-seg-${kind.id}`} className="t-caption">
-            {kind.label} ({kind.pointsEach} pts each)
-          </label>
-          <input
-            id={`helper-seg-${kind.id}`}
-            className="input"
-            style={{ width: '72px' }}
-            type="number"
-            min="0"
-            value={segCounts[kind.id] ?? ''}
-            onChange={(e) => setSegCounts((prev) => ({ ...prev, [kind.id]: e.target.value }))}
-            aria-label={`Count for ${kind.label}`}
-          />
-        </div>
-      ))}
+      <SegregationCounts kinds={locus.segregation} counts={segCounts} onCounts={setSegCounts} />
       {error ? (
         <HelperInputError id="helper-locus-error" message={error} />
       ) : result ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <LocusSummary
-            result={result}
-            locus={locus}
-            familyLeftOut={!pp1Allowed && Object.values(segCounts).some((text) => Number(text) > 0)}
-          />
-          {result.choices.length === 0 ? (
-            <span className="t-caption">Points do not reach a published strength band.</span>
-          ) : (
-            result.choices.map((choice, idx) => (
-              <div key={idx} className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-                {choice.pp1 ? (
-                  <HelperReadingBar
-                    id={`btn-helper-locus-pp1-${idx}`}
-                    reading={choice.pp1}
-                    reason={`Locus helper: ${result.total} combined pts`}
-                    rivals={actions.rivalsFor(choice.pp1.code)}
-                    kept={actions.isKept(choice.pp1.code)}
-                    onApply={actions.onApply}
-                    onReplace={actions.onReplace}
-                    onKeep={actions.onKeep}
-                    onReconsider={actions.onReconsider}
-                    primary={false}
-                  />
-                ) : null}
-                {choice.pp4 ? (
-                  <HelperReadingBar
-                    id={`btn-helper-locus-pp4-${idx}`}
-                    reading={choice.pp4}
-                    reason={`Locus helper: ${result.total} combined pts`}
-                    rivals={actions.rivalsFor(choice.pp4.code)}
-                    kept={actions.isKept(choice.pp4.code)}
-                    onApply={actions.onApply}
-                    onReplace={actions.onReplace}
-                    onKeep={actions.onKeep}
-                    onReconsider={actions.onReconsider}
-                    primary={false}
-                  />
-                ) : null}
-              </div>
-            ))
-          )}
-        </div>
+        <LocusReading
+          result={result}
+          locus={locus}
+          familyLeftOut={!pp1Allowed && Object.values(segCounts).some((text) => Number(text) > 0)}
+          actions={actions}
+        />
       ) : null}
     </div>
   );
@@ -227,7 +141,7 @@ export function NonSegregationHelperForm({
   if (!bs4) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div className="stack">
       <label htmlFor="helper-bs4-situation" className="t-label">
         BS4 non-segregation situation
       </label>
@@ -253,12 +167,7 @@ export function NonSegregationHelperForm({
               id="btn-helper-bs4-apply"
               reading={result.reading}
               reason={`BS4 situation: ${result.situationId}`}
-              rivals={actions.rivalsFor(result.reading.code)}
-              kept={actions.isKept(result.reading.code)}
-              onApply={actions.onApply}
-              onReplace={actions.onReplace}
-              onKeep={actions.onKeep}
-              onReconsider={actions.onReconsider}
+              actions={actions}
             />
           ) : (
             <span className="t-caption">BS4 does not apply in this situation.</span>

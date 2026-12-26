@@ -7,7 +7,7 @@ function Row({ row }: { row: TableLine }) {
   return (
     <li className={row.met ? 'table-line met' : 'table-line'}>
       <span>{row.text}</span>
-      <span className="t-caption">
+      <span className="table-need t-caption">
         {row.met ? <strong>Met</strong> : row.needs.map(need => `${need.held} of ${need.asked}`).join(' + ')}
       </span>
       {row.notes.map(note => <span key={note} className="t-caption table-note">{note}</span>)}
@@ -19,8 +19,10 @@ function Group({ group }: { group: TableGroup }) {
   return (
     <details id={`table-group-${group.classKey}`} open={group.met > 0}>
       <summary>
-        <span className={`class-badge ${group.classKey}`}>{group.label}</span>
-        <span className="t-caption"> {group.met} of {group.rows.length} rows met</span>
+        <span className="row-nowrap">
+          <span className={`class-badge ${group.classKey}`}>{group.label}</span>
+          <span className="t-caption">{group.met} of {group.rows.length} rows met</span>
+        </span>
       </summary>
       <ul className="table-lines">{group.rows.map(row => <Row key={row.text} row={row} />)}</ul>
     </details>

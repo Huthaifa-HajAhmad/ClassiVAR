@@ -8,7 +8,7 @@ import {
   MAX_INTERP_WIDTH,
   MIN_INTERP_WIDTH,
 } from '../lib/workspaceLayout';
-import { IconPanelRightClose, IconPanelRightOpen } from './Icons';
+import { IconPanelRightOpen } from './Icons';
 import { ResultPanel } from './ResultPanel';
 
 interface InterpretationPaneProps {
@@ -106,18 +106,6 @@ export function InterpretationPane({
       <div id="interpretation-pane" className="cv-panel interpretation-pane">
         <div className="interp-head">
           <span className="t-label">Live interpretation</span>
-          <button
-            id="btn-collapse-interp"
-            type="button"
-            className="btn quiet sm"
-            aria-expanded={!collapsed}
-            aria-controls="interpretation-pane"
-            aria-label="Collapse interpretation panel"
-            onClick={() => onCollapsedChange(true)}
-            title="Collapse panel"
-          >
-            <IconPanelRightClose size={15} />
-          </button>
         </div>
 
         <ResultPanel

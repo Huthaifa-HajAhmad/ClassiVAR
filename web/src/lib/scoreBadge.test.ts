@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tool } from '../generated/lookup';
 import { resetCustomRules, setCustomRules } from '../reviewEngine';
 import { builtinRules } from '../test-fixtures/engineBytes';
-import { badgeForItem } from './scoreBadge';
+import { badgeForItem, scoreContext } from './scoreBadge';
 
 const scored = (tool: Tool, value: number, chosen: Tool | null = tool) =>
   badgeForItem({ measure: { kind: 'score', tool, value } }, chosen);
@@ -62,5 +62,17 @@ describe('badgeForItem', () => {
     expect(badgeForItem({ gene_link: { ...link, rating: 'red (low)', support: 'low' } })?.cls).toBe('panel-red');
     expect(badgeForItem({ gene_link: { ...link, rating: 'not rated', support: 'unknown' } })?.cls).toBe('neutral');
     expect(badgeForItem({})).toBeNull();
+  });
+
+  it('says what a score looks at, and when the loaded rules have no cut-off for it', () => {
+    const context = (tool: Tool) => scoreContext({ kind: 'score', tool, value: 0.5 });
+    const uncalibrated = 'No calibrated cut-off in the loaded rules: shown for context only.';
+    expect(context('revel')).toEqual({ looksAt: 'Protein effect', caveat: null });
+    expect(context('spliceai')).toEqual({ looksAt: 'Splicing', caveat: null });
+    expect(context('pangolin')).toEqual({ looksAt: 'Splicing', caveat: uncalibrated });
+    expect(context('popeve')).toEqual({ looksAt: 'Protein effect', caveat: uncalibrated });
+    expect(context('cadd')).toEqual({ looksAt: null, caveat: uncalibrated });
+    expect(scoreContext({ kind: 'frequency', value: 0 })).toEqual({ looksAt: null, caveat: null });
+    expect(scoreContext(undefined)).toEqual({ looksAt: null, caveat: null });
   });
 });

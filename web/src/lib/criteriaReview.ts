@@ -50,10 +50,25 @@ export function joinCodes(codes: readonly string[]): string {
   return `${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}`;
 }
 
-export function formatProgressWords(progress: ReviewProgress): string {
+function referenceWords(count: number): string {
+  if (count === 0) return '';
+  return `; ${count} more ${count === 1 ? 'is' : 'are'} for reference only`;
+}
+
+/** `referenceCount` is the criteria that are listed but are not part of the review. */
+export function formatProgressWords(progress: ReviewProgress, referenceCount = 0): string {
   if (progress.total === 0) return 'Reference only';
-  if (progress.deferred === 0) return `${progress.reviewed} of ${progress.total} reviewed`;
-  return `${progress.reviewed} of ${progress.total} reviewed, ${progress.deferred} deferred`;
+  const deferred = progress.deferred === 0 ? '' : `, ${progress.deferred} deferred`;
+  return `${progress.reviewed} of ${progress.total} reviewed${deferred}${referenceWords(referenceCount)}`;
+}
+
+/** `points` are the engine's points for each strength; benign ones are negative. */
+export function isAboveDefault(
+  points: Partial<Record<string, number>> | undefined,
+  strength: string,
+  defaultStrength: string,
+): boolean {
+  return Math.abs(points?.[strength] ?? 0) > Math.abs(points?.[defaultStrength] ?? 0);
 }
 
 export function detailToCriterion(detail: CriterionDetail): Criterion {

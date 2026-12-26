@@ -18,6 +18,15 @@ export const PROVENANCE_LABELS: Record<ValueProvenance, string> = {
   confirmed: 'Confirmed',
 };
 
+export const INHERITANCE_LABELS: Record<Inheritance, string> = {
+  autosomal_dominant: 'Autosomal dominant',
+  autosomal_recessive: 'Autosomal recessive',
+  x_linked: 'X-linked',
+  semidominant: 'Semidominant',
+  mitochondrial: 'Mitochondrial',
+  unknown: 'Unknown',
+};
+
 export interface GeneSuggestion {
   symbol: string;
   source: string;

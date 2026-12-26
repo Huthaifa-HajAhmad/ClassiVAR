@@ -141,7 +141,7 @@ export function CriterionEditor({
       ) : null}
 
       <StrengthField criterion={criterion} detail={detail} value={strength} onChange={setStrength} />
-      <ReasonField code={criterion.code} value={reason} onChange={setReason} />
+      <ReasonField criterion={criterion} detail={detail} strength={strength} value={reason} onChange={setReason} />
 
       {sourceRecord ? <SourceLine source={sourceRecord} /> : null}
 
@@ -151,7 +151,7 @@ export function CriterionEditor({
         </div>
       ) : null}
 
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
+      <div className="row end">
         <button
           id={`btn-cancel-${criterion.code}`}
           type="button"
@@ -160,7 +160,7 @@ export function CriterionEditor({
         >
           Cancel
         </button>
-        <button id={`btn-apply-${criterion.code}`} type="submit" className="btn primary sm">
+        <button id={`btn-apply-${criterion.code}`} type="submit" className="btn secondary sm">
           Apply {criterion.code}
         </button>
       </div>

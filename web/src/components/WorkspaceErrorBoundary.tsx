@@ -25,7 +25,7 @@ export class WorkspaceErrorBoundary extends Component<
   override render() {
     if (this.state.message) {
       return (
-        <main id="main-content" className="cv-panel" style={{ padding: '24px' }}>
+        <main id="main-content" className="cv-panel page-body">
           <div className="notice warning" role="alert">
             <strong>This view hit an unexpected error</strong>
             <span>{this.state.message}</span>

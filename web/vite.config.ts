@@ -31,7 +31,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
-    css: false,
+    // spacingGrid.test.ts reads the style sheets; with false they would arrive empty.
+    css: true,
     // Many tests click through several steps with the real engine; 5 s is too short on a busy computer.
     testTimeout: 20_000,
   },

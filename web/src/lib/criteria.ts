@@ -6,6 +6,7 @@ export {
   detailToCriterion,
   dropSettledKeeps,
   formatProgressWords,
+  isAboveDefault,
   joinCodes,
   replaceWithReading,
   safeSourceUrl,

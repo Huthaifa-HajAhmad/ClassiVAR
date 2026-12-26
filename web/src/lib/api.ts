@@ -16,7 +16,7 @@ export const ENDPOINT_LABELS: Record<LookupEndpoint, string> = {
   g2p: 'Gene2Phenotype',
   'panelapp-uk': 'PanelApp England',
   'panelapp-au': 'PanelApp Australia',
-  cspec: 'ClinGen CSPEC',
+  cspec: 'ClinGen gene rules (CSPEC)',
   gnomad: 'gnomAD v4.1',
   protvar: 'EMBL-EBI ProtVar',
   vep: 'Ensembl VEP (REVEL, SpliceAI & PubMed)',
@@ -167,6 +167,34 @@ export function describeOutboundQuery(
   return { endpoint, provider, valueType, value: trimmed, build, summary };
 }
 
+function notReachable(endpoint: LookupEndpoint): string {
+  return (
+    `${ENDPOINT_LABELS[endpoint]} lookup failed: the lookup service is not reachable. ` +
+    'Nothing was looked up and your case is unchanged. Try again. ' +
+    '(Developers: start it with cargo run -p classivar-api.)'
+  );
+}
+
+/** A proxy in front of a service that does not answer sends these without a readable body. */
+const NO_ANSWER_STATUSES = new Set([500, 502, 503, 504]);
+
+function unreadableMessage(endpoint: LookupEndpoint, status: number): string {
+  return NO_ANSWER_STATUSES.has(status)
+    ? notReachable(endpoint)
+    : `${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${status} (unreadable response).`;
+}
+
+/** The body of an answer, or undefined when it is not JSON. */
+async function readPayload(response: Response, signal: AbortSignal | undefined): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    // Leaving the page can stop the request while its answer still arrives. That is not a failure.
+    signal?.throwIfAborted();
+    return undefined;
+  }
+}
+
 export async function performLookup(
   endpoint: LookupEndpoint,
   query: string,
@@ -203,24 +231,13 @@ export async function performLookup(
       cache: 'no-store',
       signal,
     });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw err;
-    }
-    const label = ENDPOINT_LABELS[endpoint];
-    return recordFailure(
-      `${label} lookup failed because the server could not be reached. Check that the ClassiVAR backend is running and try again.`,
-    );
+  } catch {
+    signal?.throwIfAborted();
+    return recordFailure(notReachable(endpoint));
   }
 
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    return recordFailure(
-      `${ENDPOINT_LABELS[endpoint]} lookup failed with HTTP ${response.status} (unreadable response).`,
-    );
-  }
+  const payload = await readPayload(response, signal);
+  if (payload === undefined) return recordFailure(unreadableMessage(endpoint, response.status));
 
   if (
     typeof payload === 'object' &&

@@ -56,7 +56,7 @@ describe('Values found by a lookup', () => {
         ba1Exception={false}
         review={{ decisions: {}, facts: {}, ...(tool ? { prediction_tool: tool } : {}) }}
         found={{ population: findings, predictors: findings, 'variant-type': [] }}
-        actions={{ rivalsFor: () => [], isKept: () => false, onApply, onReplace: vi.fn(), onKeep: vi.fn(), onReconsider: vi.fn(), onChooseTool: setTool }}
+        actions={{ rivalsFor: () => [], isKept: () => false, appliedStrength: () => undefined, onApply, onReplace: vi.fn(), onKeep: vi.fn(), onReconsider: vi.fn(), onChooseTool: setTool }}
       />
     );
   }

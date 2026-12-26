@@ -42,17 +42,17 @@ function makeCase(overrides: Partial<CaseFile> = {}): CaseFile {
 
 function Harness({ initial }: { initial: CaseFile }) {
   const [caseFile, setCaseFile] = useState(initial);
-  const [feedback, setFeedback] = useState('');
+  const [kept, setKept] = useState('');
   return (
     <div>
-      {feedback ? <div data-testid="feedback">{feedback}</div> : null}
+      <button id="test-undo" type="button" onClick={() => setCaseFile(initial)}>Undo</button>
+      <div data-testid="kept">{kept}</div>
       <div data-testid="today-count">{caseFile.today.length}</div>
       <div data-testid="obs-count">{caseFile.review?.observations?.length ?? 0}</div>
       <LabReportsSection
         caseFile={caseFile}
         onChange={setCaseFile}
-        onKeepLookup={() => setFeedback('Kept observation')}
-        onFeedback={setFeedback}
+        onKeepLookup={() => setKept('Kept observation')}
       />
     </div>
   );
@@ -92,11 +92,12 @@ describe('LabReportsSection structured ClinVar workflow', () => {
 
     await user.click(document.getElementById('btn-lookup-clinvar')!);
 
-    // All 4 submissions displayed with accession, review status, rule status pill, unknown date/inheritance, and unclassified status.
+    // The labs' classes carry the rule status once, in the section header, not on each row.
     expect(await screen.findByText('SCV000271320')).toBeInTheDocument();
+    expect(screen.getByText('Classes as the labs reported them. ClassiVAR does not score them.')).toBeInTheDocument();
+    expect(screen.getAllByText('UNVERIFIED rules v0.19.0-draft')).toHaveLength(1);
     for (const sub of BRCA1_VCV17677_SUBMISSIONS) {
-      const card = screen.getByText(sub.accession).closest('.cv-card');
-      expect(card).toHaveTextContent('UNVERIFIED rules v0.19.0-draft');
+      expect(screen.getByText(sub.accession).closest('.clinvar-row')).not.toHaveTextContent('UNVERIFIED');
     }
     expect(screen.getByText('SCV007449512')).toBeInTheDocument();
     expect(screen.getByText('SCV000086949')).toBeInTheDocument();
@@ -130,7 +131,7 @@ describe('LabReportsSection structured ClinVar workflow', () => {
 
     // Imported into caseFile.records with provenance, zero counted criteria in today.
     await waitFor(() => {
-      expect(screen.getByTestId('feedback')).toHaveTextContent(/Imported 1 record/i);
+      expect(screen.getByText(/Imported 1 record/i)).toHaveAttribute('role', 'status');
     });
     expect(screen.getByTestId('today-count')).toHaveTextContent('0');
     expect(screen.getByRole('heading', { name: /Lab reports \(1\)/i })).toBeInTheDocument();
@@ -139,13 +140,14 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     expect(screen.getByLabelText(/Select .*SCV000271320.* for import/i)).toBeDisabled();
     expect(screen.getAllByText(/^Already imported$/i).length).toBeGreaterThanOrEqual(2);
 
-    // Explicit curator reconstruction decision creates a reconstructed observation without counting today criteria.
+    // A note on the lab's reasoning is kept as an observation and counts nothing.
+    expect(screen.getByRole('button', { name: /Add a note on the lab's reasoning/ })).toBeInTheDocument();
     await user.click(document.getElementById('btn-reconstruct-record-0')!);
     await user.type(
-      screen.getByLabelText(/Reconstructed rationale/i),
+      screen.getByLabelText(/What the lab argued/i),
       'Lab narrative describes founder cases and LOF frameshift.',
     );
-    await user.click(screen.getByLabelText(/I am recording a curator reconstruction/i));
+    await user.click(screen.getByLabelText(/This is my own note/i));
     await user.click(document.getElementById('btn-save-reconstruction-0')!);
 
     expect(screen.getByTestId('obs-count')).toHaveTextContent('1');
@@ -187,13 +189,11 @@ describe('LabReportsSection structured ClinVar workflow', () => {
 
   it('bounds manual lab condition, disables add at record cap, and keeps inputs when onChange rejects', async () => {
     const user = userEvent.setup();
-    const onFeedback = vi.fn();
     render(
       <LabReportsSection
         caseFile={makeCase()}
         onChange={() => 'Rejected by engine'}
         onKeepLookup={vi.fn()}
-        onFeedback={onFeedback}
       />,
     );
     await user.click(document.getElementById('btn-toggle-manual-lab')!);
@@ -201,7 +201,7 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     await user.type(document.getElementById('lab-condition-input')!, 'C'.repeat(210));
     await user.click(document.getElementById('btn-add-record')!);
     expect(document.getElementById('lab-name-input')).toHaveValue('Lab X');
-    expect(onFeedback).not.toHaveBeenCalledWith('Lab report saved as a record for comparison.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Rejected by engine');
 
     const fullRecords = Array.from({ length: 30 }, (_, i) => ({
       label: `Lab ${i}`,
@@ -214,7 +214,6 @@ describe('LabReportsSection structured ClinVar workflow', () => {
         caseFile={makeCase({ records: fullRecords })}
         onChange={vi.fn()}
         onKeepLookup={vi.fn()}
-        onFeedback={vi.fn()}
       />,
     );
     const toggles = document.querySelectorAll('#btn-toggle-manual-lab');
@@ -222,12 +221,22 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     expect(document.querySelectorAll('#btn-add-record')[1]).toBeDisabled();
   });
 
+  it.each(['btn-remove-record-0', 'test-undo'])('drops the "saved" note when the lab report goes away: %s', async (button) => {
+    const user = userEvent.setup();
+    render(<Harness initial={makeCase()} />);
+    await user.click(document.getElementById('btn-toggle-manual-lab')!);
+    await user.type(document.getElementById('lab-name-input')!, 'Lab X');
+    await user.click(document.getElementById('btn-add-record')!);
+    expect(screen.getByText(/Lab report saved/)).toBeInTheDocument();
+    await user.click(document.getElementById(button)!);
+    expect(screen.queryByText(/Lab report saved/)).not.toBeInTheDocument();
+  });
+
   it('keeps the year of a report from before 2000 and refuses an impossible year', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn<(next: CaseFile) => string | null>(() => null);
-    const onFeedback = vi.fn();
     render(
-      <LabReportsSection caseFile={makeCase()} onChange={onChange} onKeepLookup={vi.fn()} onFeedback={onFeedback} />,
+      <LabReportsSection caseFile={makeCase()} onChange={onChange} onKeepLookup={vi.fn()} />,
     );
     await user.click(document.getElementById('btn-toggle-manual-lab')!);
     await user.type(document.getElementById('lab-name-input')!, 'Lab X');
@@ -236,7 +245,7 @@ describe('LabReportsSection structured ClinVar workflow', () => {
     await user.type(year, '195');
     fireEvent.submit(year.closest('form')!);
     expect(onChange).not.toHaveBeenCalled();
-    expect(onFeedback).toHaveBeenCalledWith(expect.stringContaining('Enter a report year between'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a report year between');
 
     await user.clear(year);
     await user.type(year, '1995.7');

@@ -30,7 +30,7 @@ describe('ReportComparison', () => {
 
   it('says how the class differs from the latest report, with the rule status and each change', () => {
     show(caseWith([withoutCriteria, withCriteria]));
-    const card = screen.getByRole('region', { name: 'Why today differs from an earlier report' });
+    const card = screen.getByRole('region', { name: 'Today compared with an earlier report' });
     expect(card).toHaveTextContent('Higher class today');
     expect(card).toHaveTextContent('Lab from 2020');
     expect(card).toHaveTextContent(STATUS);

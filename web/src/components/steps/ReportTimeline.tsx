@@ -1,60 +1,16 @@
-import { useState } from 'react';
 import { tryReportHistory, type ReportHistoryScore } from '../../reviewEngine';
 import { compareConditions } from '../../lib/caseHelpers';
-import { CLASS_LABELS, formatPoints } from '../../lib/format';
+import { CLASS_LABELS, classKeyFromLabel, formatPoints } from '../../lib/format';
 import { formatStrength } from '../../lib/criteria';
-import type { Applied, CaseFile, Criterion, SavedRecord, Strength } from '../../lib/types';
+import type { CaseFile, Criterion, SavedRecord } from '../../lib/types';
 import { RuleStatusPill } from '../RuleStatusPill';
-
-type Score = ReportHistoryScore;
+import { ReportReconstruction } from './ReportReconstruction';
 
 interface Props {
   file: CaseFile;
   status: string;
   list: Criterion[];
   commit: (next: CaseFile) => string | null;
-}
-
-function Reconstruction({ record, list, index, update }: {
-  record: SavedRecord;
-  list: Criterion[];
-  index: number;
-  update: (items: Applied[]) => string | null;
-}) {
-  const [choice, setChoice] = useState('');
-  const [strength, setStrength] = useState<Strength | ''>('');
-  const rule = list.find(c => c.code === choice);
-  return <details className="reconstruction">
-    <summary>Reconstruct this report</summary>
-    <p>Enter only evidence you can justify. This edits the earlier record and leaves today's evidence unchanged.</p>
-    {record.criteria.map(item => <div className="row" key={item.code}>
-      {item.code} · {formatStrength(item.strength)}
-      <button id={`remove-prior-${index}-${item.code}`} className="btn sm"
-        onClick={() => update(record.criteria.filter(row => row !== item))}>Remove {item.code}</button>
-    </div>)}
-    <div className="row">
-      <label>Criterion<select className="input" value={choice}
-        onChange={event => { setChoice(event.target.value); setStrength(''); }}>
-        <option value="">Choose criterion</option>
-        {list.filter(c => !record.criteria.some(item => item.code === c.code))
-          .map(c => <option key={c.code}>{c.code}</option>)}
-      </select></label>
-      <label>Recorded strength<select className="input" value={strength}
-        onChange={event => setStrength(event.target.value as Strength)}>
-        <option value="">Choose strength</option>
-        {rule?.recordedStrengths.map(s => <option key={s} value={s}>
-          {formatStrength(s)}{rule.strengths.includes(s) ? '' : " (above today's limit)"}
-        </option>)}
-      </select></label>
-      <button className="btn sm" id={`add-prior-${index}`} disabled={!rule || !strength}
-        onClick={() => {
-          if (strength && update([...record.criteria, { code: choice, strength }]) === null) {
-            setChoice('');
-            setStrength('');
-          }
-        }}>Add to earlier report</button>
-    </div>
-  </details>;
 }
 
 function Comparison({ file, record }: { file: CaseFile; record: SavedRecord }) {
@@ -76,13 +32,50 @@ function Comparison({ file, record }: { file: CaseFile; record: SavedRecord }) {
   </>;
 }
 
-function ScoreDetails({ score }: { score: Score }) {
+function Reconstructed({ score, status }: { score: ReportHistoryScore; status: string }) {
   if (!score) return <p>No earlier criteria entered.</p>;
   if ('error' in score) return <p role="alert">{score.error}</p>;
+  const key = classKeyFromLabel(score.classification);
   return <>
-    <p>Reconstructed · {score.classification ?? 'No class available'} · {formatPoints(score.points)} points</p>
+    <div className="row baseline">
+      {key ? <span className={`class-badge ${key}`}>{score.classification}</span> : <span>No class available</span>}
+      <span><span className="t-figure">{formatPoints(score.points)}</span> points</span>
+      <RuleStatusPill status={status} />
+    </div>
     <p className="t-caption">{score.reasons.join(' ')}</p>
   </>;
+}
+
+function ReportCard({ file, status, list, commit, record, index, score }: Props & {
+  record: SavedRecord;
+  index: number;
+  score: ReportHistoryScore;
+}) {
+  return <article className="cv-card">
+    <h3 className="t-heading">{record.year ?? 'Date unknown'} · {record.label}</h3>
+    <dl className="report-facts">
+      <dt className="t-label">Reported</dt>
+      <dd>{record.class ? CLASS_LABELS[record.class] : 'Class not stated'} {record.reported_tier}</dd>
+      <dt className="t-label">Reconstructed</dt>
+      <dd><Reconstructed score={score} status={status} /></dd>
+      <dt className="t-label">Condition</dt>
+      <dd>
+        <p>{record.condition?.name || 'Condition unknown'} · {record.condition?.mondo || 'No MONDO identifier'}</p>
+        <Comparison file={file} record={record} />
+      </dd>
+      <dt className="t-label">Criteria</dt>
+      <dd>{record.criteria.length ? record.criteria.map(c => `${c.code} (${formatStrength(c.strength)})`).join(', ') : 'None entered'}</dd>
+    </dl>
+    {record.source && <div className="row">
+      <span className="t-caption">{record.source.accession} · {record.source.review_status}</span>
+      {record.source.pubmed_ids?.map(id =>
+        <a key={id} className="inline-link t-caption" href={`https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(id)}/`}
+          target="_blank" rel="noreferrer">PubMed {id}</a>)}
+    </div>}
+    <ReportReconstruction record={record} index={index} list={list} update={criteria => commit({
+      ...file, records: file.records.map(r => r === record ? { ...r, criteria } : r),
+    })} />
+  </article>;
 }
 
 export function ReportTimeline({ file, status, list, commit }: Props) {
@@ -90,8 +83,8 @@ export function ReportTimeline({ file, status, list, commit }: Props) {
   const result = tryReportHistory(file);
   if (!result.ok) {
     return (
-      <section className="section">
-        <h2 className="t-heading">Report timeline</h2>
+      <section className="report-timeline" aria-labelledby="report-timeline-title">
+        <h2 id="report-timeline-title" className="t-heading">Report timeline</h2>
         <div className="notice warning" role="alert">
           Could not score report history: {result.error}
         </div>
@@ -101,27 +94,9 @@ export function ReportTimeline({ file, status, list, commit }: Props) {
   const scores = result.scores;
   const rows = file.records.map((record, index) => ({ record, index }));
   rows.sort((a, b) => String(a.record.year ?? 'z').localeCompare(String(b.record.year ?? 'z')));
-  return <section className="section">
-    <h2 className="t-heading">Report timeline</h2>
-    {rows.map(({ record, index }) => <article key={index} className="cv-card">
-      <div className="row">
-        <strong>{record.year ?? 'Date unknown'} · {record.label}</strong>
-        <RuleStatusPill status={status} />
-      </div>
-      <p>{record.condition?.name || 'Condition unknown'} · {record.condition?.mondo || 'No MONDO identifier'}</p>
-      <p>Reported · {record.class ? CLASS_LABELS[record.class] : 'Class not stated'} {record.reported_tier}</p>
-      <ScoreDetails score={scores[index] ?? null} />
-      <Comparison file={file} record={record} />
-      <p>{record.criteria.map(c => `${c.code} (${formatStrength(c.strength)})`).join(', ')}</p>
-      {record.source && <div className="row">
-        <span>{record.source.accession} · {record.source.review_status}</span>
-        {record.source.pubmed_ids?.map(id =>
-          <a key={id} href={`https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(id)}/`}
-            target="_blank" rel="noreferrer">PubMed {id}</a>)}
-      </div>}
-      <Reconstruction record={record} index={index} list={list} update={criteria => commit({
-        ...file, records: file.records.map(r => r === record ? { ...r, criteria } : r),
-      })} />
-    </article>)}
+  return <section className="report-timeline" aria-labelledby="report-timeline-title">
+    <h2 id="report-timeline-title" className="t-heading">Report timeline</h2>
+    {rows.map(({ record, index }) => <ReportCard key={index} file={file} status={status} list={list}
+      commit={commit} record={record} index={index} score={scores[index] ?? null} />)}
   </section>;
 }

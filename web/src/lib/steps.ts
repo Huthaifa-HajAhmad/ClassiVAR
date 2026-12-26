@@ -1,4 +1,5 @@
-import type { StepId } from './types';
+import { classKeyFromLabel } from './format';
+import type { Assessment, CaseFile, StepId } from './types';
 
 export interface StepDef {
   id: StepId;
@@ -14,35 +15,35 @@ export const STEPS: readonly [StepDef, ...StepDef[]] = [
     number: 1,
     name: 'Variant',
     question: 'Which variant are you reviewing?',
-    journeyHint: 'Verify against Allele Registry & prefetch linked sources',
+    journeyHint: 'Enter the variant and confirm which one it is',
   },
   {
     id: 'condition',
     number: 2,
     name: 'Condition & gene',
     question: 'Which condition, and does the gene cause it?',
-    journeyHint: 'Review prefetched ClinGen, G2P, PanelApp & CSPEC curations',
+    journeyHint: 'Name the condition and say whether the gene causes it',
   },
   {
     id: 'evidence',
     number: 3,
     name: 'Evidence',
     question: 'What is known about this variant?',
-    journeyHint: 'Inspect gnomAD v4.1, ProtVar, VEP & structured ClinVar reports',
+    journeyHint: 'Read what public sources and laboratories report',
   },
   {
     id: 'criteria',
     number: 4,
     name: 'Criteria',
     question: 'Which ACMG/AMP criteria apply?',
-    journeyHint: 'Suggested, Guided, or All criteria — switch anytime',
+    journeyHint: 'Choose the ACMG/AMP criteria that apply',
   },
   {
     id: 'result',
     number: 5,
     name: 'Result',
     question: 'How does the evidence add up?',
-    journeyHint: 'The class, points, reasons, simulations & comparison',
+    journeyHint: 'See the class, the points and the reasons',
   },
 ];
 
@@ -59,6 +60,17 @@ export interface CaseStepFacts {
   totalCriteria: number;
   counted: number;
   classSummary: string;
+}
+
+export const GENE_HELD_NOTE = 'Held at VUS: gene link doubtful';
+
+/** The points reach a pathogenic class, but the doubtful gene link keeps the class shown at VUS. */
+export function heldForGeneLink(caseFile: Pick<CaseFile, 'gene_decision'>, assessment: Assessment): boolean {
+  return (
+    caseFile.gene_decision === 'not_established' &&
+    classKeyFromLabel(assessment.classification) === 'vus' &&
+    assessment.points >= assessment.classMinPoints.likelyPathogenic
+  );
 }
 
 export function stepById(id: StepId): StepDef {

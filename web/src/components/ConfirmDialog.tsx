@@ -81,10 +81,10 @@ export function ConfirmDialog({
         <h2 id="confirm-dialog-title" className="t-heading">
           {title}
         </h2>
-        <p id="confirm-dialog-body" className="t-body" style={{ color: 'var(--muted-foreground)' }}>
+        <p id="confirm-dialog-body" className="t-body muted">
           {body}
         </p>
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="row end">
           <button
             ref={cancelRef}
             id="btn-confirm-cancel"

@@ -128,7 +128,8 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
     render(<Harness />);
 
     expect(screen.getByText('REVEL (gnomAD v4.1)')).toBeInTheDocument();
-    expect(screen.getAllByText(/hidden until you choose one prediction tool/)).toHaveLength(2);
+    expect(screen.getAllByText('Hidden')).toHaveLength(2);
+    expect(screen.getAllByText(/stay hidden until you choose one prediction tool/)).toHaveLength(1);
     expect(screen.queryByText(/0\.828|0\.25|PP3 (Supporting|Moderate)/)).not.toBeInTheDocument();
     // Keeping a hidden score as an observation would show it.
     expect(screen.getAllByRole('button', { name: 'Keep as observation' })).toHaveLength(1);
@@ -190,11 +191,17 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
       />,
     );
 
+    expect(document.getElementById('evidence-hgvs-input')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Look up another variant' }));
     const hgvsInput = document.getElementById('evidence-hgvs-input')!;
     await user.clear(hgvsInput);
     await user.type(hgvsInput, 'NC_000017.11:g.43057065dup');
     const statuses = [...document.querySelectorAll('#background-retrieval-section .status-chip')].map((chip) => chip.textContent);
-    expect(statuses.slice(0, 3)).toEqual(['gnomAD v4.1Ready', 'ProtVar—', 'REVEL & SpliceAIReady']);
+    expect(statuses.slice(0, 3)).toEqual([
+      'gnomAD v4.1Not checked yet',
+      'ProtVarNot available for this variant',
+      'REVEL & SpliceAINot checked yet',
+    ]);
     expect(document.getElementById('btn-lookup-protvar')).toBeNull();
     expect(screen.getByText(/ProtVar covers single-base changes only/i)).toBeInTheDocument();
 
@@ -216,5 +223,61 @@ describe('EvidenceStep public source retrieval, ProtVar/gnomAD, and empty states
         }),
       }),
     );
+  });
+
+  it('puts the case reports before the ClinVar list and says plainly what was not checked yet', () => {
+    render(<EvidenceStep caseFile={REAL_RYR1_CASE} assessment={EMPTY_ASSESSMENT} onChange={vi.fn()} onGoTo={vi.fn()} />);
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      'Public source status',
+      'Variant annotations',
+      expect.stringMatching(/^Observations/),
+      expect.stringMatching(/^Lab reports/),
+      'ClinVar submissions',
+    ]);
+    expect(document.querySelector('.status-chip strong')).toHaveTextContent('Not checked yet');
+    expect(document.querySelectorAll('.btn.primary')).toHaveLength(1);
+  });
+
+  it('keeps a failed refresh visible in the status section although older results are still held', async () => {
+    const user = userEvent.setup();
+    const answer = { ok: true, source: 'gnomAD v4.1', fetched_on: '2026-12-22', data: [] };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => answer })
+      .mockRejectedValueOnce(new TypeError('down'));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<EvidenceStep caseFile={REAL_RYR1_CASE} assessment={EMPTY_ASSESSMENT} onChange={vi.fn()} onGoTo={vi.fn()} />);
+    await user.click(document.getElementById('btn-lookup-gnomad')!);
+    await user.click(document.getElementById('btn-refresh-gnomad')!);
+    await waitFor(() => expect(document.getElementById('btn-bg-retry-gnomad')).not.toBeNull());
+    const status = document.getElementById('background-retrieval-section')!;
+    expect(status.querySelector('.status-chip.failed')).toHaveTextContent('Failed');
+  });
+
+  it('lets two failed sources be retried at the same time', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('down')));
+    render(<EvidenceStep caseFile={REAL_RYR1_CASE} assessment={EMPTY_ASSESSMENT} onChange={vi.fn()} onGoTo={vi.fn()} />);
+    await user.click(document.getElementById('btn-background-retrieve')!);
+    await waitFor(() => expect(document.getElementById('btn-bg-retry-vep')).not.toBeNull());
+
+    const answers: Array<() => void> = [];
+    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('stopped', 'AbortError')));
+      answers.push(() => resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, source: 'Public Source', fetched_on: '2026-12-22', data: [] }),
+      }));
+    })));
+    await user.click(document.getElementById('btn-bg-retry-gnomad')!);
+    await user.click(document.getElementById('btn-bg-retry-vep')!);
+    answers.forEach((answer) => answer());
+
+    const status = document.getElementById('background-retrieval-section')!;
+    await waitFor(() => expect(status).not.toHaveTextContent('Checking…'));
+    expect(document.getElementById('btn-bg-retry-gnomad')).toBeNull();
+    expect(document.getElementById('btn-bg-retry-vep')).toBeNull();
   });
 });

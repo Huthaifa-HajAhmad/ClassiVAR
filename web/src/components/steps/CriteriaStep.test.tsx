@@ -2,62 +2,16 @@ import { frequencyItem, scoreItem } from '../../test-fixtures/lookupItems';
 import { builtinRules, engineBytes } from '../../test-fixtures/engineBytes';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLookupCache, performLookup } from '../../lib/api';
-import initWasm, {
-  assess_case_json,
-  criteria_json,
-  new_case_json,
-} from '../../pkg/classivar_wasm.js';
+import initWasm from '../../pkg/classivar_wasm.js';
 import {
   resetCustomRules,
   setCustomRulesForCase,
   validateCustomRules,
 } from '../../reviewEngine';
-import type { Assessment, CaseFile, Criterion } from '../../lib/types';
-import { CriteriaStep } from './CriteriaStep';
-
-function wasmNewCase(): CaseFile {
-  return JSON.parse(new_case_json('2026-12-21')) as CaseFile;
-}
-
-function wasmCriteria(): Criterion[] {
-  return JSON.parse(criteria_json()) as Criterion[];
-}
-
-function wasmAssess(file: CaseFile): Assessment {
-  return JSON.parse(assess_case_json(JSON.stringify(file))) as Assessment;
-}
-
-function Harness({
-  initial,
-  onCaseChange,
-}: {
-  initial: CaseFile;
-  onCaseChange?: (next: CaseFile) => void;
-}) {
-  const [caseFile, setCaseFile] = useState(initial);
-  const assessment = wasmAssess(caseFile);
-  return (
-    <CriteriaStep
-      caseFile={caseFile}
-      criteriaList={wasmCriteria()}
-      assessment={assessment}
-      onTryChange={(next) => {
-        try {
-          wasmAssess(next);
-          setCaseFile(next);
-          onCaseChange?.(next);
-          return null;
-        } catch (err) {
-          return err instanceof Error ? err.message : String(err);
-        }
-      }}
-      onGoTo={vi.fn()}
-    />
-  );
-}
+import type { CaseFile } from '../../lib/types';
+import { CriteriaHarness as Harness, wasmNewCase } from '../../test-fixtures/criteriaHarness';
 
 describe('CriteriaStep (real WASM Phase 5)', () => {
   beforeAll(async () => {
@@ -94,7 +48,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
 
     await user.click(screen.getByRole('button', { name: /^all criteria$/i }));
     expect(screen.getByText(/Deferred · still open/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 of 26 reviewed, 1 deferred/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 of 26 reviewed, 1 deferred; 2 more are for reference only/i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
@@ -272,9 +226,8 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
       />,
     );
 
-    expect(screen.getByText(/Retrieved reference \(not auto-counted\)/i)).toBeInTheDocument();
     expect(screen.getByText(/1 of 1461264 alleles/i)).toBeInTheDocument();
-    expect(screen.getByText('gnomAD v4.1 exomes')).toBeInTheDocument();
+    expect(screen.getAllByText('gnomAD v4.1 exomes')).toHaveLength(1);
     expect(screen.queryByText(/^gnomAD v4\.1$/)).toBeNull();
     await user.click(document.getElementById('btn-criteria-suggested')!);
     expect(screen.getByText(/2 prediction scores found/)).toBeInTheDocument();
@@ -290,7 +243,7 @@ describe('CriteriaStep (real WASM Phase 5)', () => {
     expect(screen.getByText(/0\.8583 \(PATHOGENIC\)/i)).toBeInTheDocument();
     expect(screen.queryByText('PP3 Supporting')).not.toBeInTheDocument();
     await user.click(document.getElementById('btn-criteria-suggested')!);
-    expect(screen.getByText(/Retrieved reference \(not auto-counted\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Found by the public sources \(not counted\)/i)).toBeInTheDocument();
     expect(screen.getByText(/0 counted — not confidence in a class/i)).toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

@@ -111,18 +111,17 @@ export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelP
   return (
     <section
       className="cv-card"
-      style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px 14px' }}
       aria-label="Custom rule file loader"
     >
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+      <div className="split">
+        <div className="stack-1">
           <strong className="t-label">
             Active rules: {meta.id} v{meta.version}
             {meta.isCustom ? ' (custom)' : ' (built-in)'}
           </strong>
           <span className="t-caption">{meta.statusLabel}</span>
         </div>
-        <div className="row" style={{ gap: '6px' }}>
+        <div className="row">
           {meta.isCustom ? (
             <button
               id="btn-reset-rules"
@@ -146,7 +145,7 @@ export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelP
       </div>
 
       {open ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="stack">
           <p className="t-caption">
             Load a TOML rule file validated by the Rust engine against the current case before
             switching. Files marked reviewed require complete human sign-offs matching SHA-256.
@@ -199,7 +198,7 @@ export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelP
               {message}
             </div>
           ) : null}
-          <div className="row" style={{ justifyContent: 'flex-end', gap: '8px' }}>
+          <div className="row end">
             <button
               id="btn-validate-custom-rules"
               type="button"
@@ -212,7 +211,7 @@ export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelP
             <button
               id="btn-load-custom-rules"
               type="button"
-              className="btn primary sm"
+              className="btn secondary sm"
               disabled={!rulesText.trim()}
               onClick={handleLoad}
             >

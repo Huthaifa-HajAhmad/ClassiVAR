@@ -1,21 +1,10 @@
 import { MAX_CONDITION_CHARS, MAX_GENE_SYMBOL_CHARS } from '../../lib/caseHelpers';
-import { PROVENANCE_LABELS, type GeneSuggestion } from '../../lib/intake';
+import { INHERITANCE_LABELS, PROVENANCE_LABELS, type GeneSuggestion } from '../../lib/intake';
 import type { GeneDecision, Inheritance } from '../../lib/types';
+import { AreaStatus, type AreaStatusText } from './AreaStatus';
+import { GeneLinkQuestion } from './GeneLinkQuestion';
 
-const INHERITANCE_OPTIONS: readonly { value: Inheritance; short: string; label: string }[] = [
-  { value: 'autosomal_dominant', short: 'AD', label: 'Autosomal dominant' },
-  { value: 'autosomal_recessive', short: 'AR', label: 'Autosomal recessive' },
-  { value: 'x_linked', short: 'XL', label: 'X-linked' },
-  { value: 'semidominant', short: 'SD', label: 'Semidominant' },
-  { value: 'mitochondrial', short: 'MT', label: 'Mitochondrial' },
-  { value: 'unknown', short: 'Unknown', label: 'Unknown' },
-];
-
-const GENE_LINK_OPTIONS: readonly { value: GeneDecision; label: string }[] = [
-  { value: 'established', label: 'Established' },
-  { value: 'not_established', label: 'Doubtful' },
-  { value: 'not_decided', label: 'Not decided' },
-];
+const INHERITANCE_OPTIONS = Object.entries(INHERITANCE_LABELS) as [Inheritance, string][];
 
 interface ConditionFieldsSectionProps {
   conditionName: string;
@@ -25,6 +14,7 @@ interface ConditionFieldsSectionProps {
   gene: string;
   geneDecision: GeneDecision;
   geneSuggestions: GeneSuggestion[];
+  status: AreaStatusText | null;
   onUpdate: (patch: { name?: string; mondo?: string; inheritance?: Inheritance }) => void;
   onGeneChange: (raw: string, note?: string, recordNow?: boolean) => void;
   onGeneCommit: (raw: string) => void;
@@ -39,6 +29,7 @@ export function ConditionFieldsSection({
   gene,
   geneDecision,
   geneSuggestions,
+  status,
   onUpdate,
   onGeneChange,
   onGeneCommit,
@@ -68,27 +59,10 @@ export function ConditionFieldsSection({
             maxLength={MAX_GENE_SYMBOL_CHARS}
           />
         </div>
-
-        <div className="field-stack">
-          <span className="t-label">Gene causes condition?</span>
-          <div className="seg" role="group" aria-label="Gene-condition validity decision">
-            {GENE_LINK_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                id={`btn-gene-link-${opt.value}`}
-                type="button"
-                aria-pressed={geneDecision === opt.value}
-                onClick={() => onGeneDecisionChange(opt.value)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       {visibleGeneSuggestions.length > 0 ? (
-        <div className="row" style={{ gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="row">
           <span className="t-caption">Suggested gene:</span>
           {visibleGeneSuggestions.map((g, idx) => (
             <button
@@ -104,12 +78,7 @@ export function ConditionFieldsSection({
         </div>
       ) : null}
 
-      {geneDecision === 'not_established' ? (
-        <div className="notice warning" role="note">
-          Gene–disease validity is marked doubtful. Under ClassiVAR rules, a pathogenic class is
-          capped at Uncertain significance (VUS) without changing the underlying points.
-        </div>
-      ) : null}
+      <AreaStatus area="gene" status={status} />
 
       <div className="field-grid-2">
         <div className="field-stack">
@@ -142,6 +111,7 @@ export function ConditionFieldsSection({
             aria-label="MONDO condition identifier"
             aria-invalid={mondoInvalid || undefined}
           />
+          <span className="t-caption">MONDO is a standard id for a disease name.</span>
         </div>
       </div>
 
@@ -152,23 +122,20 @@ export function ConditionFieldsSection({
         </div>
       ) : null}
 
+      <AreaStatus area="condition" status={status} />
+
       <div className="field-stack">
         <span className="t-label">Inheritance</span>
         <div className="seg" role="group" aria-label="Mode of inheritance">
-          {INHERITANCE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              id={`btn-inh-${opt.value}`}
-              type="button"
-              aria-pressed={inheritance === opt.value}
-              aria-label={opt.label}
-              onClick={() => onUpdate({ inheritance: opt.value })}
-            >
-              {opt.short}
+          {INHERITANCE_OPTIONS.map(([value, label]) => (
+            <button key={value} id={`btn-inh-${value}`} type="button" aria-pressed={inheritance === value} onClick={() => onUpdate({ inheritance: value })}>
+              {label}
             </button>
           ))}
         </div>
       </div>
+
+      <GeneLinkQuestion decision={geneDecision} onChange={onGeneDecisionChange} />
     </>
   );
 }

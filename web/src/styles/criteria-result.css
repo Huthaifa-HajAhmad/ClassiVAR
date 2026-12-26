@@ -8,9 +8,9 @@
 .substep-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 0 10px;
+  gap: 4px;
+  min-height: var(--control-height-sm);
+  padding: 0 12px;
   border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--popover);
@@ -42,10 +42,10 @@
 
 .crit-row {
   border-bottom: 1px solid var(--border);
-  padding: 14px 0;
+  padding: 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .crit-row:last-child {
@@ -55,7 +55,7 @@
 .crit-row.applied-p {
   background: linear-gradient(90deg, color-mix(in srgb, var(--pathogenic) 7%, transparent), transparent 65%);
   margin: 0 -12px;
-  padding: 14px 12px;
+  padding: 16px 12px;
   border-radius: var(--card-radius);
   border-bottom-color: transparent;
 }
@@ -63,27 +63,34 @@
 .crit-row.applied-b {
   background: linear-gradient(90deg, color-mix(in srgb, var(--benign) 7%, transparent), transparent 65%);
   margin: 0 -12px;
-  padding: 14px 12px;
+  padding: 16px 12px;
   border-radius: var(--card-radius);
   border-bottom-color: transparent;
 }
 
 .crit-main {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: 72px minmax(0, 1fr) 272px;
   gap: 12px;
   align-items: start;
 }
 
+/* One width for codes of 3 and 4 letters, so the chips form a column. */
 .crit-main > .code-chip {
   justify-self: start;
+  justify-content: center;
+  width: 72px;
+}
+
+.crit-actions {
+  align-self: start;
 }
 
 .crit-editor {
   background: var(--secondary);
   border: 1px solid var(--border);
   border-radius: var(--card-radius);
-  padding: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -92,15 +99,30 @@
 /* Result step layout */
 .result-hero {
   display: flex;
-  gap: 28px;
+  gap: 24px;
   align-items: center;
   flex-wrap: wrap;
 }
 
-.result-grid {
+.result-hero-picture {
+  flex: 0 1 340px;
+  min-width: 0;
+}
+
+.result-hero-side {
+  flex: 1 1 240px;
+}
+
+.score {
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.track-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: 92px minmax(0, 1fr) 54px;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .breakdown-table {
@@ -112,14 +134,93 @@
 .breakdown-table th,
 .breakdown-table td {
   text-align: left;
-  padding: 8px 10px;
+  vertical-align: baseline;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
 
-.breakdown-table th {
+.breakdown-table thead th {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted-foreground);
+}
+
+.breakdown-table tbody th {
+  font-weight: 400;
+}
+
+.breakdown-table .align-right {
+  text-align: right;
+}
+
+/* A cell with two lines (a points value and its note, a guide answer and a reason) stacks them. */
+.breakdown-table td > span {
+  display: block;
+}
+
+.breakdown-table tfoot th,
+.breakdown-table tfoot td {
+  border-top: 1px solid var(--foreground);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+/* Narrow screens: each row becomes a stack of labelled cells, so nothing scrolls sideways. */
+@media (max-width: 720px) {
+  .breakdown-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .breakdown-table,
+  .breakdown-table tbody,
+  .breakdown-table tfoot,
+  .breakdown-table tr,
+  .breakdown-table th,
+  .breakdown-table td {
+    display: block;
+  }
+
+  .breakdown-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-table tr > th,
+  .breakdown-table tr > td {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
+  /* The label on the left, everything in the cell on the right of it. */
+  .breakdown-table tr > td {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 0 var(--space-3);
+    align-items: baseline;
+  }
+
+  .breakdown-table tr > td:empty {
+    display: none;
+  }
+
+  .breakdown-table td > span {
+    grid-column: 2;
+  }
+
+  .breakdown-table td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  .breakdown-table .align-right {
+    text-align: left;
+  }
 }
 
 /* Responsive: under 1100px mirrors DESIGN.md narrow window */
@@ -130,10 +231,6 @@
 
   .result-panel {
     display: none;
-  }
-
-  .result-strip {
-    display: flex;
   }
 
   .start-journey {
@@ -157,11 +254,11 @@
 
   .field {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: 8px;
   }
 
   .step-bar {
-    gap: 2px;
+    gap: 4px;
     padding: 4px;
   }
 
@@ -169,7 +266,7 @@
     min-width: 0;
     flex: 0 0 auto;
     grid-template-columns: 24px;
-    padding: 6px 8px;
+    padding: 8px 8px;
     justify-items: center;
   }
 
@@ -181,7 +278,7 @@
     flex: 1 1 auto;
     grid-template-columns: 24px minmax(0, 1fr);
     gap: 0 8px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     justify-items: start;
   }
 
@@ -194,15 +291,17 @@
     gap: 8px;
   }
 
-  .crit-row.applied-p,
-  .crit-row.applied-b {
-    margin: 0 -6px;
-    padding: 14px 6px;
+  .crit-actions.row.end {
+    justify-content: flex-start;
   }
 
-  .result-grid,
+  .crit-row.applied-p,
+  .crit-row.applied-b {
+    margin: 0 -8px;
+    padding: 16px 8px;
+  }
+
   .start-screen,
-  .start-mode-grid,
   .start-journey {
     grid-template-columns: 1fr;
   }

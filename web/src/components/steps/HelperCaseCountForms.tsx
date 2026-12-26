@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { formatStrength } from '../../lib/criteria';
 import { readDeNovo, readPm3, type HelperTables } from '../../reviewEngine';
+import { DeNovoCounts, DeNovoResult, Pm3Counts, Pm3Result } from './HelperCaseCountParts';
 import type { HelperActions } from './HelperLocusForms';
-import { HelperReadingBar } from './HelperReadingBar';
 import { firstError, HelperInputError, parseOptionalCount, readSafely } from './HelperValidation';
 
 export function DeNovoHelperForm({
@@ -42,47 +41,9 @@ export function DeNovoHelperForm({
   if (!table) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {table.phenotypes.map((row) => (
-        <div key={row.id} className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-          <span className="t-caption" style={{ flex: '1 1 200px' }}>
-            {row.label} ({row.confirmed}/{row.unconfirmed} pts)
-          </span>
-          <input
-            id={`helper-dn-conf-${row.id}`}
-            className="input"
-            style={{ width: '68px' }}
-            type="number"
-            min="0"
-            placeholder="Conf."
-            aria-label={`${row.label} confirmed count`}
-            value={counts[row.id]?.[0] ?? ''}
-            onChange={(e) =>
-              setCounts((prev) => ({
-                ...prev,
-                [row.id]: [e.target.value, prev[row.id]?.[1] ?? ''],
-              }))
-            }
-          />
-          <input
-            id={`helper-dn-unconf-${row.id}`}
-            className="input"
-            style={{ width: '68px' }}
-            type="number"
-            min="0"
-            placeholder="Unconf."
-            aria-label={`${row.label} unconfirmed count`}
-            value={counts[row.id]?.[1] ?? ''}
-            onChange={(e) =>
-              setCounts((prev) => ({
-                ...prev,
-                [row.id]: [prev[row.id]?.[0] ?? '', e.target.value],
-              }))
-            }
-          />
-        </div>
-      ))}
-      <label className="row t-caption" style={{ gap: '6px', alignItems: 'center' }}>
+    <div className="stack">
+      <DeNovoCounts rows={table.phenotypes} counts={counts} onCounts={setCounts} />
+      <label className="row t-caption">
         <input
           id="helper-dn-recessive"
           type="checkbox"
@@ -94,43 +55,7 @@ export function DeNovoHelperForm({
       {error ? (
         <HelperInputError id="helper-dn-error" message={error} />
       ) : result ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span className="t-caption">
-            Total {result.points} pts
-            {result.loweredForRecessive ? ' (lowered one level for recessive rule)' : ''}
-            {result.evidence ? ` · ${formatStrength(result.evidence.strength)}` : ''}
-          </span>
-          <div className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-            {result.evidence ? (
-              <HelperReadingBar
-                id="btn-helper-dn-ps2"
-                reading={result.evidence}
-                reason={`De novo helper: ${result.points} pts`}
-                rivals={actions.rivalsFor(result.evidence.code)}
-                kept={actions.isKept(result.evidence.code)}
-                onApply={actions.onApply}
-                onReplace={actions.onReplace}
-                onKeep={actions.onKeep}
-                onReconsider={actions.onReconsider}
-                primary={false}
-              />
-            ) : null}
-            {result.pm6 ? (
-              <HelperReadingBar
-                id="btn-helper-dn-pm6"
-                reading={result.pm6}
-                reason={`De novo helper: ${result.points} pts`}
-                rivals={actions.rivalsFor(result.pm6.code)}
-                kept={actions.isKept(result.pm6.code)}
-                onApply={actions.onApply}
-                onReplace={actions.onReplace}
-                onKeep={actions.onKeep}
-                onReconsider={actions.onReconsider}
-                primary={false}
-              />
-            ) : null}
-          </div>
-        </div>
+        <DeNovoResult result={result} actions={actions} />
       ) : null}
     </div>
   );
@@ -163,45 +88,12 @@ export function Pm3HelperForm({
   if (!table) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {table.rows.map((row) => (
-        <div key={row.id} className="row" style={{ justifyContent: 'space-between', gap: '8px' }}>
-          <label htmlFor={`helper-pm3-${row.id}`} className="t-caption">
-            {row.label} ({row.points} pts each)
-          </label>
-          <input
-            id={`helper-pm3-${row.id}`}
-            className="input"
-            style={{ width: '72px' }}
-            type="number"
-            min="0"
-            value={counts[row.id] ?? ''}
-            onChange={(e) => setCounts((prev) => ({ ...prev, [row.id]: e.target.value }))}
-            aria-label={`PM3 count for ${row.label}`}
-          />
-        </div>
-      ))}
+    <div className="stack">
+      <Pm3Counts rows={table.rows} counts={counts} onCounts={setCounts} />
       {error ? (
         <HelperInputError id="helper-pm3-error" message={error} />
       ) : result ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span className="t-caption">Total {result.points} pts</span>
-          {result.evidence ? (
-            <HelperReadingBar
-              id="btn-helper-pm3-apply"
-              reading={result.evidence}
-              reason={`PM3 helper: ${result.points} pts`}
-              rivals={actions.rivalsFor(result.evidence.code)}
-              kept={actions.isKept(result.evidence.code)}
-              onApply={actions.onApply}
-              onReplace={actions.onReplace}
-              onKeep={actions.onKeep}
-              onReconsider={actions.onReconsider}
-            />
-          ) : (
-            <span className="t-caption">Points do not reach a PM3 threshold.</span>
-          )}
-        </div>
+        <Pm3Result result={result} actions={actions} />
       ) : null}
     </div>
   );

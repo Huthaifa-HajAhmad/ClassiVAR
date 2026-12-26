@@ -30,7 +30,7 @@ interface CriteriaStepFooterProps {
 export function CriteriaStepFooter({ next, position, onNextGroup, onResult }: CriteriaStepFooterProps) {
   return next ? (
     <>
-      <span className="t-caption t-figure">{position}</span>
+      <span className="t-caption">{position}</span>
       <button id="btn-next-group" type="button" className="btn primary" onClick={onNextGroup}>
         Next · {next.group.label}
         <IconChevronRight size={15} />
@@ -47,19 +47,26 @@ export function CriteriaStepFooter({ next, position, onNextGroup, onResult }: Cr
 interface ReviewProgressProps {
   plan: ReviewPlan;
   countedTotal: number;
+  referenceCount: number;
   /** The open group, to offer a jump to the suggested one; null when no group is open. */
   suggestAfter: number | null;
   onSelectGroup: (index: number) => void;
 }
 
 /** How far the review is, and evidence that the loaded rules cannot count. */
-export function ReviewProgress({ plan, countedTotal, suggestAfter, onSelectGroup }: ReviewProgressProps) {
+export function ReviewProgress({
+  plan,
+  countedTotal,
+  referenceCount,
+  suggestAfter,
+  onSelectGroup,
+}: ReviewProgressProps) {
   const suggestion = suggestAfter !== null && plan.nextStep?.index !== suggestAfter ? plan.nextStep : null;
   return (
     <>
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        <span className="t-caption t-figure">
-          Review progress: {formatProgressWords(plan.totalProgress)} ({countedTotal} counted —
+      <div className="row between">
+        <span className="t-caption">
+          Review progress: {formatProgressWords(plan.totalProgress, referenceCount)} ({countedTotal} counted —
           not confidence in a class)
         </span>
         {suggestion ? (
@@ -98,5 +105,13 @@ export function CriteriaFilter({ value, onChange }: { value: string; onChange: (
         aria-label="Filter criteria by code or description"
       />
     </div>
+  );
+}
+
+export function SignLegend() {
+  return (
+    <p className="t-caption">
+      + marks evidence towards pathogenic, − marks evidence towards benign.
+    </p>
   );
 }

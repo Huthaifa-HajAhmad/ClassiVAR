@@ -73,3 +73,23 @@ export function badgeForItem(
   if (measure) return measureBadge(measure, chosenTool);
   return gene_link ? ratingBadge(gene_link) : null;
 }
+
+/** What a missense or splicing tool reads. Tools that read neither are left out. */
+const LOOKS_AT: Partial<Record<Tool, 'Protein effect' | 'Splicing'>> = {
+  revel: 'Protein effect',
+  alphamissense: 'Protein effect',
+  popeve: 'Protein effect',
+  eve: 'Protein effect',
+  esm1v: 'Protein effect',
+  spliceai: 'Splicing',
+  pangolin: 'Splicing',
+};
+
+export function scoreContext(measure: Measure | undefined): { looksAt: string | null; caveat: string | null } {
+  if (measure?.kind !== 'score') return { looksAt: null, caveat: null };
+  const calibrated = rulesBundle().helpers.predictors.some(({ id }) => id === measure.tool);
+  return {
+    looksAt: LOOKS_AT[measure.tool] ?? null,
+    caveat: calibrated ? null : 'No calibrated cut-off in the loaded rules: shown for context only.',
+  };
+}

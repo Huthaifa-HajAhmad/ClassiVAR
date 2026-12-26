@@ -6,6 +6,7 @@ import {
   describeOutboundQuery,
   formatLookupAge,
   getCachedLookup,
+  getLookupFailure,
   performLookup,
   subscribeLookupCache,
 } from './api';
@@ -80,6 +81,37 @@ describe('performLookup', () => {
       expect(netErr.message).toMatch(/failed/i);
       expect(netErr.message).not.toMatch(/nothing found/i);
     }
+  });
+
+  it('says what to do when the lookup service does not answer', async () => {
+    const unreadable = (status: number) => ({
+      ok: false,
+      status,
+      json: async () => {
+        throw new SyntaxError('not JSON');
+      },
+    });
+    const noAnswer = [
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+      vi.fn().mockResolvedValue(unreadable(500)),
+      vi.fn().mockResolvedValue(unreadable(502)),
+      vi.fn().mockResolvedValue(unreadable(504)),
+    ];
+    for (const fetchMock of noAnswer) {
+      vi.stubGlobal('fetch', fetchMock);
+      const result = await performLookup('clingen', 'RYR1');
+      expect(result).toEqual({
+        ok: false,
+        message:
+          'ClinGen Gene-Disease Validity lookup failed: the lookup service is not reachable. ' +
+          'Nothing was looked up and your case is unchanged. Try again. ' +
+          '(Developers: start it with cargo run -p classivar-api.)',
+      });
+    }
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(unreadable(404)));
+    const other = await performLookup('clingen', 'RYR1');
+    expect(!other.ok && other.message).toMatch(/HTTP 404 \(unreadable response\)/);
   });
 
   it('reuses in-memory results by provider and exact query/build, supports refresh, and notifies subscribers', async () => {
@@ -166,5 +198,26 @@ describe('performLookup', () => {
     expect(getCachedLookup('clinvar', '1')).not.toBeNull();
     expect(getCachedLookup('clinvar', '2')).toBeNull();
     expect(getCachedLookup('clinvar', '65')).not.toBeNull();
+  });
+
+  it('does not record a request as failed when it was stopped while its answer arrived', async () => {
+    const controller = new AbortController();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        controller.abort();
+        throw new DOMException('stopped', 'AbortError');
+      },
+    }));
+    await expect(performLookup('clinvar', '65979', undefined, controller.signal)).rejects.toThrow();
+    expect(getLookupFailure('clinvar', '65979')).toBeNull();
+  });
+
+  it('records a request that ended by itself, also when the browser calls that "aborted"', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('ended', 'AbortError')));
+    const answer = await performLookup('clinvar', '65979', undefined, new AbortController().signal);
+    expect(answer.ok).toBe(false);
+    expect(getLookupFailure('clinvar', '65979')).not.toBeNull();
   });
 });

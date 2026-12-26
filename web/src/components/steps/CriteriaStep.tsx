@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useCriteriaPlan } from '../../hooks/useCriteriaPlan';
 import {
   useCachedStepContext,
@@ -5,22 +6,24 @@ import {
   type CriteriaWorkspaceActions,
   type CriteriaWorkspaceState,
 } from '../../hooks/useCriteriaWorkspaceState';
+import { goToPageStart } from '../../hooks/usePageStart';
 import {
   applyCriterionToCase,
   removeCriterionFromCase,
-  replaceWithReading,
   setFactAnswer,
   setReviewDecision,
 } from '../../lib/criteria';
-import { choosePredictionTool, chosenToolId } from '../../lib/predictionTool';
-import type { Applied, Assessment, CaseFile, Criterion, ReviewDecision, StepId, Strength } from '../../lib/types';
+import { chosenToolId } from '../../lib/predictionTool';
+import type { Applied, Assessment, CaseFile, Criterion, StepId } from '../../lib/types';
 import { checkGuideStrength, type RulesBundle } from '../../reviewEngine';
+import { GeneRulesNote } from '../GeneRulesNote';
 import { PageFrame } from '../PageFrame';
+import { CriteriaRows } from './CriteriaRows';
 import { CriteriaGuidedBody } from './CriteriaGuidedBody';
 import { CriteriaFilter, CriteriaStepFooter, CriteriaViewSwitch, ReviewProgress } from './CriteriaStepParts';
-import { CriterionRow } from './CriterionRow';
 import { CustomRulesPanel } from './CustomRulesPanel';
 import { FactsCard } from './FactsCard';
+import { buildHelperActions } from './helperActions';
 import { SuggestedView } from './SuggestedView';
 
 interface CriteriaStepProps {
@@ -76,27 +79,28 @@ export function CriteriaStep({
     });
   }
 
+  function openGroup(index: number) {
+    // Drawn at once, so that the focused title already has the words of the new group.
+    flushSync(() => setGroupIndex(index));
+    goToPageStart('page-title-criteria');
+  }
+
   function handleApply(applied: Applied): string | null {
     const err = onTryChange(applyCriterionToCase(caseFile, applied));
     if (!err) clearKept(applied.code);
     return err;
   }
 
-  const helperActions = {
-    rivalsFor: (code: string) => rivalsMap[code] ?? [],
-    isKept: (code: string) => effectiveKept.has(code),
-    onApply: (code: string, strength: Strength, reason: string) => {
-      handleApply({ code, strength, reason });
-    },
-    onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => {
-      if (!onTryChange(replaceWithReading(caseFile, rivals, { code, strength, reason }))) clearKept(code);
-    },
-    onKeep: (code: string) => setKeptProposals((prev) => new Set(prev).add(code)),
-    onReconsider: clearKept,
-    onChooseTool: (toolId: string) => {
-      onTryChange(choosePredictionTool(caseFile, toolId));
-    },
-  };
+  const helperActions = buildHelperActions({
+    caseFile,
+    rivalsMap,
+    effectiveKept,
+    appliedMap,
+    onTryChange,
+    onApply: handleApply,
+    clearKept,
+    setKeptProposals,
+  });
 
   function handleRulesLoaded(nextBundle: RulesBundle): string | null {
     const err = onTryChange({ ...caseFile, rule_set: nextBundle.reference });
@@ -134,17 +138,20 @@ export function CriteriaStep({
         <CriteriaStepFooter
           next={viewMode === 'guided' ? nextGroup : undefined}
           position={`${safeIndex + 1} of ${grouped.length}`}
-          onNextGroup={() => setGroupIndex(safeIndex + 1)}
+          onNextGroup={() => openGroup(safeIndex + 1)}
           onResult={() => onGoTo('result')}
         />
       }
     >
+      <GeneRulesNote gene={caseFile.gene} />
+
       {plan ? (
         <ReviewProgress
           plan={plan}
           countedTotal={countedTotal}
+          referenceCount={activeCriteria.filter((c) => c.discouraged).length}
           suggestAfter={viewMode === 'guided' ? safeIndex : null}
-          onSelectGroup={setGroupIndex}
+          onSelectGroup={openGroup}
         />
       ) : null}
 
@@ -155,6 +162,7 @@ export function CriteriaStep({
           open={factsOpen}
           onToggleOpen={() => setFactsOpen((prev) => !prev)}
           onSetFact={(id, answer) => onTryChange(setFactAnswer(caseFile, id, answer))}
+          identity={caseFile.identity}
         />
       ) : null}
 
@@ -164,8 +172,8 @@ export function CriteriaStep({
           retrievedFindings={stepContext.allFindings}
           predictionTool={chosenToolId(caseFile.review, bundle)}
           onOpenStep={(idx) => {
-            setGroupIndex(idx);
             setViewMode('guided');
+            openGroup(idx);
           }}
           onShowAll={() => setViewMode('all')}
         />
@@ -182,45 +190,31 @@ export function CriteriaStep({
           caseFile={caseFile}
           ba1Exception={plan?.ba1Exception ?? false}
           helperActions={helperActions}
-          onSelectGroup={setGroupIndex}
+          onSelectGroup={openGroup}
         />
       ) : (
         <CriteriaFilter value={filter} onChange={setFilter} />
       )}
 
-      <div className="crit-list" style={viewMode === 'suggested' ? { display: 'none' } : undefined}>
-        {[...visibleCriteria, ...activeCriteria.filter(c => !visibleCriteria.includes(c))].map((criterion) => {
-          const assessed = assessedMap.get(criterion.code);
-          return (
-            <CriterionRow
-              key={criterion.code}
-              visible={visibleCriteria.includes(criterion)}
-              criterion={criterion}
-              applied={appliedMap.get(criterion.code)}
-              decision={decisions[criterion.code]}
-              countedPoints={assessed?.points}
-              isCounted={assessed?.counted}
-              detail={detailByCode.get(criterion.code)}
-              sources={bundle?.sources}
-              rivals={rivalsMap[criterion.code]}
-              draft={drafts[criterion.code]}
-              onUpdateDraft={(patch) => actions.updateDraft(criterion.code, patch)}
-              onClearDraft={() => actions.clearDraft(criterion.code)}
-              checkGuide={checkGuideFn}
-              onApply={handleApply}
-              onRemove={(code) => onTryChange(removeCriterionFromCase(caseFile, code))}
-              onDecision={(code, decision: ReviewDecision | null) =>
-                onTryChange(setReviewDecision(caseFile, code, decision))
-              }
-            />
-          );
-        })}
-        {visibleCriteria.length === 0 ? (
-          <p className="t-body" style={{ color: 'var(--muted-foreground)' }}>
-            No criteria match your filter.
-          </p>
-        ) : null}
-      </div>
+      <CriteriaRows
+        hidden={viewMode === 'suggested'}
+        criteria={activeCriteria}
+        visible={visibleCriteria}
+        rows={{
+          appliedMap,
+          assessedMap,
+          decisions,
+          detailByCode,
+          sources: bundle?.sources,
+          rivalsMap,
+          drafts,
+          actions,
+          checkGuide: checkGuideFn,
+          onApply: handleApply,
+          onRemove: (code) => onTryChange(removeCriterionFromCase(caseFile, code)),
+          onDecision: (code, decision) => onTryChange(setReviewDecision(caseFile, code, decision)),
+        }}
+      />
 
       <CustomRulesPanel meta={bundle?.meta ?? null} caseFile={caseFile} onLoaded={handleRulesLoaded} />
     </PageFrame>

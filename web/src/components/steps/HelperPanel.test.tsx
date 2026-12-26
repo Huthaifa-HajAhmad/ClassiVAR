@@ -11,6 +11,7 @@ function makeActions(): HelperActions {
   return {
     rivalsFor: () => [],
     isKept: () => false,
+    appliedStrength: () => undefined,
     onApply: vi.fn(),
     onReplace: vi.fn(),
     onKeep: vi.fn(),

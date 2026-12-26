@@ -41,32 +41,25 @@ export function PageFrame({
         {tools ? <div className="row">{tools}</div> : null}
       </div>
 
+      {/* Printed only: on screen the bar above the page shows the class. */}
       {step !== 'result' ? (
         <div className="result-strip" aria-label="Current assessment summary">
           {assessment.classification ? (
             <>
               <span className={`class-badge ${classKey ?? 'vus'}`}>{assessment.classification}</span>
-              <span className="t-figure">{formatPoints(assessment.points)} pts</span>
+              <span><span className="t-figure">{formatPoints(assessment.points)}</span> pts</span>
             </>
           ) : isWithheld ? (
-            <span className="notice warning" style={{ padding: '4px 10px' }}>
+            <span className="notice warning context-withheld">
               <strong>Class withheld</strong>
             </span>
           ) : (
-            <span className="t-body" style={{ color: 'var(--muted-foreground)', fontWeight: 600 }}>
+            <span className="t-body muted strong">
               No class yet
             </span>
           )}
           <span className="grow" />
           <RuleStatusPill status={assessment.status} />
-          <button
-            id="btn-strip-open-result"
-            type="button"
-            className="btn quiet sm"
-            onClick={() => onGoTo('result')}
-          >
-            Open result
-          </button>
         </div>
       ) : null}
 

@@ -10,7 +10,7 @@ export function ClinVarIdField({ value, checkedId, hasImportedRecords, onChange 
   const mismatch = Boolean(checkedId && value.trim() !== checkedId);
   return (
     <>
-      <div className="field">
+      <div className="field-stack">
         <label htmlFor="clinvar-id-input" className="t-label">ClinVar variation ID</label>
         <input
           id="clinvar-id-input"

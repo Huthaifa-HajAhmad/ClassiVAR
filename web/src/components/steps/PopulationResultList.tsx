@@ -13,18 +13,14 @@ export function PopulationResultList({
   actions: HelperActions;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <div className="stack">
       {result.maxCredibleFrequency !== null ? (
         <span className="t-caption">
           Max credible frequency: {result.maxCredibleFrequency.toExponential(3)}
         </span>
       ) : null}
       {result.findings.map((finding) => (
-        <div
-          key={finding.code}
-          className="row"
-          style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}
-        >
+        <div key={finding.code} className="row between">
           <span className="t-caption">
             <strong>{finding.code}:</strong> {finding.why}
           </span>
@@ -33,13 +29,7 @@ export function PopulationResultList({
               id={`btn-helper-pop-${finding.code}`}
               reading={finding.reading}
               reason={`Population helper: ${finding.why}${origin ? ` ${origin}.` : ''}`}
-              rivals={actions.rivalsFor(finding.reading.code)}
-              kept={actions.isKept(finding.reading.code)}
-              onApply={actions.onApply}
-              onReplace={actions.onReplace}
-              onKeep={actions.onKeep}
-              onReconsider={actions.onReconsider}
-              primary={false}
+              actions={actions}
             />
           ) : null}
         </div>

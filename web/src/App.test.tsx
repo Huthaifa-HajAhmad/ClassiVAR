@@ -109,6 +109,88 @@ describe('ClassiVAR App', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.clearAllMocks();
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  });
+
+  it('starts each step at its top with the focus on its title, but not while editing', async () => {
+    const user = userEvent.setup();
+    const scroll = vi.mocked(vi.spyOn(window, 'scrollTo'));
+    render(<App />);
+    await screen.findByRole('button', { name: /^start$/i });
+    expect(scroll).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /^start$/i }));
+    await user.type(screen.getByLabelText(/variant coordinate/i), 'CA024770');
+    expect(scroll).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /step 4: criteria/i }));
+    expect(scroll).toHaveBeenCalledWith(0, 0);
+    expect(document.getElementById('page-title-criteria')).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: /step 2: condition/i }));
+    await user.click(document.getElementById('btn-back-variant')!);
+    expect(document.getElementById('page-title-variant')).toHaveFocus();
+  });
+
+  it('removes the saved notice at the next edit and keeps a warning', async () => {
+    const user = userEvent.setup();
+    URL.createObjectURL = vi.fn(() => 'blob:case');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^start$/i }));
+    await user.type(screen.getByLabelText(/variant coordinate/i), 'CA02477');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+    expect(screen.getByText(/^Saved to /)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/variant coordinate/i), '0');
+    expect(screen.queryByText(/^Saved to /)).toBeNull();
+
+    vi.mocked(assess).mockImplementationOnce(() => {
+      throw new Error('Engine rejected invalid combination.');
+    });
+    await user.type(screen.getByLabelText(/variant coordinate/i), '1');
+    await user.type(screen.getByLabelText(/variant coordinate/i), '2');
+    expect(document.querySelector('.notice.warning')).toHaveTextContent(/engine rejected/i);
+  });
+
+  it('returns to the start screen from the brand, asking first when there are unsaved edits', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^start$/i }));
+    await user.click(screen.getByRole('button', { name: /classivar, back to start/i }));
+    expect(screen.getByRole('heading', { name: /classify a variant/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^start$/i }));
+    await user.type(screen.getByLabelText(/variant coordinate/i), 'CA024770');
+    await user.click(screen.getByRole('button', { name: /classivar, back to start/i }));
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(screen.getByLabelText(/variant coordinate/i)).toHaveValue('CA024770');
+    await user.click(screen.getByRole('button', { name: /classivar, back to start/i }));
+    await user.click(screen.getByRole('button', { name: /discard and go to start/i }));
+    expect(screen.getByRole('heading', { name: /classify a variant/i })).toBeInTheDocument();
+  });
+
+  it('opens the header menu, and Escape closes it and returns the focus', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^start$/i }));
+    const menu = screen.getByRole('button', { name: /^menu$/i });
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await user.click(menu);
+    expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById(menu.getAttribute('aria-controls')!)).toHaveClass('is-open');
+    await user.keyboard('{Escape}');
+    expect(menu).toHaveAttribute('aria-expanded', 'false');
+    expect(menu).toHaveFocus();
+  });
+
+  it('says what saving and the recovery copy do', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole('button', { name: /^start$/i }));
+    await user.click(screen.getByText('About saving'));
+    expect(screen.getByText(/save downloads a file to your computer/i)).toBeInTheDocument();
+    expect(screen.getByText(/whole case inside this browser, only on this device/i)).toBeInTheDocument();
+    expect(localStorage.getItem('classivar-recovery')).toBeNull();
   });
 
   it('keeps recovery explicit and discards redo after a new edit', async () => {
@@ -146,22 +228,11 @@ describe('ClassiVAR App', () => {
     expect(copy.rule_set).toEqual(older.rule_set);
   });
 
-  it('states and applies the chosen criteria review mode from the start screen and preserves it across undo', async () => {
+  it('offers the review modes in step 4 only and keeps the chosen one across undo', async () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByRole('button', { name: /^start$/i });
-
-    const suggestedBtn = document.getElementById('btn-start-mode-suggested')!;
-    const guidedBtn = document.getElementById('btn-start-mode-guided')!;
-    const allBtn = document.getElementById('btn-start-mode-all')!;
-    expect(suggestedBtn).toBeInTheDocument();
-    expect(guidedBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(allBtn).toBeInTheDocument();
-    expect(screen.getByText(/all modes share one case/i)).toBeInTheDocument();
-
-    await user.click(suggestedBtn);
-    expect(suggestedBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem('classivar-criteria-view')).toBe('suggested');
+    expect(screen.queryByRole('button', { name: /suggested|all criteria/i })).toBeNull();
 
     await user.type(screen.getByLabelText(/variant coordinate/i), 'CA02477');
     await user.click(screen.getByRole('button', { name: /^start$/i }));
@@ -169,9 +240,12 @@ describe('ClassiVAR App', () => {
     await user.click(screen.getByRole('button', { name: /undo/i }));
     expect(screen.getByLabelText(/variant coordinate/i)).toHaveValue('CA02477');
     await user.click(screen.getByRole('button', { name: /step 4: criteria/i }));
-
-    expect(document.getElementById('btn-criteria-suggested')).toHaveAttribute('aria-pressed', 'true');
     await user.click(document.getElementById('btn-criteria-all')!);
+    await user.click(document.getElementById('btn-dna-BA1')!);
+    expect(document.getElementById('btn-dna-BA1')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(within(document.querySelector('header.topbar')!).getByRole('button', { name: /undo/i }));
+    expect(document.getElementById('btn-dna-BA1')).toHaveAttribute('aria-pressed', 'false');
+    expect(document.getElementById('btn-criteria-all')).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('classivar-criteria-view')).toBe('all');
   });
 

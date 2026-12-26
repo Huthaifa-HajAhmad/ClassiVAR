@@ -6,7 +6,6 @@ import {
   describeVariantEvidence,
   hasVariantEvidenceConflict,
   identityDisplayName,
-  MAX_VARIANT_CHARS,
   needsIdentityClearConfirm,
   summarizeVariantEvidence,
 } from '../../lib/caseHelpers';
@@ -24,12 +23,11 @@ import {
 import type { Assessment, CaseFile, GenomeBuild, LookupItem, LookupResponse, VariantIdentity } from '../../lib/types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { IconChevronRight } from '../Icons';
-import { LookupCard } from '../LookupCard';
 import { PageFrame } from '../PageFrame';
 import { RecentInputsControl } from './RecentInputsControl';
 import { VariantCandidatesPanel } from './VariantCandidatesPanel';
+import { VariantEntry } from './VariantEntry';
 import { VariantIdentityCard } from './VariantIdentityCard';
-import { VariantNotationSummary } from './VariantNotationSummary';
 import { VariantSwitchBanner } from './VariantSwitchBanner';
 
 interface VariantStepProps {
@@ -83,7 +81,6 @@ export function VariantStep({ caseFile, assessment, onChange, onGoTo }: VariantS
   const evidence = summarizeVariantEvidence(caseFile);
   const hasDraftSwitch = evidence.hasAny && variantDraft.trim().toLowerCase() !== caseFile.variant.trim().toLowerCase();
   const notation = recognizeVariantNotation(variantDraft, build);
-  const effectiveBuildSelected = (option: GenomeBuild) => build === option || (!build && notation.embeddedBuild === option);
 
   function commitIdentity(nextIdentity: VariantIdentity, label: string, clearDependent: boolean) {
     const current = latestCaseRef.current;
@@ -216,40 +213,25 @@ export function VariantStep({ caseFile, assessment, onChange, onGoTo }: VariantS
         </button>
       }
     >
-      <div className="section">
-        <div className="field">
-          <label htmlFor="variant-input" className="t-label">Coordinate or ID</label>
-          <input id="variant-input" className="input" type="text" value={variantDraft} onChange={(e) => handleVariantInputChange(e.target.value)} placeholder="e.g. 19-38500636-C-T or NM_000540.3(RYR1):c.7354C>T" aria-label="Variant coordinate, HGVS notation, or identifier" maxLength={MAX_VARIANT_CHARS} />
-        </div>
-
-        <VariantNotationSummary notation={notation} currentGene={caseFile.gene} onApplyGene={handleApplySuggestedGene} />
-
-        {hasDraftSwitch ? (
+      <VariantEntry
+        value={variantDraft}
+        build={build}
+        notation={notation}
+        currentGene={caseFile.gene}
+        hideResultsList={hideRegistryList}
+        onInput={handleVariantInputChange}
+        onToggleBuild={handleBuildToggle}
+        onApplyGene={handleApplySuggestedGene}
+        onSuccess={handleRegistrySuccess}
+        onAction={(item) => { if (isCurrentLookup() && item.identity) requestUseIdentity(item.identity, item.title); }}
+        switchBanner={hasDraftSwitch ? (
           <VariantSwitchBanner
             evidence={evidence}
-            onRequestSwitch={() =>
-              setPendingSwitch({ kind: 'switch', variant: variantDraft, identity: null, label: variantDraft || 'new variant' })
-            }
-            onKeepCurrent={() => {
-              setVariantDraft(caseFile.variant);
-              setRetrieved(null);
-            }}
+            onRequestSwitch={() => setPendingSwitch({ kind: 'switch', variant: variantDraft, identity: null, label: variantDraft || 'new variant' })}
+            onKeepCurrent={() => { setVariantDraft(caseFile.variant); setRetrieved(null); }}
           />
         ) : null}
-
-        <div className="field">
-          <span className="t-label">Genome build</span>
-          <div className="seg" role="group" aria-label="Genome build">
-            {(['GRCh38', 'GRCh37'] as const).map((option) => (
-              <button key={option} id={`btn-build-${option}`} type="button" aria-pressed={effectiveBuildSelected(option)} onClick={() => handleBuildToggle(option)}>
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <LookupCard id="registry" endpoint="registry" query={variantDraft} build={build} buttonLabel="Check Allele Registry" emptyText="The ClinGen Allele Registry returned no matching allele for this notation and build." actionLabel="Use this identity" hideResultsList={hideRegistryList} onSuccess={handleRegistrySuccess} onAction={(item) => { if (isCurrentLookup() && item.identity) requestUseIdentity(item.identity, item.title); }} />
-      </div>
+      />
 
       {feedback ? <div className="notice confirm" role="status">{feedback}</div> : null}
 

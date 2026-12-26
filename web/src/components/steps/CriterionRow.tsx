@@ -9,6 +9,7 @@ import {
 import { formatPoints } from '../../lib/format';
 import type { Applied, Criterion, ReviewDecision } from '../../lib/types';
 import type { CriterionDetail, GuideStrengthResult, RuleSource } from '../../reviewEngine';
+import { CriterionActions } from './CriterionActions';
 import { CriterionEditor } from './CriterionEditor';
 
 interface CriterionRowProps {
@@ -94,16 +95,16 @@ export function CriterionRow({
           {direction === 'benign' ? '−' : '+'} {criterion.code}
         </span>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+        <div className="stack-1">
           <div className="row">
-            <strong className="t-body" style={{ fontWeight: 600 }}>
+            <strong className="t-body strong">
               {criterion.title}
             </strong>
-            {guided ? <span className="t-caption">· Guided</span> : null}
+            {guided ? <span className="t-caption">Has strength questions</span> : null}
           </div>
           <p className="t-caption">{criterion.description}</p>
           {statusLine ? (
-            <span className="t-caption" style={{ color: 'var(--foreground)', fontWeight: 600 }}>
+            <span className="t-caption strong ink">
               {statusLine}
             </span>
           ) : null}
@@ -115,64 +116,16 @@ export function CriterionRow({
           {applied?.reason ? <span className="t-caption">Reason: {applied.reason}</span> : null}
         </div>
 
-        <div className="row">
-          {applied ? (
-            <>
-              <button
-                id={`btn-edit-${criterion.code}`}
-                type="button"
-                className="btn quiet sm"
-                onClick={() => setExpanded(true)}
-                aria-label={`Change ${criterion.code}`}
-              >
-                Change
-              </button>
-              <button
-                id={`btn-remove-${criterion.code}`}
-                type="button"
-                className="btn quiet sm"
-                onClick={() => onRemove(criterion.code)}
-                aria-label={`Remove ${criterion.code}`}
-              >
-                Remove
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                id={`btn-dna-${criterion.code}`}
-                type="button"
-                className="btn quiet sm"
-                aria-pressed={decision === 'does_not_apply'}
-                onClick={() =>
-                  onDecision(criterion.code, decision === 'does_not_apply' ? null : 'does_not_apply')
-                }
-              >
-                Does not apply
-              </button>
-              <button
-                id={`btn-defer-${criterion.code}`}
-                type="button"
-                className="btn quiet sm"
-                aria-pressed={decision === 'deferred'}
-                onClick={() =>
-                  onDecision(criterion.code, decision === 'deferred' ? null : 'deferred')
-                }
-              >
-                Defer
-              </button>
-              <button
-                id={`btn-review-${criterion.code}`}
-                type="button"
-                className="btn secondary sm"
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-              >
-                Review
-              </button>
-            </>
-          )}
-        </div>
+        <CriterionActions
+          code={criterion.code}
+          applied={applied !== undefined}
+          discouraged={criterion.discouraged}
+          decision={decision}
+          expanded={expanded}
+          onExpand={setExpanded}
+          onRemove={onRemove}
+          onDecision={onDecision}
+        />
       </div>
 
       {expanded ? (

@@ -13,6 +13,47 @@ interface RecentInputsControlProps {
   onSelectVariant?: (item: RecentVariant) => void;
 }
 
+function RecentVariants({
+  idPrefix,
+  variants,
+  onSelect,
+}: {
+  idPrefix: string;
+  variants: RecentVariant[];
+  onSelect: (item: RecentVariant) => void;
+}) {
+  const [filterQuery, setFilterQuery] = useState('');
+  const shown = filterSuggestions(variants, filterQuery, (v) => `${v.value} ${v.gene ?? ''} ${v.build ?? ''}`);
+
+  return (
+    <div className="cv-sunken">
+      <input
+        id={`recent-filter-${idPrefix}`}
+        className="input"
+        type="search"
+        value={filterQuery}
+        onChange={(e) => setFilterQuery(e.target.value)}
+        placeholder="Filter recent variants"
+        aria-label="Filter recent variants"
+      />
+      <div className="row">
+        {shown.map((item, idx) => (
+          <button
+            key={`${item.value}-${item.build ?? ''}-${idx}`}
+            id={`btn-recent-variant-${idx}`}
+            type="button"
+            className="btn secondary sm"
+            onClick={() => onSelect(item)}
+          >
+            {item.value}
+            {item.build ? ` (${item.build})` : ''}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function RecentInputsControl({
   idPrefix,
   enabled,
@@ -22,18 +63,14 @@ export function RecentInputsControl({
   variants,
   onSelectVariant,
 }: RecentInputsControlProps) {
-  const [filterQuery, setFilterQuery] = useState('');
-  const filteredVariants = variants
-    ? filterSuggestions(variants, filterQuery, (v) => `${v.value} ${v.gene ?? ''} ${v.build ?? ''}`)
-    : [];
-
   return (
     <div className="recent-inline">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <label htmlFor={`opt-in-recent-${idPrefix}`} className="row" style={{ cursor: 'pointer' }}>
+      <div className="row between">
+        <label htmlFor={`opt-in-recent-${idPrefix}`} className="row clickable">
           <input
             id={`opt-in-recent-${idPrefix}`}
             type="checkbox"
+            aria-describedby={`recent-help-${idPrefix}`}
             checked={enabled}
             onChange={(e) => onToggle(e.target.checked)}
           />
@@ -52,32 +89,13 @@ export function RecentInputsControl({
         ) : null}
       </div>
 
+      <span id={`recent-help-${idPrefix}`} className="t-caption">
+        Off by default. When on, variant, gene and condition names you enter are kept in this browser on this
+        device. Nothing is sent.
+      </span>
+
       {enabled && variants && variants.length > 0 && onSelectVariant ? (
-        <div className="cv-sunken">
-          <input
-            id={`recent-filter-${idPrefix}`}
-            className="input"
-            type="search"
-            value={filterQuery}
-            onChange={(e) => setFilterQuery(e.target.value)}
-            placeholder="Filter recent variants"
-            aria-label="Filter recent variants"
-          />
-          <div className="row">
-            {filteredVariants.map((item, idx) => (
-              <button
-                key={`${item.value}-${item.build ?? ''}-${idx}`}
-                id={`btn-recent-variant-${idx}`}
-                type="button"
-                className="btn secondary sm"
-                onClick={() => onSelectVariant(item)}
-              >
-                {item.value}
-                {item.build ? ` (${item.build})` : ''}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RecentVariants idPrefix={idPrefix} variants={variants} onSelect={onSelectVariant} />
       ) : null}
     </div>
   );

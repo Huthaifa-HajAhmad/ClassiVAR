@@ -4,7 +4,7 @@ import { normalizeCaseForSave, safeCaseFilename } from '../lib/caseHelpers';
 import { criterionReviewCounts } from '../lib/criteria';
 import { downloadJsonFile, readFileText } from '../lib/fileIo';
 import { formatPoints, isAssessmentWithheld } from '../lib/format';
-import type { CaseStepFacts } from '../lib/steps';
+import { heldForGeneLink, type CaseStepFacts } from '../lib/steps';
 import { typedField, TYPING_PAUSE_MS } from '../lib/typedField';
 import type { Assessment, CaseFile, Criterion, StepId } from '../lib/types';
 
@@ -16,6 +16,14 @@ export interface ActiveSession {
 export interface NoticeState {
   kind: 'confirm' | 'warning';
   text: string;
+  /** Still true after an edit, so it stays until dismissed. */
+  lasting?: boolean;
+}
+
+function summarizeClass(caseFile: CaseFile, assessment: Assessment): string {
+  if (heldForGeneLink(caseFile, assessment)) return 'VUS held: gene link doubtful';
+  if (assessment.classification) return `${assessment.classification} · ${formatPoints(assessment.points)}`;
+  return isAssessmentWithheld(assessment) ? 'Class withheld' : 'No class yet';
 }
 
 function buildStepFacts(
@@ -41,12 +49,7 @@ function buildStepFacts(
   const { caseFile, assessment } = session;
   const counts = criterionReviewCounts(caseFile, criteriaList);
   const counted = assessment.items.filter((i) => i.counted).length;
-  const isWithheld = isAssessmentWithheld(assessment);
-  const classSummary = assessment.classification
-    ? `${assessment.classification} · ${formatPoints(assessment.points)}`
-    : isWithheld
-      ? 'Class withheld'
-      : 'No class yet';
+  const classSummary = summarizeClass(caseFile, assessment);
 
   return {
     variant: caseFile.variant,
@@ -62,6 +65,24 @@ function buildStepFacts(
     counted,
     classSummary,
   };
+}
+
+/** The browser asks before closing a tab that holds unsaved edits. */
+function useUnsavedWarning(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [dirty]);
+}
+
+/** A "saved" or "opened" message is out of date after an edit. A warning, or a note about the rules, stays until dismissed. */
+function withoutConfirmation(notice: NoticeState | null): NoticeState | null {
+  return notice?.kind === 'warning' || notice?.lasting ? notice : null;
 }
 
 export function useCaseSession() {
@@ -102,17 +123,9 @@ export function useCaseSession() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
-  function replaceCase(next: ActiveSession, unsaved: boolean) {
+  function replaceCase(next: ActiveSession | null, unsaved: boolean) {
     past.current = [];
     future.current = [];
     typing.current = null;
@@ -120,6 +133,12 @@ export function useCaseSession() {
     setSession(next);
     setDirty(unsaved);
     setGeneration(value => value + 1);
+  }
+
+  function closeCase() {
+    replaceCase(null, false);
+    setStep('variant');
+    setNotice(null);
   }
 
   function travel(from: ActiveSession[], to: ActiveSession[]) {
@@ -156,6 +175,7 @@ export function useCaseSession() {
       future.current = [];
       setSession({ caseFile: next, assessment: nextAssessment });
       setDirty(true);
+      setNotice(withoutConfirmation);
       return null;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'The change could not be scored.';
@@ -171,7 +191,6 @@ export function useCaseSession() {
       const freshAssessment = assess(withVariant);
       replaceCase({ caseFile: withVariant, assessment: freshAssessment }, Boolean(initialVariant));
       setStep('variant');
-
       setNotice(null);
     } catch (err) {
       setSession(null);
@@ -203,7 +222,7 @@ export function useCaseSession() {
       if (rulesDiffer) parts.push(`Reassessed with ${scored.status}.`);
       if (notes.length > 0) parts.push(notes.join(' '));
       const isWarning = notes.length > 0 || rulesDiffer;
-      setNotice({ kind: isWarning ? 'warning' : 'confirm', text: parts.join(' ') });
+      setNotice({ kind: isWarning ? 'warning' : 'confirm', text: parts.join(' '), lasting: Boolean(rulesNote) });
     } catch (err) {
       setNotice({
         kind: 'warning',
@@ -253,6 +272,7 @@ export function useCaseSession() {
     restore: (text: string) => openText(text),
     commitCase,
     startNewCase,
+    closeCase,
     openCaseFile,
     saveCurrentCase,
   };

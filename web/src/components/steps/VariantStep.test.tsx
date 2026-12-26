@@ -93,7 +93,7 @@ describe('VariantStep Phase 3 intake', () => {
     expect(screen.getByText('NP_000531.2:p.Arg2452=')).toBeInTheDocument();
     expect(screen.queryByText('NP_000531.2:p.Arg2452Trp')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /confirm ca2335053349/i }));
+    await user.click(screen.getByRole('button', { name: 'Confirm NM_000540.3:c.7354C= · CA2335053349' }));
     expect(onCaseChange).toHaveBeenCalledWith(
       expect.objectContaining({
         variant: 'NM_000540.3:c.7354C=',
@@ -423,5 +423,52 @@ describe('VariantStep Phase 3 intake', () => {
       const called = fetchMock.mock.calls.map(([u]) => String(u).split('/').pop());
       expect(called).toEqual(expect.arrayContaining(['clingen', 'g2p', 'panelapp-uk', 'panelapp-au', 'cspec', 'gnomad', 'protvar', 'vep']));
     });
+  });
+
+  it('lists real changes first and keeps an unchanged allele in a closed section', async () => {
+    const user = userEvent.setup();
+    const onCaseChange = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          source: 'ClinGen Allele Registry',
+          fetched_on: '2026-12-21',
+          data: [
+            { title: 'CA2335053349', detail: 'NM_000540.3:c.7354C=', identity: ALT_RYR1_IDENTITY },
+            { title: 'CA024770', detail: 'NM_000540.3:c.7354C>T', identity: REAL_RYR1_CASE.identity },
+          ],
+        }),
+      }),
+    );
+    render(<Harness initial={{ ...EMPTY_CASE, variant: 'rs118192124' }} onCaseChange={onCaseChange} />);
+    await user.click(document.getElementById('btn-lookup-registry')!);
+
+    const summary = await screen.findByText('No change from the reference (1)');
+    const details = summary.closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    const changed = screen.getByRole('button', { name: 'Confirm NM_000540.3:c.7354C>T · CA024770' });
+    expect(details).not.toContainElement(changed);
+    expect(changed.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(details).toContainElement(document.getElementById('btn-confirm-candidate-1'));
+    expect(onCaseChange).not.toHaveBeenCalled();
+  });
+
+  it('shows the message for an unusable notation once, also after Check', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...EMPTY_CASE, variant: 'p.Arg2452Trp' }} />);
+    expect(screen.getAllByText(/a protein change alone is not enough/i)).toHaveLength(1);
+
+    await user.click(document.getElementById('btn-lookup-registry')!);
+    expect(screen.getAllByText(/a protein change alone is not enough/i)).toHaveLength(1);
+
+    await user.type(screen.getByLabelText(/variant coordinate/i), 'x');
+    // Editing brings the message back beside the field; the one from Check is gone.
+    const messages = screen.getAllByText(/a protein change alone is not enough/i);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.closest('[aria-live]')).not.toBeNull();
   });
 });
