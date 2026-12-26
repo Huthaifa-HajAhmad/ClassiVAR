@@ -20,9 +20,12 @@ function wasmAssess(file: CaseFile): Assessment {
 export function CriteriaHarness({
   initial,
   onCaseChange,
+  refusal,
 }: {
   initial: CaseFile;
   onCaseChange?: (next: CaseFile) => void;
+  /** Every change is refused with this text, as the engine can do. */
+  refusal?: string;
 }) {
   const [caseFile, setCaseFile] = useState(initial);
   const assessment = wasmAssess(caseFile);
@@ -32,6 +35,7 @@ export function CriteriaHarness({
       criteriaList={wasmCriteria()}
       assessment={assessment}
       onTryChange={(next) => {
+        if (refusal) return refusal;
         try {
           wasmAssess(next);
           setCaseFile(next);

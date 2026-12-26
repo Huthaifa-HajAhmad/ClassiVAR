@@ -69,6 +69,11 @@ export function parseOptionalCount(
   return { ok: true, value: normalizeZero(n) };
 }
 
+/** An empty box counts as none. */
+export function countOf(parsed: ParsedValue<number>): number {
+  return parsed.ok ? (parsed.value ?? 0) : 0;
+}
+
 export function firstError(results: ParsedValue<unknown>[]): string | null {
   for (const item of results) {
     if (!item.ok) return item.error;

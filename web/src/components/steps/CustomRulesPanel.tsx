@@ -1,14 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
+import { useCustomRules } from '../../hooks/useCustomRules';
+import { readFileText } from '../../lib/fileIo';
 import type { CaseFile } from '../../lib/types';
-import {
-  resetCustomRules,
-  resetCustomRulesForCase,
-  setCustomRules,
-  setCustomRulesForCase,
-  validateCustomRules,
-  type RuleMeta,
-  type RulesBundle,
-} from '../../reviewEngine';
+import type { RuleMeta, RulesBundle } from '../../reviewEngine';
 
 interface CustomRulesPanelProps {
   meta: RuleMeta | null;
@@ -16,210 +10,133 @@ interface CustomRulesPanelProps {
   onLoaded: (bundle: RulesBundle) => string | null;
 }
 
-export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelProps) {
-  const [open, setOpen] = useState(false);
-  const [rulesText, setRulesText] = useState('');
-  const [signoffsText, setSignoffsText] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const activeCustomRef = useRef<{ rulesToml: string; signoffsToml: string | null } | null>(null);
+function ActiveRules({ meta, open, onReset, onToggle }: {
+  meta: RuleMeta;
+  open: boolean;
+  onReset: () => void;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="split">
+      <div className="stack-1">
+        <strong className="t-label">
+          Active rules: {meta.id} v{meta.version}
+          {meta.isCustom ? ' (custom)' : ' (built-in)'}
+        </strong>
+        <span className="t-caption">{meta.statusLabel}</span>
+      </div>
+      <div className="row">
+        {meta.isCustom ? (
+          <button id="btn-reset-rules" type="button" className="btn quiet sm" onClick={onReset}>
+            Reset built-in
+          </button>
+        ) : null}
+        <button id="btn-toggle-custom-rules" type="button" className="btn quiet sm" aria-expanded={open} onClick={onToggle}>
+          {open ? 'Hide rules loader' : 'Custom rules…'}
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  if (!meta) return null;
-
-  async function readTomlFile(
-    e: React.ChangeEvent<HTMLInputElement>,
-    setter: (value: string) => void,
-  ) {
+function RuleFileInput({ onText }: { onText: (text: string) => void }) {
+  async function readChosenFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text =
-      typeof file.text === 'function'
-        ? await file.text()
-        : await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
-            reader.onerror = () => reject(reader.error ?? new Error('Unable to read rule file.'));
-            reader.readAsText(file);
-          });
-    setter(text);
+    onText(await readFileText(file));
+    // Emptied, so that choosing the same file again is a change.
     e.target.value = '';
   }
 
-  function handleValidate() {
-    try {
-      const checked = validateCustomRules(rulesText, signoffsText.trim() || null);
-      setError(null);
-      setMessage(
-        `Valid rule file: ${checked.meta.id} v${checked.meta.version} (${checked.criteria.length} criteria, ${checked.meta.statusLabel}).`,
-      );
-    } catch (err) {
-      setMessage(null);
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  function rollbackRules(previous: { rulesToml: string; signoffsToml: string | null } | null) {
-    try {
-      if (previous) setCustomRules(previous.rulesToml, previous.signoffsToml);
-      else resetCustomRules();
-    } catch {
-      // Best-effort rollback; keep the original apply error visible.
-    }
-  }
-
-  function handleLoad() {
-    const prev = activeCustomRef.current;
-    const signoffs = signoffsText.trim() || null;
-    try {
-      const loaded = setCustomRulesForCase(rulesText, signoffs, caseFile);
-      const applyErr = onLoaded(loaded);
-      if (applyErr) {
-        rollbackRules(prev);
-        setMessage(null);
-        setError(applyErr);
-        return;
-      }
-      activeCustomRef.current = { rulesToml: rulesText, signoffsToml: signoffs };
-      setError(null);
-      setMessage(`Loaded custom rules: ${loaded.meta.id} v${loaded.meta.version}.`);
-    } catch (err) {
-      setMessage(null);
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }
-
-  function handleReset() {
-    const prev = activeCustomRef.current;
-    try {
-      const builtin = resetCustomRulesForCase(caseFile);
-      const applyErr = onLoaded(builtin);
-      if (applyErr) {
-        rollbackRules(prev);
-        setMessage(null);
-        setError(applyErr);
-        return;
-      }
-      activeCustomRef.current = null;
-      setError(null);
-      setMessage(`Restored built-in rules: ${builtin.meta.id} v${builtin.meta.version}.`);
-    } catch (err) {
-      setMessage(null);
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }
-
   return (
-    <section
-      className="cv-card"
-      aria-label="Custom rule file loader"
-    >
-      <div className="split">
-        <div className="stack-1">
-          <strong className="t-label">
-            Active rules: {meta.id} v{meta.version}
-            {meta.isCustom ? ' (custom)' : ' (built-in)'}
-          </strong>
-          <span className="t-caption">{meta.statusLabel}</span>
-        </div>
-        <div className="row">
-          {meta.isCustom ? (
-            <button
-              id="btn-reset-rules"
-              type="button"
-              className="btn quiet sm"
-              onClick={handleReset}
-            >
-              Reset built-in
-            </button>
-          ) : null}
-          <button
-            id="btn-toggle-custom-rules"
-            type="button"
-            className="btn quiet sm"
-            aria-expanded={open}
-            onClick={() => setOpen((prev) => !prev)}
-          >
-            {open ? 'Hide rules loader' : 'Custom rules…'}
-          </button>
-        </div>
-      </div>
+    <div className="field">
+      <label htmlFor="custom-rules-file" className="t-label">
+        Rule file (.toml)
+      </label>
+      <input
+        id="custom-rules-file"
+        type="file"
+        accept=".toml,text/plain"
+        aria-label="Upload custom rule TOML file"
+        onChange={(e) => void readChosenFile(e)}
+      />
+    </div>
+  );
+}
 
-      {open ? (
-        <div className="stack">
-          <p className="t-caption">
-            Load a TOML rule file validated by the Rust engine against the current case before
-            switching. Files marked reviewed require complete human sign-offs matching SHA-256.
-          </p>
-          <div className="field">
-            <label htmlFor="custom-rules-file" className="t-label">
-              Rule file (.toml)
-            </label>
-            <input
-              id="custom-rules-file"
-              type="file"
-              accept=".toml,text/plain"
-              aria-label="Upload custom rule TOML file"
-              onChange={(e) => void readTomlFile(e, setRulesText)}
-            />
-          </div>
-          <div className="field field-top">
-            <label htmlFor="custom-rules-toml" className="t-label">
-              Or paste TOML
-            </label>
-            <textarea
-              id="custom-rules-toml"
-              className="textarea"
-              value={rulesText}
-              onChange={(e) => setRulesText(e.target.value)}
-              placeholder="[meta] …"
-              aria-label="Custom rule TOML content"
-            />
-          </div>
-          <div className="field field-top">
-            <label htmlFor="custom-signoffs-toml" className="t-label">
-              Sign-offs (optional)
-            </label>
-            <textarea
-              id="custom-signoffs-toml"
-              className="textarea"
-              value={signoffsText}
-              onChange={(e) => setSignoffsText(e.target.value)}
-              placeholder={'Only needed if the rule file sets status = "reviewed".'}
-              aria-label="Optional rule sign-offs TOML content"
-            />
-          </div>
-          {error ? (
-            <div className="notice warning" role="alert">
-              {error}
-            </div>
-          ) : null}
-          {message ? (
-            <div className="notice" role="status">
-              {message}
-            </div>
-          ) : null}
-          <div className="row end">
-            <button
-              id="btn-validate-custom-rules"
-              type="button"
-              className="btn secondary sm"
-              disabled={!rulesText.trim()}
-              onClick={handleValidate}
-            >
-              Validate
-            </button>
-            <button
-              id="btn-load-custom-rules"
-              type="button"
-              className="btn secondary sm"
-              disabled={!rulesText.trim()}
-              onClick={handleLoad}
-            >
-              Load rules
-            </button>
-          </div>
-        </div>
-      ) : null}
+function TomlField({ id, label, name, placeholder, value, onChange }: {
+  id: string;
+  label: string;
+  name: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="field field-top">
+      <label htmlFor={id} className="t-label">
+        {label}
+      </label>
+      <textarea id={id} className="textarea" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={name} />
+    </div>
+  );
+}
+
+function LoaderResult({ result }: Pick<ReturnType<typeof useCustomRules>, 'result'>) {
+  if (!result) return null;
+  return (
+    <div className={result.ok ? 'notice' : 'notice warning'} role={result.ok ? 'status' : 'alert'}>
+      {result.text}
+    </div>
+  );
+}
+
+function RulesLoader({ rules }: { rules: ReturnType<typeof useCustomRules> }) {
+  const nothingTyped = !rules.rulesText.trim();
+  return (
+    <div className="stack">
+      <p className="t-caption">
+        Load a TOML rule file validated by the Rust engine against the current case before
+        switching. Files marked reviewed require complete human sign-offs matching SHA-256.
+      </p>
+      <RuleFileInput onText={rules.setRulesText} />
+      <TomlField
+        id="custom-rules-toml"
+        label="Or paste TOML"
+        name="Custom rule TOML content"
+        placeholder="[meta] …"
+        value={rules.rulesText}
+        onChange={rules.setRulesText}
+      />
+      <TomlField
+        id="custom-signoffs-toml"
+        label="Sign-offs (optional)"
+        name="Optional rule sign-offs TOML content"
+        placeholder={'Only needed if the rule file sets status = "reviewed".'}
+        value={rules.signoffsText}
+        onChange={rules.setSignoffsText}
+      />
+      <LoaderResult result={rules.result} />
+      <div className="row end">
+        <button id="btn-validate-custom-rules" type="button" className="btn secondary sm" disabled={nothingTyped} onClick={rules.validate}>
+          Validate
+        </button>
+        <button id="btn-load-custom-rules" type="button" className="btn secondary sm" disabled={nothingTyped} onClick={rules.load}>
+          Load rules
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function CustomRulesPanel({ meta, caseFile, onLoaded }: CustomRulesPanelProps) {
+  const [open, setOpen] = useState(false);
+  const rules = useCustomRules(caseFile, onLoaded);
+  if (!meta) return null;
+  return (
+    <section className="cv-card" aria-label="Custom rule file loader">
+      <ActiveRules meta={meta} open={open} onReset={rules.reset} onToggle={() => setOpen((prev) => !prev)} />
+      {open ? <RulesLoader rules={rules} /> : null}
     </section>
   );
 }
