@@ -1,15 +1,15 @@
+import type { ConditionEntry } from '../../hooks/useConditionEntry';
+import type { FoundResponse } from '../../hooks/useLookupRun';
 import { isValidGeneSymbol } from '../../lib/caseHelpers';
-import type { ConditionSuggestion, InheritanceSuggestion } from '../../lib/intake';
-import type { Condition, Inheritance, LookupEndpoint, LookupItem, LookupResponse } from '../../lib/types';
+import type { GeneExplorerTab } from '../../lib/conditionPage';
+import type { LookupEndpoint, LookupItem } from '../../lib/types';
 import { GeneRulesNote } from '../GeneRulesNote';
 import { LookupCard } from '../LookupCard';
-import { AreaStatus, type AreaStatusText } from './AreaStatus';
+import { AreaStatus } from './AreaStatus';
 import { ConditionSuggestionsPanel } from './ConditionSuggestionsPanel';
-import { GeneSourceTabs, geneTabDomId, type GeneExplorerTab } from './GeneSourceTabs';
+import { GeneSourceTabs, geneTabDomId } from './GeneSourceTabs';
 
-export type { GeneExplorerTab };
-
-const GENE_ENDPOINTS: readonly {
+const GENE_SOURCES: readonly {
   id: LookupEndpoint;
   label: string;
   empty: string;
@@ -25,10 +25,10 @@ const GENE_ENDPOINTS: readonly {
 const listsInheritance = (item: LookupItem) => (item.gene_link?.inheritance ?? 'unknown') !== 'unknown';
 
 interface SourceLookupProps {
-  source: (typeof GENE_ENDPOINTS)[number];
+  source: (typeof GENE_SOURCES)[number];
   gene: string;
-  onSuccess: (response: Extract<LookupResponse, { ok: true }>) => void;
-  onAction: (item: LookupItem, response: Extract<LookupResponse, { ok: true }>) => void;
+  onSuccess: (response: FoundResponse) => void;
+  onAction: (item: LookupItem, response: FoundResponse) => void;
 }
 
 function SourceLookup({ source, gene, onSuccess, onAction }: SourceLookupProps) {
@@ -49,83 +49,63 @@ function SourceLookup({ source, gene, onSuccess, onAction }: SourceLookupProps) 
   );
 }
 
-interface GeneLinkSectionProps {
-  gene: string;
-  currentCondition?: Condition | null;
-  conditions: ConditionSuggestion[];
-  extraInheritances: InheritanceSuggestion[];
-  selectedTab: GeneExplorerTab;
-  endpointCounts: Partial<Record<LookupEndpoint, number>>;
-  loadingSources: boolean;
-  status: AreaStatusText | null;
-  onSelectTab: (tab: GeneExplorerTab) => void;
-  onApplyCondition: (suggestion: ConditionSuggestion) => void;
-  onApplyInheritance: (inheritance: Inheritance, source: string) => void;
-  onLookupSuccess: (endpoint: LookupEndpoint, gene: string, response: Extract<LookupResponse, { ok: true }>) => void;
-  onLookupAction: (endpoint: LookupEndpoint, gene: string, item: LookupItem, response: Extract<LookupResponse, { ok: true }>) => void;
-}
-
-export function GeneLinkSection({
-  gene,
-  currentCondition,
-  conditions,
-  extraInheritances,
-  selectedTab,
-  endpointCounts,
-  loadingSources,
-  status,
-  onSelectTab,
-  onApplyCondition,
-  onApplyInheritance,
-  onLookupSuccess,
-  onLookupAction,
-}: GeneLinkSectionProps) {
-  const activeEndpoint =
-    selectedTab === 'curations'
-      ? null
-      : (GENE_ENDPOINTS.find((e) => e.id === selectedTab) ?? GENE_ENDPOINTS[0] ?? null);
-  const capturedGene = gene.trim().toUpperCase();
-  const tabs = [
-    { id: 'curations' as const, label: `Curations (${conditions.length})` },
-    ...GENE_ENDPOINTS.map(({ id, label }) => {
-      const count = endpointCounts[id];
+function tabLabels({ sources, conditionSuggestions }: ConditionEntry): { id: GeneExplorerTab; label: string }[] {
+  return [
+    { id: 'curations', label: `Curations (${conditionSuggestions.length})` },
+    ...GENE_SOURCES.map(({ id, label }) => {
+      const count = sources.counts[id];
       return { id, label: count !== undefined ? `${label} (${count})` : label };
     }),
   ];
+}
 
+/** What the open tab holds: all curations together, or the lookup of one source. */
+function GeneTabPanel({ entry }: { entry: ConditionEntry }) {
+  const { caseFile: { gene, condition }, sources } = entry;
+  const source = GENE_SOURCES.find(({ id }) => id === sources.tab);
+  if (!source) {
+    return (
+      <ConditionSuggestionsPanel
+        currentCondition={condition}
+        conditions={entry.conditionSuggestions}
+        extraInheritances={entry.extraInheritances}
+        onApplyCondition={entry.applyCondition}
+        onApplyInheritance={entry.applyInheritance}
+      />
+    );
+  }
+  // The gene these answers are about, also when the text changes before they arrive.
+  const askedGene = gene.trim().toUpperCase();
+  return (
+    <SourceLookup
+      source={source}
+      gene={gene}
+      onSuccess={() => sources.lookupSucceeded(source.id, askedGene)}
+      onAction={(item, response) => sources.applyLookupItem(source.id, askedGene, item, response)}
+    />
+  );
+}
+
+export function GeneLinkSection({ entry }: { entry: ConditionEntry }) {
+  const { caseFile: { gene }, sources } = entry;
   return (
     <div className="section">
       <div className="row between">
         <h2 className="t-heading">Gene–disease evidence</h2>
-        {loadingSources && isValidGeneSymbol(gene) ? (
+        {sources.loading && isValidGeneSymbol(gene) ? (
           <span className="code-chip words neutral" aria-live="polite">Looking up gene sources…</span>
         ) : null}
       </div>
 
-      <AreaStatus area="evidence" status={status} />
+      <AreaStatus area="evidence" status={entry.evidenceStatus} />
 
-      <GeneSourceTabs tabs={tabs} selected={selectedTab} onSelect={onSelectTab} />
+      <GeneSourceTabs tabs={tabLabels(entry)} selected={sources.tab} onSelect={sources.setTab} />
 
-      <div id="gene-evidence-tabpanel" role="tabpanel" aria-labelledby={geneTabDomId(selectedTab)}>
-        {activeEndpoint === null ? (
-          <ConditionSuggestionsPanel
-            currentCondition={currentCondition}
-            conditions={conditions}
-            extraInheritances={extraInheritances}
-            onApplyCondition={onApplyCondition}
-            onApplyInheritance={onApplyInheritance}
-          />
-        ) : (
-          <SourceLookup
-            source={activeEndpoint}
-            gene={gene}
-            onSuccess={(response) => onLookupSuccess(activeEndpoint.id, capturedGene, response)}
-            onAction={(item, response) => onLookupAction(activeEndpoint.id, capturedGene, item, response)}
-          />
-        )}
+      <div id="gene-evidence-tabpanel" role="tabpanel" aria-labelledby={geneTabDomId(sources.tab)}>
+        <GeneTabPanel entry={entry} />
       </div>
 
-      {selectedTab === 'cspec' ? <GeneRulesNote gene={gene} /> : null}
+      {sources.tab === 'cspec' ? <GeneRulesNote gene={gene} /> : null}
     </div>
   );
 }

@@ -9,24 +9,6 @@
       "count": 1
     }
   },
-  "src/components/steps/ConditionFieldsSection.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/ConditionStep.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/ConditionSuggestionsPanel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/steps/CriteriaStep.tsx": {
     "complexity": {
       "count": 1
@@ -56,11 +38,6 @@
       "count": 1
     }
   },
-  "src/components/steps/GeneLinkSection.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/steps/HelperCaseCountForms.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -72,14 +49,6 @@
     }
   },
   "src/components/steps/HelperPopulationForm.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/IdentityDetailsGrid.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -98,24 +67,6 @@
     }
   },
   "src/components/steps/SavedLabRecordCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/VariantCandidatesPanel.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/VariantIdentityCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/components/steps/VariantStep.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
