@@ -170,36 +170,5 @@
     "max-lines-per-function": {
       "count": 1
     }
-  },
-  "src/hooks/useCaseSession.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/lib/api.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/lib/criteria.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/intake.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
-  "src/lib/steps.ts": {
-    "complexity": {
-      "count": 1
-    }
   }
 }

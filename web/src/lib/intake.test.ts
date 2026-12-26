@@ -140,6 +140,17 @@ describe('intake suggestions', () => {
     });
     expect(clingen.conditions[1]!.mondo).toBeUndefined();
 
+    expect(clingen.conditions[0]).toEqual({
+      key: 'clingen|ryr1-related myopathy|MONDO:0100150|autosomal_recessive',
+      name: 'RYR1-related myopathy',
+      mondo: 'MONDO:0100150',
+      inheritance: 'autosomal_recessive',
+      validityHint: 'established',
+      validityLabel: 'Definitive',
+      source: 'ClinGen Gene-Disease Validity (2026-12-21)',
+      provenance: 'retrieved',
+    });
+
     const g2p = geneLookupSuggestions('g2p', {
       ok: true,
       source: 'Gene2Phenotype (EMBL-EBI)',
@@ -148,6 +159,7 @@ describe('intake suggestions', () => {
     });
     expect(g2p.conditions[0]!.inheritance).toBe('autosomal_dominant');
     expect(g2p.conditions[0]!.validityHint).toBeUndefined();
+    expect(g2p.conditions[0]!.validityLabel).toBeUndefined();
 
     const panel = geneLookupSuggestions('panelapp-uk', {
       ok: true,

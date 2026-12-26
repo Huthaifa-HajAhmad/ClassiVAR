@@ -112,28 +112,37 @@ function plural(count: number, word: string): string | null {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
+function variantSummary(facts: CaseStepFacts): string {
+  if (!facts.variant.trim()) return 'Not entered';
+  return facts.variantChecked ? facts.variant : 'Not checked yet';
+}
+
+function conditionSummary({ conditionName, gene, geneLinkDecided }: CaseStepFacts): string {
+  if (!conditionName) return 'Not chosen';
+  if (!gene.trim()) return conditionName;
+  return `${conditionName} · ${gene}${geneLinkDecided ? '' : ' link undecided'}`;
+}
+
+function evidenceSummary(facts: CaseStepFacts): string {
+  const parts = [plural(facts.observations, 'observation'), plural(facts.reports, 'lab report')];
+  return parts.filter(Boolean).join(' · ') || 'Nothing kept yet';
+}
+
+function criteriaSummary({ reviewed, totalCriteria, deferred, counted }: CaseStepFacts): string {
+  const setAside = deferred > 0 ? `, ${deferred} deferred` : '';
+  return `${reviewed} of ${totalCriteria} reviewed${setAside} · ${counted} counted`;
+}
+
 export function stepSummary(id: StepId, facts: CaseStepFacts): string {
   switch (id) {
     case 'variant':
-      if (!facts.variant.trim()) return 'Not entered';
-      return facts.variantChecked ? facts.variant : 'Not checked yet';
+      return variantSummary(facts);
     case 'condition':
-      if (!facts.conditionName) return 'Not chosen';
-      if (!facts.gene.trim()) return facts.conditionName;
-      return facts.geneLinkDecided
-        ? `${facts.conditionName} · ${facts.gene}`
-        : `${facts.conditionName} · ${facts.gene} link undecided`;
-    case 'evidence': {
-      const parts = [plural(facts.observations, 'observation'), plural(facts.reports, 'lab report')].filter(
-        Boolean,
-      ) as string[];
-      return parts.length > 0 ? parts.join(' · ') : 'Nothing kept yet';
-    }
+      return conditionSummary(facts);
+    case 'evidence':
+      return evidenceSummary(facts);
     case 'criteria':
-      if (facts.deferred > 0) {
-        return `${facts.reviewed} of ${facts.totalCriteria} reviewed, ${facts.deferred} deferred · ${facts.counted} counted`;
-      }
-      return `${facts.reviewed} of ${facts.totalCriteria} reviewed · ${facts.counted} counted`;
+      return criteriaSummary(facts);
     case 'result':
       return facts.classSummary;
   }

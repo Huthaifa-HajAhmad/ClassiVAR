@@ -1,4 +1,4 @@
-import type { NoticeState } from '../hooks/useCaseSession';
+import type { NoticeState } from '../lib/caseSession';
 
 export function AppNotice({ notice, onDismiss }: { notice: NoticeState; onDismiss: () => void }) {
   return (

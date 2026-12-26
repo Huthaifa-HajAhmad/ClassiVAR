@@ -69,6 +69,11 @@ describe('steps', () => {
       counted: 5,
       classSummary: 'Pathogenic · +12',
     };
+    expect(stepSummary('variant', decided)).toBe('19-38500636-C-T');
+    expect(stepSummary('condition', decided)).toBe('RYR1-related myopathy · RYR1');
+    expect(stepSummary('condition', { ...decided, gene: ' ' })).toBe('RYR1-related myopathy');
+    expect(stepSummary('evidence', decided)).toBe('1 observation · 2 lab reports');
+    expect(stepSummary('variant', { ...decided, variant: ' ' })).toBe('Not entered');
     expect(isStepDone('variant', decided)).toBe(true);
     expect(isStepDone('condition', decided)).toBe(true);
     expect(isStepDone('evidence', decided)).toBe(true);

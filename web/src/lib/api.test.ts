@@ -114,6 +114,43 @@ describe('performLookup', () => {
     expect(!other.ok && other.message).toMatch(/HTTP 404 \(unreadable response\)/);
   });
 
+  it('names the HTTP status when an answer has no usable message, and remembers the failure', async () => {
+    const answers: [unknown, string][] = [
+      [null, 'ClinVar lookup failed with HTTP 418.'],
+      ['text', 'ClinVar lookup failed with HTTP 418.'],
+      [{ ok: 'yes' }, 'ClinVar lookup failed with HTTP 418.'],
+      [{ ok: false, message: ' ' }, 'ClinVar lookup failed with HTTP 418.'],
+      [{ ok: false, message: 7 }, 'ClinVar lookup failed with HTTP 418.'],
+      [{ ok: true, source: 'ClinVar', data: [] }, 'ClinVar returned an unexpected response shape.'],
+      [{ ok: true, fetched_on: '2026-12-21', data: [] }, 'ClinVar returned an unexpected response shape.'],
+    ];
+    const listener = vi.fn();
+    const unsubscribe = subscribeLookupCache(listener);
+    for (const [payload, message] of answers) {
+      clearLookupCache();
+      listener.mockClear();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 418, json: async () => payload }));
+      expect(await performLookup('clinvar', '65979')).toEqual({ ok: false, message });
+      expect(getLookupFailure('clinvar', '65979')).toBe(message);
+      expect(listener).toHaveBeenCalledOnce();
+    }
+    unsubscribe();
+  });
+
+  it('forgets an earlier failure after a complete answer, and asks for a gene in capitals', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await performLookup('clingen', 'ryr1');
+    expect(getLookupFailure('clingen', 'RYR1')).not.toBeNull();
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 200,
+      json: async () => ({ ok: true, source: 'ClinGen', fetched_on: '2026-12-21', data: [] }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await performLookup('clingen', ' ryr1 ');
+    expect((fetchMock.mock.calls[0]![1] as { body: string }).body).toBe('{"query":"RYR1"}');
+    expect(getLookupFailure('clingen', 'RYR1')).toBeNull();
+  });
+
   it('reuses in-memory results by provider and exact query/build, supports refresh, and notifies subscribers', async () => {
     let callCount = 0;
     const fetchMock = vi.fn().mockImplementation(async () => {

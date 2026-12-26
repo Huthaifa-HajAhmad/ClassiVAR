@@ -9,6 +9,7 @@ import {
   formatStrength,
   isAboveDefault,
   joinCodes,
+  MAX_REASON_CHARS,
   removeCriterionFromCase,
   replaceWithReading,
   setFactAnswer,
@@ -47,6 +48,20 @@ describe('criteria helpers', () => {
       situation: 'skipping_inframe_gt10',
       reason: 'Exon 5 skipping affects >10%',
     });
+  });
+
+  it('names what is missing, a long reason first', () => {
+    const pvs1 = SAMPLE_CRITERIA.find((c) => c.code === 'PVS1')!;
+    const long = 'x'.repeat(MAX_REASON_CHARS + 1);
+    expect(() => buildApplied(pvs1, { strength: 'strong', reason: long })).toThrow(
+      `Reason for PVS1 must be ${MAX_REASON_CHARS} characters or fewer.`,
+    );
+    expect(() => buildApplied(pvs1, { strength: 'strong', reason: ` ${long.slice(1)} ` })).toThrow(
+      'PVS1 requires a gene-level answer before it can be applied.',
+    );
+    expect(() => buildApplied(pvs1, { strength: 'strong', geneLevel: 'lof_established' })).toThrow(
+      'PVS1 requires a guide situation answer before it can be applied.',
+    );
   });
 
   it('never leaves an empty reason string', () => {
