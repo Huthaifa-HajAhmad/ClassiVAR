@@ -1,0 +1,47 @@
+/* Variant step and Condition & gene step. Shared pieces are in layout.css and controls.css. */
+
+/* A choice from a source: what it is on the left, its one button in the same column on every card. */
+.choice-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+  align-items: start;
+  column-gap: var(--space-4);
+}
+
+.choice-card .row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.choice-action {
+  justify-self: end;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.unchanged-alleles summary {
+  cursor: pointer;
+  padding: var(--space-2) 0;
+}
+
+.gene-question h3,
+.gene-question p {
+  margin: 0;
+}
+
+.gene-question.open {
+  border-style: dashed;
+  border-color: var(--input-border);
+}
+
+@media (max-width: 720px) {
+  .choice-card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .choice-action {
+    justify-self: start;
+  }
+}

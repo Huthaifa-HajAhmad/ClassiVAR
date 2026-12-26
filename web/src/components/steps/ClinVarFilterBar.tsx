@@ -1,3 +1,4 @@
+import type { ClinVarFilters } from '../../hooks/useClinVarSelection';
 import { MAX_RECORDS } from '../../lib/caseHelpers';
 import type {
   ClinVarClassFilter,
@@ -13,10 +14,7 @@ interface ClinVarFilterBarProps {
   importableCount: number;
   selectedCount: number;
   room: number;
-  onSearchChange: (value: string) => void;
-  onClassFilterChange: (value: ClinVarClassFilter) => void;
-  onConditionFilterChange: (value: ClinVarConditionFilter) => void;
-  onStatusFilterChange: (value: ClinVarStatusFilter) => void;
+  onFiltersChange: (patch: Partial<ClinVarFilters>) => void;
   onSelectAllImportable: () => void;
   onClearSelection: () => void;
   onImportSelected: () => void;
@@ -30,33 +28,28 @@ export function ClinVarFilterBar({
   importableCount,
   selectedCount,
   room,
-  onSearchChange,
-  onClassFilterChange,
-  onConditionFilterChange,
-  onStatusFilterChange,
+  onFiltersChange,
   onSelectAllImportable,
   onClearSelection,
   onImportSelected,
 }: ClinVarFilterBarProps) {
   return (
     <>
-      <div className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+      <div className="row">
         <input
           id="clinvar-filter-search"
-          className="input"
+          className="input grow"
           type="text"
-          style={{ flex: '1 1 180px' }}
           value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onChange={(e) => onFiltersChange({ search: e.target.value })}
           placeholder="Filter by lab, condition, accession, code…"
           aria-label="Filter ClinVar submissions"
         />
         <select
           id="clinvar-filter-class"
-          className="select"
-          style={{ width: 'auto', minWidth: '140px' }}
+          className="select compact"
           value={classFilter}
-          onChange={(e) => onClassFilterChange(e.target.value as ClinVarClassFilter)}
+          onChange={(e) => onFiltersChange({ classFilter: e.target.value as ClinVarClassFilter })}
           aria-label="Filter by ClinVar classification"
         >
           <option value="all">All classes</option>
@@ -68,10 +61,9 @@ export function ClinVarFilterBar({
         </select>
         <select
           id="clinvar-filter-condition"
-          className="select"
-          style={{ width: 'auto', minWidth: '150px' }}
+          className="select compact"
           value={conditionFilter}
-          onChange={(e) => onConditionFilterChange(e.target.value as ClinVarConditionFilter)}
+          onChange={(e) => onFiltersChange({ conditionFilter: e.target.value as ClinVarConditionFilter })}
           aria-label="Filter by condition match"
         >
           <option value="all">All conditions</option>
@@ -81,10 +73,9 @@ export function ClinVarFilterBar({
         </select>
         <select
           id="clinvar-filter-status"
-          className="select"
-          style={{ width: 'auto', minWidth: '140px' }}
+          className="select compact"
           value={statusFilter}
-          onChange={(e) => onStatusFilterChange(e.target.value as ClinVarStatusFilter)}
+          onChange={(e) => onFiltersChange({ statusFilter: e.target.value as ClinVarStatusFilter })}
           aria-label="Filter by import status"
         >
           <option value="all">All statuses</option>
@@ -94,8 +85,8 @@ export function ClinVarFilterBar({
         </select>
       </div>
 
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        <div className="row" style={{ gap: '6px' }}>
+      <div className="row between">
+        <div className="row">
           <button
             id="btn-clinvar-select-all"
             type="button"
@@ -118,7 +109,7 @@ export function ClinVarFilterBar({
         <button
           id="btn-import-clinvar-selected"
           type="button"
-          className="btn primary sm"
+          className="btn secondary sm"
           disabled={selectedCount === 0 || room === 0}
           onClick={onImportSelected}
         >

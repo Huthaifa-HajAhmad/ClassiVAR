@@ -1,0 +1,138 @@
+/* Result step: the class, its scale and the reports. Sections are 24 px apart from the page body. */
+
+.result-class {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* A dot in the class colour. The class name beside it says the same thing, so colour is never the only clue. */
+.class-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+.class-dot.pathogenic { background: var(--class-p-fill); }
+.class-dot.likely_pathogenic { background: var(--class-lp-fill); }
+.class-dot.vus { background: var(--class-vus-fill); }
+.class-dot.likely_benign { background: var(--class-lb-fill); }
+.class-dot.benign { background: var(--class-b-fill); }
+
+.class-scale-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.class-scale {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.class-scale-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--step-colour);
+  border-radius: var(--card-radius);
+  background: var(--popover);
+  min-width: 0;
+}
+
+.class-scale-step.pathogenic { --step-colour: var(--class-p-fill); }
+.class-scale-step.likely_pathogenic { --step-colour: var(--class-lp-fill); }
+.class-scale-step.vus { --step-colour: var(--class-vus-fill); }
+.class-scale-step.likely_benign { --step-colour: var(--class-lb-fill); }
+.class-scale-step.benign { --step-colour: var(--class-b-fill); }
+
+.class-scale-step .t-label {
+  font-weight: 400;
+}
+
+/* The current class is marked by its outline, its weight and the words "Current class". */
+.class-scale-step.current {
+  box-shadow: inset 0 0 0 2px var(--foreground);
+}
+
+.class-scale-step.current .t-label {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+/* Narrow screens: one line for each class, with the colour at its start. */
+@media (max-width: 720px) {
+  .class-scale {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .class-scale-step {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border);
+    border-left: 4px solid var(--step-colour);
+  }
+}
+
+/* A criterion code and its title. The titles start on one line below each other. */
+.code-title {
+  display: grid;
+  grid-template-columns: minmax(48px, max-content) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+/* Each report's facts as a two-column list: the labels on the left, the values on the right. */
+.report-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.report-facts dt {
+  align-self: start;
+}
+
+.report-facts dd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-facts dd > p {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .report-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-facts dd {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.report-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}

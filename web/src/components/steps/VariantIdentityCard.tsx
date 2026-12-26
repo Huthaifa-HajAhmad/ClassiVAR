@@ -21,16 +21,16 @@ export function VariantIdentityCard({
 
   return (
     <div className="section">
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+      <div className="row between">
         <span className="t-heading">Checked variant identity</span>
-        <span className="code-chip panel-green">
+        <span className="code-chip words panel-green">
           <IconCheck size={12} />
           Confirmed
         </span>
       </div>
 
       <div className="cv-card">
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="row between">
           <span className="t-label">
             {identity.mane_select ? 'Checked · MANE Select' : 'Checked · Allele Registry'}
           </span>
@@ -60,7 +60,7 @@ export function VariantIdentityCard({
           </div>
         ) : null}
 
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="row end">
           <button
             id="btn-clear-identity"
             type="button"

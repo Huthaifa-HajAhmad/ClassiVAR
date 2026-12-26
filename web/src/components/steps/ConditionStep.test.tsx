@@ -62,9 +62,8 @@ describe('ConditionStep Phase 3 intake', () => {
     expect(screen.getByText('RYR1-related myopathy')).toBeInTheDocument();
     expect(screen.queryByText(/malignant hyperthermia, susceptibility to, 1/i)).not.toBeInTheDocument();
 
-    // Applying only MONDO preserves explicit custom condition name and AR inheritance.
-    await user.click(screen.getByRole('button', { name: /use mondo:0100150/i }));
-    expect(screen.getByLabelText(/^condition name$/i)).toHaveValue('Custom myopathy');
+    await user.click(screen.getByRole('button', { name: 'Use condition' }));
+    expect(screen.getByLabelText(/^condition name$/i)).toHaveValue('RYR1-related myopathy');
     expect(screen.getByLabelText(/mondo condition identifier/i)).toHaveValue('MONDO:0100150');
     expect(document.getElementById('btn-inh-autosomal_recessive')).toHaveAttribute('aria-pressed', 'true');
   });
@@ -285,7 +284,7 @@ describe('ConditionStep Phase 3 intake', () => {
         const byProvider: Record<string, LookupItem[]> = {
           clingen: [clingenItem('Genetic DEE', 'MONDO:0100062', 'autosomal_dominant')],
           g2p: [g2pItem('CUX2-related DEE', 'autosomal_dominant')],
-          'panelapp-uk': [panelItem('Early onset epilepsy', 'autosomal_dominant')],
+          'panelapp-uk': [panelItem('Early onset epilepsy', 'autosomal_recessive')],
         };
         return {
           ok: true,
@@ -319,9 +318,136 @@ describe('ConditionStep Phase 3 intake', () => {
     expect(screen.getByText(/PanelApp England \(1\)/i)).toBeInTheDocument();
     // Never render both aggregated curations AND raw ClinGen LookupCard simultaneously.
     expect(document.getElementById('lookup-card-clingen')).toBeNull();
-    // Duplicate AD inheritance suggestions are grouped into one button citing all sources.
-    expect(screen.getAllByRole('button', { name: /^Autosomal dominant \(AD\)/i })).toHaveLength(1);
+    // The sources disagree, so each mode is offered once, naming its sources.
+    expect(screen.getAllByRole('button', { name: /^Autosomal dominant ·/i })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Autosomal recessive ·/i })).toBeInTheDocument();
     expect(document.getElementById('btn-gene-link-not_decided')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText(/These services rate the gene/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('ConditionStep layout and wording', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    clearLookupCache();
+    vi.restoreAllMocks();
+  });
+
+  const BLANK: CaseFile = { ...REAL_RYR1_CASE, condition: null, records: [], gene_decision: 'not_decided' };
+
+  function stubSources(byProvider: Record<string, LookupItem[]>) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          source: url.split('/').pop(),
+          fetched_on: '2026-12-22',
+          data: byProvider[url.split('/').pop() ?? ''] ?? [],
+        }),
+      })),
+    );
+  }
+
+  const before = (first: Element, second: Element) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('asks about the gene link after the condition and inheritance, and shows that it is open', () => {
+    render(<Harness initial={BLANK} />);
+    const gene = screen.getByLabelText(/^gene symbol$/i);
+    const name = screen.getByLabelText(/^condition name$/i);
+    const inheritance = screen.getByRole('group', { name: 'Mode of inheritance' });
+    const question = screen.getByRole('heading', { name: 'Does this gene cause this condition?' });
+    expect(before(gene, name)).toBe(true);
+    expect(before(name, inheritance)).toBe(true);
+    expect(before(inheritance, question)).toBe(true);
+    expect(screen.getByText('Still open')).toBeInTheDocument();
+    expect(screen.getByText(/the points do not change/i)).toBeInTheDocument();
+    expect(screen.getByText(/standard id for a disease name/i)).toBeInTheDocument();
+    for (const word of ['Autosomal dominant', 'Autosomal recessive', 'X-linked', 'Semidominant', 'Mitochondrial', 'Unknown']) {
+      expect(screen.getByRole('button', { name: word })).toHaveTextContent(word);
+    }
+  });
+
+  it('shows the current answer once the curator gives one', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={BLANK} />);
+    await user.click(screen.getByRole('button', { name: 'Doubtful' }));
+    expect(screen.queryByText('Still open')).not.toBeInTheDocument();
+    expect(screen.getByText(/current answer: doubtful/i)).toBeInTheDocument();
+  });
+
+  it('offers one action per curation, says what it fills, and points to the open question', async () => {
+    const user = userEvent.setup();
+    stubSources({ clingen: [clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive')] });
+    await performLookup('clingen', 'RYR1');
+    render(<Harness initial={BLANK} />);
+
+    expect(screen.queryByRole('button', { name: /use mondo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /use autosomal/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Mode of inheritance:')).not.toBeInTheDocument();
+    expect(screen.getByText(/fills in the condition name, MONDO:0100150 and autosomal recessive/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Use condition' }));
+    const status = screen.getByText(/condition set to RYR1-related myopathy/i);
+    expect(status).toHaveTextContent('Does this gene cause this condition?');
+    expect(status.closest('[data-area="evidence"]')).not.toBeNull();
+    expect(document.getElementById('btn-gene-link-not_decided')).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Established' }));
+    expect(screen.getByText(/condition set to RYR1-related myopathy/i)).not.toHaveTextContent('Next:');
+  });
+
+  it('marks only the curation that was used, also when another has the same condition with other inheritance', async () => {
+    const user = userEvent.setup();
+    stubSources({
+      clingen: [
+        clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_recessive'),
+        clingenItem('RYR1-related myopathy', 'MONDO:0100150', 'autosomal_dominant'),
+      ],
+    });
+    await performLookup('clingen', 'RYR1');
+    render(<Harness initial={BLANK} />);
+
+    const [first] = screen.getAllByRole('button', { name: 'Use condition' });
+    await user.click(first!);
+    expect(screen.getAllByRole('button', { name: 'In use' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Use condition' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'In use' })).toHaveFocus();
+  });
+
+  it('says next to the question that a changed condition reset the answer', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...BLANK, gene_decision: 'established' }} />);
+    await user.type(screen.getByLabelText(/^condition name$/i), 'M');
+    const status = screen.getByText(/reset to Not decided/);
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveAttribute('data-area', 'condition');
+  });
+
+  it('offers PanelApp inheritance only where the panel lists one', async () => {
+    const user = userEvent.setup();
+    stubSources({
+      'panelapp-uk': [panelItem('Malignant hyperthermia', 'autosomal_dominant'), panelItem('Myopathy panel', 'unknown')],
+    });
+    await performLookup('panelapp-uk', 'RYR1');
+    render(<Harness initial={BLANK} />);
+    await user.click(document.getElementById('btn-gene-src-panelapp-uk')!);
+
+    expect(document.getElementById('btn-lookup-action-panelapp-uk-0')).toBeEnabled();
+    expect(screen.getByText('Myopathy panel')).toBeInTheDocument();
+    expect(document.getElementById('btn-lookup-action-panelapp-uk-1')).toBeNull();
+  });
+
+  it('names the ClinGen gene rules tab and warns there that they are not applied', async () => {
+    const user = userEvent.setup();
+    stubSources({ cspec: [{ title: 'RYR1 rules', detail: 'Released', url: 'https://cspec.genome.network/cspec/ui/svi/' }] });
+    await performLookup('cspec', 'RYR1');
+    render(<Harness initial={BLANK} />);
+    const tab = screen.getByRole('tab', { name: /^ClinGen gene rules/ });
+    await user.click(tab);
+    expect(screen.getByText(/ClinGen has gene-specific rules for RYR1/)).toBeInTheDocument();
   });
 });

@@ -21,6 +21,15 @@ describe('CombiningTableCard', () => {
     expect(within(pathogenic).getByText('≥2 Strong').closest('li')).toHaveTextContent('Met');
   });
 
+  it('keeps closed the groups that have no met row', () => {
+    render(<CombiningTableCard file={REAL_RYR1_CASE} status={STATUS} />);
+    const card = screen.getByRole('region', { name: 'The 2015 combining table' });
+    for (const group of within(card).getAllByRole('group')) {
+      const hasMetRow = within(group).queryAllByText('Met').length > 0;
+      expect(group.hasAttribute('open')).toBe(hasMetRow);
+    }
+  });
+
   it('is absent when no criterion is applied', () => {
     render(<CombiningTableCard file={{ ...REAL_RYR1_CASE, today: [] }} status={STATUS} />);
     expect(screen.queryByRole('region')).not.toBeInTheDocument();

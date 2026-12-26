@@ -23,7 +23,7 @@ describe('ReportTimeline', () => {
     const commit = vi.fn<(next: CaseFile) => string | null>(() => null);
     render(<ReportTimeline file={file} status="UNVERIFIED rules" list={criteria()} commit={commit} />);
     const user = userEvent.setup();
-    await user.click(screen.getByText('Reconstruct this report'));
+    await user.click(screen.getByText('Enter the criteria this report used'));
     await user.selectOptions(screen.getByLabelText('Criterion'), 'PM2');
     await user.selectOptions(screen.getByLabelText('Recorded strength'), 'moderate');
     expect(screen.getByRole('option', { name: "Moderate (above today's limit)" })).toBeInTheDocument();

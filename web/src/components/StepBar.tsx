@@ -1,3 +1,4 @@
+import { IconCheck } from './Icons';
 import { isStepDone, STEPS, stepSummary, type CaseStepFacts } from '../lib/steps';
 import type { StepId } from '../lib/types';
 
@@ -25,7 +26,7 @@ export function StepBar({ activeStep, facts, onSelectStep }: StepBarProps) {
             onClick={() => onSelectStep(step.id)}
           >
             <span className="step-num" aria-hidden="true">
-              {done && !active ? '✓' : step.number}
+              {done && !active ? <IconCheck size={13} /> : step.number}
             </span>
             <span className="step-name">{step.name}</span>
             <span className="step-sub">{summary}</span>

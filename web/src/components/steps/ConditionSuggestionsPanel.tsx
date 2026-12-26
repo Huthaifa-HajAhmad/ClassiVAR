@@ -2,21 +2,13 @@ import { useState } from 'react';
 import {
   collectInheritanceSuggestions,
   filterSuggestions,
-  PROVENANCE_LABELS,
+  INHERITANCE_LABELS,
   type ConditionSuggestion,
   type InheritanceSuggestion,
 } from '../../lib/intake';
 import type { Condition, Inheritance } from '../../lib/types';
-import { IconCheck, IconSearch } from '../Icons';
-
-const INH_LABELS: Record<Inheritance, string> = {
-  autosomal_dominant: 'Autosomal dominant (AD)',
-  autosomal_recessive: 'Autosomal recessive (AR)',
-  x_linked: 'X-linked (XL)',
-  semidominant: 'Semidominant (SD)',
-  mitochondrial: 'Mitochondrial (MT)',
-  unknown: 'Unknown',
-};
+import { IconSearch } from '../Icons';
+import { CurationCard } from './CurationCard';
 
 function shortSourceName(source: string): string {
   return source.replace(/\s*\(\d{4}-\d{2}-\d{2}\)\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -39,6 +31,8 @@ function groupInheritances(items: readonly InheritanceSuggestion[]) {
 
 function isActiveCondition(current: Condition | null | undefined, item: ConditionSuggestion): boolean {
   if (!current) return false;
+  // Two curations can name the same condition with a different inheritance. Only one of them is in use.
+  if (item.inheritance !== 'unknown' && item.inheritance !== current.inheritance) return false;
   if (current.mondo && item.mondo) {
     return current.mondo.toUpperCase() === item.mondo.toUpperCase();
   }
@@ -50,7 +44,6 @@ interface ConditionSuggestionsPanelProps {
   conditions: ConditionSuggestion[];
   extraInheritances: InheritanceSuggestion[];
   onApplyCondition: (suggestion: ConditionSuggestion) => void;
-  onApplyMondo: (mondo: string, source: string) => void;
   onApplyInheritance: (inheritance: Inheritance, source: string) => void;
 }
 
@@ -59,7 +52,6 @@ export function ConditionSuggestionsPanel({
   conditions,
   extraInheritances,
   onApplyCondition,
-  onApplyMondo,
   onApplyInheritance,
 }: ConditionSuggestionsPanelProps) {
   const [query, setQuery] = useState('');
@@ -69,7 +61,7 @@ export function ConditionSuggestionsPanel({
     return (
       <div className="empty-state">
         <IconSearch size={18} />
-        <span className="empty-state-title">No curations cached for this gene yet</span>
+        <span className="empty-state-title">No curations looked up for this gene yet</span>
         <span className="t-caption">
           Select ClinGen validity or Gene2Phenotype above to check public disease ratings.
         </span>
@@ -77,16 +69,20 @@ export function ConditionSuggestionsPanel({
     );
   }
 
+  // The cards already fill in their own inheritance, so this group only adds what they cannot.
+  const onCards = new Set(conditions.map((c) => c.inheritance));
+  const showInheritances = groupedInheritances.length > 1 || groupedInheritances.some((g) => !onCards.has(g.inheritance));
+
   const filteredConditions = filterSuggestions(
     conditions,
     query,
-    (c) => `${c.name} ${c.mondo ?? ''} ${INH_LABELS[c.inheritance]} ${c.source}`,
+    (c) => `${c.name} ${c.mondo ?? ''} ${INHERITANCE_LABELS[c.inheritance]} ${c.source}`,
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className="stack-3">
       {conditions.length > 1 ? (
-        <div className="field">
+        <div className="field-stack">
           <label htmlFor="condition-suggestion-filter" className="t-label">
             Filter curations
           </label>
@@ -103,72 +99,17 @@ export function ConditionSuggestionsPanel({
       ) : null}
 
       {filteredConditions.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {filteredConditions.map((item, idx) => {
-            const active = isActiveCondition(currentCondition, item);
-            return (
-              <div key={item.key} className="cv-card">
-                <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <div className="row" style={{ gap: '6px', flexWrap: 'wrap' }}>
-                    <strong className="t-body">{item.name}</strong>
-                    {active ? (
-                      <span className="code-chip panel-green">
-                        <IconCheck size={12} />
-                        Active
-                      </span>
-                    ) : (
-                      <span className="code-chip neutral">{PROVENANCE_LABELS[item.provenance]}</span>
-                    )}
-                    {item.mondo ? <span className="code-chip neutral">{item.mondo}</span> : null}
-                    {item.inheritance !== 'unknown' ? (
-                      <span className="code-chip neutral">{INH_LABELS[item.inheritance]}</span>
-                    ) : null}
-                  </div>
-                  <div className="row" style={{ gap: '6px', flexWrap: 'wrap' }}>
-                    <button
-                      id={`btn-use-condition-suggestion-${idx}`}
-                      type="button"
-                      className="btn secondary sm"
-                      onClick={() => onApplyCondition(item)}
-                    >
-                      Use condition
-                    </button>
-                    {item.mondo ? (
-                      <button
-                        id={`btn-use-mondo-suggestion-${idx}`}
-                        type="button"
-                        className="btn quiet sm"
-                        onClick={() => onApplyMondo(item.mondo!, item.source)}
-                      >
-                        Use {item.mondo}
-                      </button>
-                    ) : null}
-                    {item.inheritance !== 'unknown' ? (
-                      <button
-                        id={`btn-use-inh-suggestion-${idx}`}
-                        type="button"
-                        className="btn quiet sm"
-                        onClick={() => onApplyInheritance(item.inheritance, item.source)}
-                      >
-                        Use {INH_LABELS[item.inheritance]}
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-                <span className="t-caption">
-                  Source: {item.source}
-                  {item.validityLabel ? ` · Rated ${item.validityLabel} (gene decision stays manual)` : ''}
-                </span>
-              </div>
-            );
-          })}
+        <div className="stack">
+          {filteredConditions.map((item, idx) => (
+            <CurationCard key={item.key} index={idx} item={item} active={isActiveCondition(currentCondition, item)} onApply={onApplyCondition} />
+          ))}
         </div>
       ) : conditions.length > 0 ? (
         <p className="t-caption">No condition suggestions match “{query}”.</p>
       ) : null}
 
-      {groupedInheritances.length > 0 ? (
-        <div className="row" style={{ gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+      {showInheritances ? (
+        <div className="row">
           <span className="t-label">Mode of inheritance:</span>
           {groupedInheritances.map((group, idx) => (
             <button
@@ -180,7 +121,7 @@ export function ConditionSuggestionsPanel({
                 onApplyInheritance(group.inheritance, `${group.sources.join(', ')}`)
               }
             >
-              {INH_LABELS[group.inheritance]} · {group.sources.join(', ')}
+              {INHERITANCE_LABELS[group.inheritance]} · {group.sources.join(', ')}
             </button>
           ))}
         </div>

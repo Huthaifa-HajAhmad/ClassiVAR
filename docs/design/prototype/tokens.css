@@ -163,6 +163,9 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
+  --control-height: 36px;
+  --control-height-sm: 32px;
+  --chip-height: 24px;
   --edge-emphasis: color-mix(in srgb, var(--foreground) 55%, transparent);
   --edge-hover: color-mix(in srgb, var(--foreground) 30%, transparent);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.1);

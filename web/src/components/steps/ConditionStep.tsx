@@ -24,6 +24,7 @@ import {
 import type {
   Assessment,
   CaseFile,
+  GeneDecision,
   Inheritance,
   LookupEndpoint,
   LookupItem,
@@ -32,9 +33,15 @@ import type {
 } from '../../lib/types';
 import { IconChevronRight } from '../Icons';
 import { PageFrame } from '../PageFrame';
+import type { AreaStatusText, StatusArea } from './AreaStatus';
 import { ConditionFieldsSection } from './ConditionFieldsSection';
 import { GeneLinkSection, type GeneExplorerTab } from './GeneLinkSection';
 import { RecentInputsControl } from './RecentInputsControl';
+
+/** Points to the gene question while it is still open; it is never answered for the curator. */
+function withOpenQuestion(note: string, decision: GeneDecision): string {
+  return decision === 'not_decided' ? `${note} Next: answer “Does this gene cause this condition?” above.` : note;
+}
 
 interface ConditionStepProps {
   caseFile: CaseFile;
@@ -47,7 +54,7 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
   const conditionName = caseFile.condition?.name ?? '';
   const savedMondo = caseFile.condition?.mondo ?? '';
   const [mondoValue, setMondoValue] = useState(savedMondo);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [status, setStatus] = useState<AreaStatusText | null>(null);
   const [cacheTick, setCacheTick] = useState(0);
   const [recentEnabled, setRecentEnabled] = useState<boolean>(isRecentInputsEnabled);
   const [recents, setRecents] = useState<RecentInputsStore>(readRecentInputs);
@@ -81,6 +88,8 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
   const activeLookupRef = useRef({ tab: selectedTab, gene: caseFile.gene.trim().toUpperCase() });
   activeLookupRef.current = { tab: selectedTab, gene: caseFile.gene.trim().toUpperCase() };
 
+  const say = (area: StatusArea, text: string) => setStatus({ area, text });
+
   function commitCondition(nextCondition: CaseFile['condition'], note?: string, recordRecent = false) {
     const hadDecision = caseFile.gene_decision !== 'not_decided';
     const next = updateConditionWithDependencies(caseFile, nextCondition);
@@ -94,9 +103,10 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
         }),
       );
     }
-    if (note) setStatusNotice(note);
+    // A note comes from a choice in the gene evidence section, so it is shown there.
+    if (note) say('evidence', note);
     else if (hadDecision && next.gene_decision === 'not_decided') {
-      setStatusNotice('Gene–condition validity decision was reset to Not decided because the condition changed.');
+      say('condition', 'Gene–condition validity decision was reset to Not decided because the condition changed.');
     }
   }
 
@@ -121,19 +131,7 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
     lastSavedMondoRef.current = nextMondo;
     commitCondition(
       { name: suggestion.name, ...(nextMondo ? { mondo: nextMondo } : {}), inheritance: nextInheritance },
-      `Condition set to ${suggestion.name} from ${suggestion.source}. Gene–condition validity stays manual.`,
-      true,
-    );
-  }
-
-  function handleApplyMondoSuggestion(mondo: string, source: string) {
-    const clean = mondo.trim().toUpperCase();
-    if (!isMondoId(clean)) return;
-    setMondoValue(clean);
-    lastSavedMondoRef.current = clean;
-    commitCondition(
-      { name: conditionName, mondo: clean, inheritance },
-      `MONDO ID set to ${clean} from ${source} (condition name and inheritance preserved).`,
+      `Condition set to ${suggestion.name} from ${suggestion.source}.`,
       true,
     );
   }
@@ -153,9 +151,9 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
     const changed = nextGene !== caseFile.gene.trim().toUpperCase();
     onChange({ ...caseFile, gene: nextGene, gene_decision: changed ? 'not_decided' : caseFile.gene_decision });
     if (recordNow && recentEnabled && nextGene) setRecents(recordRecentGene(nextGene));
-    if (note) setStatusNotice(note);
+    if (note) say('gene', note);
     else if (changed && hadDecision) {
-      setStatusNotice('Gene–condition validity decision was reset to Not decided because the gene changed.');
+      say('gene', 'Gene–condition validity decision was reset to Not decided because the gene changed.');
     }
   }
 
@@ -213,8 +211,6 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
         </button>
       }
     >
-      {statusNotice ? <div className="notice confirm" role="status">{statusNotice}</div> : null}
-
       <div className="section">
         <ConditionFieldsSection
           conditionName={conditionName}
@@ -224,6 +220,7 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
           gene={caseFile.gene}
           geneDecision={caseFile.gene_decision}
           geneSuggestions={geneSuggestions}
+          status={status}
           onUpdate={updateCondition}
           onGeneChange={handleGeneChange}
           onGeneCommit={handleGeneCommit}
@@ -239,9 +236,9 @@ export function ConditionStep({ caseFile, assessment, onChange, onGoTo }: Condit
         selectedTab={selectedTab}
         endpointCounts={cachedGene.counts}
         loadingSources={cachedGene.loading}
+        status={status && { ...status, text: withOpenQuestion(status.text, caseFile.gene_decision) }}
         onSelectTab={setSelectedTab}
         onApplyCondition={handleApplyConditionSuggestion}
-        onApplyMondo={handleApplyMondoSuggestion}
         onApplyInheritance={handleApplyInheritanceSuggestion}
         onLookupSuccess={handleLookupSuccess}
         onLookupAction={handleLookupAction}

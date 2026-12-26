@@ -94,7 +94,7 @@ def review_variant(page) -> None:
     page.locator("#btn-lookup-action-gnomad-0").wait_for()
     page.click("#btn-lookup-action-gnomad-0")
     assert page.get_by_text("Observations (1)").is_visible()
-    assert page.locator("#btn-lookup-action-gnomad-0").is_disabled()
+    assert page.locator("#btn-lookup-action-gnomad-0").get_attribute("aria-disabled") == "true"
     assert page.get_by_text("No class yet").first.is_visible()
 
 
@@ -174,7 +174,7 @@ def check_layout(page) -> None:
 
     page.set_viewport_size({"width": 960, "height": 600})
     page.click("#step-nav-criteria")
-    assert page.locator(".result-strip").is_visible()
+    assert page.locator(".context-bar .rule-pill").is_visible()
     assert_no_horizontal_overflow(page, "narrow-960-dark")
     page.screenshot(path=str(SHOT_DIR / "05-criteria-narrow-dark.png"), full_page=True)
 

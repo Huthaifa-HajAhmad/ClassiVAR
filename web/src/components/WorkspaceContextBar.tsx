@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { subscribeLookupCache } from '../lib/api';
+import { useSourceUpdates } from '../hooks/useSourceUpdates';
 import { classKeyFromLabel, formatPoints, isAssessmentWithheld } from '../lib/format';
-import { readCachedStepContext, subscribePrefetchState } from '../lib/prefetch';
+import { readCachedStepContext, type CachedStepContext } from '../lib/prefetch';
+import { GENE_HELD_NOTE, heldForGeneLink } from '../lib/steps';
 import type { Assessment, CaseFile, StepId } from '../lib/types';
 import { summarizeCaseContext } from '../lib/workspaceLayout';
 import { IconPanelRightClose, IconPanelRightOpen } from './Icons';
@@ -15,6 +15,39 @@ interface WorkspaceContextBarProps {
   onToggleCollapsed: () => void;
 }
 
+/** Shown only while public sources are being checked, or when a check failed. */
+function SourceChip({ sources }: { sources: CachedStepContext }) {
+  const { loadingCount, failedCount, totalEligible } = sources;
+  const failed = failedCount > 0 ? `${failedCount} of ${totalEligible} source checks failed` : null;
+  if (loadingCount === 0 && !failed) return null;
+  const checking = loadingCount > 0 ? `Checking ${loadingCount} source${loadingCount === 1 ? '' : 's'}…` : null;
+  return (
+    <span className={`status-chip${failed ? ' failed' : ''}`} aria-live="polite">
+      {[checking, failed].filter(Boolean).join(' · ')}
+    </span>
+  );
+}
+
+function CompactClass({ assessment }: { assessment: Assessment }) {
+  if (assessment.classification) {
+    return (
+      <>
+        <span className={`class-badge ${classKeyFromLabel(assessment.classification) ?? 'vus'}`}>
+          {assessment.classification}
+        </span>
+        <span className="context-points"><span className="t-figure">{formatPoints(assessment.points)}</span> pts</span>
+      </>
+    );
+  }
+  return isAssessmentWithheld(assessment) ? (
+    <span className="notice warning context-withheld">
+      <strong>Class withheld</strong>
+    </span>
+  ) : (
+    <span className="t-caption context-empty">No class yet</span>
+  );
+}
+
 export function WorkspaceContextBar({
   step,
   caseFile,
@@ -22,24 +55,9 @@ export function WorkspaceContextBar({
   collapsed,
   onToggleCollapsed,
 }: WorkspaceContextBarProps) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const bump = () => setTick((n) => n + 1);
-    const u1 = subscribeLookupCache(bump);
-    const u2 = subscribePrefetchState(bump);
-    return () => {
-      u1();
-      u2();
-    };
-  }, []);
-
+  useSourceUpdates();
   const ctx = summarizeCaseContext(caseFile);
-  const prefetch = readCachedStepContext(caseFile);
-  const classKey = classKeyFromLabel(assessment.classification);
-  const isWithheld = isAssessmentWithheld(assessment);
-  const showToggle = step !== 'result';
-  // Keep RuleStatusPill and score inline only when the side ResultPanel is collapsed on Steps 1-4.
-  const showInlineSummary = collapsed && step !== 'result';
+  const onResult = step === 'result';
 
   return (
     <div className="context-bar" role="region" aria-label="Case context">
@@ -56,37 +74,19 @@ export function WorkspaceContextBar({
         <span className="t-caption context-condition" title={ctx.conditionLabel}>
           {ctx.conditionLabel}
         </span>
-        {prefetch.loadingCount > 0 ? (
-          <span className="code-chip neutral" aria-live="polite">
-            Prefetching {prefetch.loadingCount}…
-          </span>
-        ) : prefetch.readyCount > 0 || prefetch.failedCount > 0 ? (
-          <span className="code-chip neutral">
-            {prefetch.readyCount}/{prefetch.totalEligible} sources cached
-            {prefetch.failedCount > 0 ? ` · ${prefetch.failedCount} failed` : ''}
-          </span>
-        ) : null}
+        <SourceChip sources={readCachedStepContext(caseFile)} />
       </div>
 
-      {showInlineSummary ? (
-        <div className="context-summary">
-          {assessment.classification ? (
-            <>
-              <span className={`class-badge ${classKey ?? 'vus'}`}>{assessment.classification}</span>
-              <span className="t-figure context-points">{formatPoints(assessment.points)} pts</span>
-            </>
-          ) : isWithheld ? (
-            <span className="notice warning context-withheld">
-              <strong>Class withheld</strong>
-            </span>
-          ) : (
-            <span className="t-caption context-empty">No class yet</span>
-          )}
+      {onResult ? null : (
+        // With the panel open beside the page, a wide window shows the class there instead.
+        <div className={`context-summary${collapsed ? '' : ' only-narrow'}`}>
+          <CompactClass assessment={assessment} />
+          {heldForGeneLink(caseFile, assessment) ? <span className="t-caption">{GENE_HELD_NOTE}</span> : null}
           <RuleStatusPill status={assessment.status} />
         </div>
-      ) : null}
+      )}
 
-      {showToggle ? (
+      {onResult ? null : (
         <button
           id="btn-context-toggle-interp"
           type="button"
@@ -99,7 +99,7 @@ export function WorkspaceContextBar({
           {collapsed ? <IconPanelRightOpen size={14} /> : <IconPanelRightClose size={14} />}
           {collapsed ? 'Show panel' : 'Hide panel'}
         </button>
-      ) : null}
+      )}
     </div>
   );
 }

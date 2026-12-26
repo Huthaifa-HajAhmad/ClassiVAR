@@ -49,7 +49,7 @@ Words use the interface font (Source Sans 3 or the system font, chosen in Settin
 
 ## Space
 
-A 4 px grid, named in `look::space`: XS 4, S 8, M 12, L 16, XL 24, XXL 32.
+A 4 px grid, named in `look::space`: XS 4, S 8, M 12, L 16, XL 24, XXL 32. In the browser app a text box, a button and a segmented control are 36 high, a small button 32, a chip 24, so that things on one line share their edges. Components take distances from the classes in `web/src/styles/layout.css`; `web/src/lib/spacingGrid.test.ts` refuses any other distance.
 
 - Window margin 16; panels 16 apart.
 - Page padding 24 across (scaled by the density setting), 12 above and 16 below; sections of a page 24 apart, separated by a hairline (`look::form_section`).

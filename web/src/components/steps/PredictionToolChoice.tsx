@@ -50,7 +50,7 @@ export function PredictionToolChoice({ tools, review, onChoose }: PredictionTool
 
 function ChosenTool({ name, onChange }: { name: string; onChange: () => void }) {
   return (
-    <div className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+    <div className="row">
       <span id="prediction-tool-name" className="t-body">
         Prediction tool: <strong>{name}</strong>
       </span>
@@ -99,11 +99,10 @@ function ToolForm({
   const [selected, setPicked] = useState(chosen?.id ?? '');
   // Other rules can load while this form is open. A tool they lack is no longer picked.
   const picked = tools.some(({ id }) => id === selected) ? selected : '';
-  const column = { display: 'flex', flexDirection: 'column', gap: '8px' } as const;
   return (
-    <div className="cv-sunken" style={column} role="group" aria-label="Choose one prediction tool">
+    <div className="cv-sunken" role="group" aria-label="Choose one prediction tool">
       <ToolAdvice chosen={chosen} savedId={savedId} />
-      <div className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+      <div className="row tool-choice">
         <select
           id="prediction-tool-select"
           className="select"

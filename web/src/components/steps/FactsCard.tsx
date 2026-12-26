@@ -1,4 +1,5 @@
 import { safeSourceUrl } from '../../lib/criteria';
+import type { VariantIdentity } from '../../lib/types';
 import type { RuleFact, RuleHint, RuleSource } from '../../reviewEngine';
 
 function answerLabel(answer: string): string {
@@ -18,10 +19,48 @@ function factsSummary(facts: RuleFact[], answers: Record<string, string>): strin
   }
   return parts.length > 0
     ? parts.join(' · ')
-    : 'Optional: answers add sourced hints and never score evidence.';
+    : 'Optional. Your answers add hints to the steps below; they are never counted.';
+}
+
+function FactQuestion({
+  fact,
+  chosen,
+  onSetFact,
+}: {
+  fact: RuleFact;
+  chosen: string | undefined;
+  onSetFact: (factId: string, answer: string | null) => void;
+}) {
+  return (
+    <div className="stack">
+      <span className="t-body strong">{fact.question}</span>
+      <div className="seg" role="group" aria-label={fact.question}>
+        {fact.answers.map((answer, idx) => (
+          <button
+            key={answer}
+            id={`btn-fact-${fact.id}-${idx}`}
+            type="button"
+            aria-pressed={chosen === answer}
+            aria-label={`${fact.question}: ${answerLabel(answer)}`}
+            onClick={() => onSetFact(fact.id, chosen === answer ? null : answer)}
+          >
+            {answerLabel(answer)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProteinName({ name }: { name: string | null | undefined }) {
+  if (!name) return null;
+  // "NP_000531.2:p.Arg2452Trp" reads as "p.Arg2452Trp".
+  return <p className="t-caption">The checked protein name is {name.split(':').pop()}.</p>;
 }
 
 interface FactsCardProps {
+  /** The checked variant, whose protein name is shown beside the questions. It answers none of them. */
+  identity?: VariantIdentity | null;
   facts: RuleFact[];
   answers: Record<string, string>;
   open: boolean;
@@ -29,7 +68,7 @@ interface FactsCardProps {
   onSetFact: (factId: string, answer: string | null) => void;
 }
 
-export function FactsCard({ facts, answers, open, onToggleOpen, onSetFact }: FactsCardProps) {
+export function FactsCard({ facts, answers, open, onToggleOpen, onSetFact, identity }: FactsCardProps) {
   if (facts.length === 0) return null;
   const hasAny = facts.some((f) => {
     const answer = answers[f.id];
@@ -40,13 +79,12 @@ export function FactsCard({ facts, answers, open, onToggleOpen, onSetFact }: Fac
   return (
     <section
       className="cv-card"
-      style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px 14px' }}
       aria-label="Optional variant context facts"
     >
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+      <div className="split">
+        <div className="stack-1">
           <strong className="t-label">Variant type and splicing</strong>
-          {hasAny ? <span className="t-caption">{factsSummary(facts, answers)}</span> : null}
+          {open ? null : <span className="t-caption">{factsSummary(facts, answers)}</span>}
         </div>
         <button
           id="btn-facts-toggle"
@@ -65,39 +103,15 @@ export function FactsCard({ facts, answers, open, onToggleOpen, onSetFact }: Fac
       </div>
 
       {open ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="stack-3">
           <p className="t-caption">
             Optional. Answers add hints to the steps below; they never apply, exclude or score
             criteria.
           </p>
-          {facts.map((fact) => {
-            const chosen = answers[fact.id];
-            return (
-              <div key={fact.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <span className="t-body" style={{ fontWeight: 600 }}>
-                  {fact.question}
-                </span>
-                <div className="row" style={{ flexWrap: 'wrap', gap: '6px' }}>
-                  {fact.answers.map((answer, idx) => {
-                    const active = chosen === answer;
-                    return (
-                      <button
-                        key={answer}
-                        id={`btn-fact-${fact.id}-${idx}`}
-                        type="button"
-                        className={`btn sm ${active ? 'primary' : 'secondary'}`}
-                        aria-pressed={active}
-                        aria-label={`${fact.question}: ${answerLabel(answer)}`}
-                        onClick={() => onSetFact(fact.id, active ? null : answer)}
-                      >
-                        {answerLabel(answer)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          <ProteinName name={identity?.protein} />
+          {facts.map((fact) => (
+            <FactQuestion key={fact.id} fact={fact} chosen={answers[fact.id]} onSetFact={onSetFact} />
+          ))}
         </div>
       ) : null}
     </section>
@@ -116,7 +130,6 @@ export function StepHintsCard({ hints, sources }: StepHintsCardProps) {
   return (
     <section
       className="cv-card"
-      style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 14px' }}
       aria-label="Sourced hints for this step"
     >
       <strong className="t-label">Hints · guidance only (does not score)</strong>
@@ -126,7 +139,7 @@ export function StepHintsCard({ hints, sources }: StepHintsCardProps) {
         return (
           <div
             key={`${hint.fact}:${hint.answer}`}
-            style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}
+            className="stack-1"
           >
             <p className="t-body">{hint.text}</p>
             <span className="t-caption">
@@ -134,7 +147,7 @@ export function StepHintsCard({ hints, sources }: StepHintsCardProps) {
               {url ? (
                 <>
                   {' · '}
-                  <a href={url} target="_blank" rel="noreferrer">
+                  <a className="inline-link" href={url} target="_blank" rel="noreferrer">
                     Source
                   </a>
                 </>

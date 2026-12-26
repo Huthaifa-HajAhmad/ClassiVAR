@@ -21,14 +21,15 @@ function preview(file: CaseFile, code: string, value: Strength | 'remove') {
 export function Simulation({ file, list }: { file: CaseFile; list: Criterion[] }) {
   const [trial, setTrial] = useState<{ code: string; value: Strength | 'remove' | '' }>({ code: '', value: '' });
   if (!file.today.length) return null;
-  return <section className="section simulation">
-    <h2 className="t-heading">What if one criterion changed?</h2>
+  return <section className="simulation cv-card" aria-labelledby="simulation-title">
+    <h2 id="simulation-title" className="t-heading">What if one criterion changed?</h2>
     <p className="t-caption">Try one change at a time. The case and printed summary stay unchanged.</p>
-    <div className="row">
+    <div className="form-grid">
       {file.today.map(item => {
         const rule = list.find(entry => entry.code === item.code);
-        return <label className="field" key={item.code}>{item.code}
-          <select className="input" aria-label={`Simulate ${item.code}`}
+        return <label className="field-stack" key={item.code}>
+          <span className="t-label code-title"><span className="code-chip neutral">{item.code}</span> <span>{rule?.title}</span></span>
+          <select className="select" aria-label={`Simulate ${item.code}`}
             value={trial.code === item.code ? trial.value : ''}
             onChange={event => setTrial({ code: item.code, value: event.target.value as Strength | 'remove' | '' })}>
             <option value="">Current · {formatStrength(item.strength)}</option>
@@ -39,6 +40,6 @@ export function Simulation({ file, list }: { file: CaseFile; list: Criterion[] }
         </label>;
       })}
     </div>
-    <output>{trial.value && preview(file, trial.code, trial.value)}</output>
+    <output className="t-body">{trial.value && preview(file, trial.code, trial.value)}</output>
   </section>;
 }

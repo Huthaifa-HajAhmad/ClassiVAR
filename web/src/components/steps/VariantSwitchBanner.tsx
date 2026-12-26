@@ -24,7 +24,7 @@ export function VariantSwitchBanner({
         <button
           id="btn-switch-variant-clear"
           type="button"
-          className="btn primary sm"
+          className="btn secondary sm"
           onClick={onRequestSwitch}
         >
           Switch variant &amp; clear evidence…

@@ -14,6 +14,8 @@ The desktop and the browser call the same functions. `combining_table/explain.rs
 
 `crates/classivar-wasm/examples/ts_types.rs` writes `web/src/generated/engine.ts` from the Rust types: the TypeScript types and the size limits. The merge gate fails when the file is stale. `web/src/lib/noClinicalNumbers.test.ts` fails when points, limits or criterion lists are copied into the web source, because a copy would ignore a changed or custom rule file.
 
+`web/src/styles/layout.css` holds the shared layout classes (columns, rows, form grids) and `tokens.css` the control heights. `web/src/lib/spacingGrid.test.ts` fails when a style sheet uses a distance outside the design scale, or a component sets one inline. `components/GeneRulesNote.tsx` says on each step where it matters that ClinGen has gene-specific rules which ClassiVAR does not apply by itself.
+
 ## Browser lookups
 
 The browser sends a JSON request to `POST /api/v1/{provider}` with a `query` and an optional `build` (GRCh37 or GRCh38). The Rust service in `crates/classivar-api` listens on the local computer at port 8787. The Vite development server forwards requests under `/api` there. The service accepts no case fields and exposes no case storage. It runs up to eight blocking requests at a time through the existing source clients.

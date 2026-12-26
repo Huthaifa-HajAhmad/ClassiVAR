@@ -30,12 +30,7 @@ export function PredictorResult({
       id="btn-helper-predictor-apply"
       reading={reading}
       reason={`${tool.name} score ${score} (${tool.reference})${origin ? `. ${origin}` : ''}`}
-      rivals={actions.rivalsFor(reading.code)}
-      kept={actions.isKept(reading.code)}
-      onApply={actions.onApply}
-      onReplace={actions.onReplace}
-      onKeep={actions.onKeep}
-      onReconsider={actions.onReconsider}
+      actions={actions}
       disabled={disabled}
     />
   );

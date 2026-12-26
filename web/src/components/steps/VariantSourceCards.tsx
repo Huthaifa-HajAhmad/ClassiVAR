@@ -16,6 +16,7 @@ const VARIANT_SOURCES = [
     endpoint: 'vep',
     buttonLabel: 'Check REVEL & SpliceAI',
     emptyText: 'Ensembl VEP returned no REVEL, SpliceAI or PubMed annotations for this GRCh38 change.',
+    sameScoresAs: 'gnomad',
   },
 ] as const;
 
@@ -44,9 +45,9 @@ export function VariantSourceCards({ hgvs, predictionTool, isKept, onKeep }: Var
       id={source.endpoint}
       {...source}
       query={hgvs}
+      failureShownAbove
       predictionTool={predictionTool}
       actionLabel="Keep as observation"
-      disabledActionLabel="Kept"
       isActionDisabled={isKept}
       onAction={onKeep}
     />

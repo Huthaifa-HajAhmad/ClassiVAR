@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { identityDisplayName } from '../../lib/caseHelpers';
 import { filterSuggestions } from '../../lib/intake';
 import type { LookupItem, VariantIdentity } from '../../lib/types';
-import { IdentityDetailsGrid } from './IdentityDetailsGrid';
+import { isUnchangedAllele } from '../../lib/variantNotation';
+import { CandidateCard } from './CandidateCard';
 
 interface VariantCandidatesPanelProps {
   source: string;
@@ -37,12 +37,17 @@ export function VariantCandidatesPanel({
       ...(id.coding ?? []),
     ].join(' ');
   });
+  const changed = filtered.filter((item) => !isUnchangedAllele(item.identity));
+  const unchanged = filtered.filter((item) => isUnchangedAllele(item.identity));
+  const card = (item: (typeof filtered)[number], index: number) => (
+    <CandidateCard key={`${item.identity.allele_id ?? item.title}-${index}`} index={index} identity={item.identity} title={item.title} detail={item.detail} source={source} fetchedOn={fetchedOn} onConfirm={onConfirm} />
+  );
 
   return (
     <div className="section">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row between">
         <span className="t-heading">Retrieved allele choices ({candidates.length})</span>
-        <span className="code-chip neutral">Retrieved</span>
+        <span className="code-chip words neutral">Retrieved</span>
       </div>
 
       <div className="notice warning" role="status">
@@ -53,7 +58,7 @@ export function VariantCandidatesPanel({
         </span>
       </div>
 
-      <div className="field">
+      <div className="field-stack">
         <label htmlFor="variant-choice-filter" className="t-label">
           Filter choices
         </label>
@@ -68,38 +73,16 @@ export function VariantCandidatesPanel({
         />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        {filtered.length === 0 ? (
-          <p className="t-caption">No retrieved alleles match “{filterQuery}”.</p>
-        ) : (
-          filtered.map((item, idx) => {
-            const id = item.identity;
-            const label = id.allele_id ?? item.title;
-            const display = identityDisplayName(id) ?? item.detail;
-            return (
-              <div key={`${label}-${idx}`} className="cv-card">
-                <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <div className="row" style={{ gap: '6px', flexWrap: 'wrap' }}>
-                    <strong className="t-body">{display}</strong>
-                    <span className="code-chip neutral">{label}</span>
-                  </div>
-                  <button
-                    id={`btn-confirm-candidate-${idx}`}
-                    type="button"
-                    className="btn secondary sm"
-                    onClick={() => onConfirm(id, label)}
-                  >
-                    Confirm {label}
-                  </button>
-                </div>
-                <IdentityDetailsGrid identity={id} />
-                <span className="t-caption">
-                  Source: {source} · Fetched {fetchedOn}
-                </span>
-              </div>
-            );
-          })
-        )}
+      <div className="stack">
+        {filtered.length === 0 ? <p className="t-caption">No retrieved alleles match “{filterQuery}”.</p> : null}
+        {changed.map(card)}
+        {unchanged.length > 0 ? (
+          // A search that only finds unchanged alleles opens the section, so the match is not out of sight.
+          <details className="unchanged-alleles" open={filterQuery.trim() && changed.length === 0 ? true : undefined}>
+            <summary className="t-label">No change from the reference ({unchanged.length})</summary>
+            <div className="stack">{unchanged.map((item, i) => card(item, changed.length + i))}</div>
+          </details>
+        ) : null}
       </div>
     </div>
   );

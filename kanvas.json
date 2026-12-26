@@ -21,6 +21,10 @@
     {
       "id": "IW",
       "name": "Intelligent workbench"
+    },
+    {
+      "id": "UR",
+      "name": "UX remediation"
     }
   ],
   "tasks": [
@@ -445,6 +449,191 @@
       "started": {
         "at": "2026-12-21T18:03:39Z",
         "by": "codex"
+      }
+    },
+    {
+      "id": "UR-01",
+      "title": "One spacing scale and one set of control sizes",
+      "state": "done",
+      "group": "UR",
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "Cards, rows, form fields and buttons line up on every page. Finished when an automatic test rejects any distance outside the design scale.",
+      "notes": [
+        {
+          "at": "2026-12-25T20:16:55Z",
+          "by": "claude-code",
+          "text": "Plan: one spacing scale and shared control sizes. The work is written and checked in the working tree; Agy Helium reviews it before any commit."
+        },
+        {
+          "at": "2026-12-25T22:54:12Z",
+          "by": "claude-code",
+          "text": "Every page now uses one spacing scale and shared control sizes, so cards, rows, fields and buttons line up. An automatic test rejects any other distance.\n- To check: run the browser app and open each step on a wide window and on a phone width, in light and dark.\n- Checked with 244 unit tests, the browser tests and screenshots at three widths. Agy Helium reviewed it twice; the important findings are fixed.\n- Nothing is committed yet. UR-02 to UR-06 are written in the same working tree and wait for this task to be accepted."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T20:16:55Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "UR-02",
+      "title": "Shell: steps open at the top, clear saving, simple start screen",
+      "state": "review",
+      "group": "UR",
+      "deps": ["UR-01"],
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "Each step opens at its title. The start screen asks only for a variant or a file. Saving, the recovery copy and recent inputs are explained. The phone header is one row.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "Every step opens at its top, the Saved notice ends at your next edit, and a narrow window has a one-line header with a Menu. Checked with automatic tests and in a real browser. Please try: start a case, make the window narrow and open the Menu."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "UR-03",
+      "title": "Variant and condition pages: one clear action per choice",
+      "state": "review",
+      "group": "UR",
+      "deps": ["UR-01"],
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "Unchanged alleles are set apart, inheritance is written in full words, duplicate buttons are gone, and the gene link question is hard to miss.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "'Use condition' fills the name, MONDO id and inheritance together, and the gene link question stands on its own. Please check: step 2 with RYR1, and whether an unanswered gene link is easy to see."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "UR-04",
+      "title": "Evidence page: short, without repeated values",
+      "state": "review",
+      "group": "UR",
+      "deps": ["UR-01"],
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "Your own reports come before the ClinVar list, which opens a few rows at a time. Each score appears once and says which direction is damaging. Failed lookups stay visible.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "Your own reports come before the ClinVar list, which opens five rows at a time. A score that two sources send is shown once, and scores stay hidden until you choose one prediction tool. A failed refresh stays visible. Please check: step 3 for a variant with many ClinVar records."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "UR-05",
+      "title": "Criteria helpers: use a value the app already found",
+      "state": "review",
+      "group": "UR",
+      "deps": ["UR-01"],
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "A button copies a retrieved score into the helper; you still press Apply. Helper table scores are no longer called points. The overall gnomAD frequency is never offered as the continental one.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:53Z",
+          "by": "claude-code",
+          "text": "The helpers offer the values the lookups found; you copy them with one click and still apply the criterion yourself. The fields line up, and helper scores are no longer called points. Please check: the Population and Predictors tabs in step 4."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:53Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "UR-06",
+      "title": "Result page: explain the class on the first screen",
+      "state": "review",
+      "group": "UR",
+      "deps": ["UR-01"],
+      "at": "2026-12-25T19:43:13Z",
+      "by": "claude-code",
+      "desc": "The class is the largest text, with the scale, and each criterion with its name, strength, points and reason. The comparison heading no longer claims a difference when there is none.",
+      "notes": [
+        {
+          "at": "2026-12-26T08:45:54Z",
+          "by": "claude-code",
+          "text": "The work is in pull request 75."
+        },
+        {
+          "at": "2026-12-26T08:45:54Z",
+          "by": "claude-code",
+          "text": "The class, the limits of the five classes and the reason for every criterion are at the top of the result. Please check: open a saved case with a class and read only the first screen."
+        }
+      ],
+      "started": {
+        "at": "2026-12-26T08:45:54Z",
+        "by": "claude-code"
+      }
+    },
+    {
+      "id": "WB-05",
+      "title": "Show how many males carry an X or Y variant on their only copy",
+      "state": "review",
+      "group": "WB",
+      "at": "2026-12-25T20:12:51Z",
+      "by": "claude-code",
+      "desc": "The population worksheet in the browser would show gnomAD's hemizygote count: people with one X or Y chromosome, usually males, who carry the variant on their only copy. For an X-linked disease this count matters, because such a person has no second copy that could protect them.\n\nFinished means: the count is shown for variants on X and Y (outside the regions that X and Y share), with its gnomAD group; a missing count is said to be missing, never shown as 0; no criterion is applied automatically.",
+      "notes": [
+        {
+          "at": "2026-12-25T23:22:03Z",
+          "by": "claude-code",
+          "text": "Plan: read gnomAD's hemizygote counts (all groups and the group shown) in the lookup service, show them in the browser's population worksheet and in the desktop's gnomAD finding, only for X and Y outside the regions both share. A missing count is called missing. Nothing is applied."
+        },
+        {
+          "at": "2026-12-25T23:34:15Z",
+          "by": "claude-code",
+          "text": "Built and tested; now in review as pull request 'show how many people carry an X or Y variant on their only copy'. Found on the way and fixed there: a variant in the region that X and Y share was reported as absent from gnomAD when it was written on Y."
+        },
+        {
+          "at": "2026-12-25T23:45:20Z",
+          "by": "claude-code",
+          "text": "For a variant on X or Y, the browser's population worksheet now shows how many people carry it on their only copy, with the count of each gnomAD group. A count that gnomAD does not give is called missing, never 0. No criterion is applied.\n\nAlso corrected: a variant in the two regions that X and Y share was reported as absent from gnomAD when it was written on Y. The lookup now fails and names the place on X.\n\nVerified: 914 Rust tests and 192 browser tests passed, with a real gnomAD answer for a G6PD variant on X. All GitHub checks passed, and an independent reviewer approved the final version. Merged as pull request 73.\n\nPlease check: look up NC_000023.11:g.154535277T>C (G6PD) and open the population worksheet. It should show 5,488 hemizygotes."
+        }
+      ],
+      "started": {
+        "at": "2026-12-25T23:22:03Z",
+        "by": "claude-code"
       }
     }
   ]

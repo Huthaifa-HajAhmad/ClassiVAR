@@ -29,13 +29,13 @@ export function ReportComparison({ file, status, commit }: ReportComparisonProps
   return (
     <section id="report-comparison" className="cv-card" aria-labelledby="report-comparison-title">
       <div className="explain-head">
-        <h2 id="report-comparison-title" className="t-heading">Why today differs from an earlier report</h2>
+        <h2 id="report-comparison-title" className="t-heading">Today compared with an earlier report</h2>
         <RuleStatusPill status={status} />
       </div>
       {comparable.length > 1 ? (
         <label className="explain-choice" htmlFor="comparison-report">
           Compare with
-          <select id="comparison-report" className="input" value={chosen}
+          <select id="comparison-report" className="select" value={chosen}
             onChange={event => choose(event.target.value)}>
             <option value="">Latest report</option>
             {comparable.map(index => {

@@ -2,12 +2,67 @@ import type { CachedFinding } from '../../lib/prefetch';
 import type { SuggestedStep } from '../../reviewEngine';
 import { RetrievedContextStrip } from './RetrievedContextStrip';
 
-const RANK_LABELS: Record<SuggestedStep['rankKind'], string> = {
+/** Why a step comes early. A step that is only not reviewed yet needs no label. */
+const RANK_LABELS: Partial<Record<SuggestedStep['rankKind'], string>> = {
   hint: 'Hint',
   deferred: 'Deferred',
   observation: 'Finding',
-  unreviewed: 'Open',
 };
+
+function orderWords(items: SuggestedStep[]): string {
+  if (items.every((item) => item.rankKind === 'unreviewed')) {
+    return 'Nothing points to a particular step yet, so this is the usual order. Answer the questions above to change it.';
+  }
+  return 'Steps with a hint from your answers come first, then deferred criteria, then findings you kept, then the rest. Suggestions never count evidence.';
+}
+
+function SuggestedCard({ item, onOpen }: { item: SuggestedStep; onOpen: () => void }) {
+  return (
+    <article
+      data-testid="suggested-step-card"
+      className="cv-card"
+    >
+      <div className="split">
+        <div className="stack-1">
+          <div className="row">
+            <strong className="t-body strong">
+              {item.name}
+            </strong>
+            {RANK_LABELS[item.rankKind] ? (
+              <span className="code-chip words neutral">{RANK_LABELS[item.rankKind]}</span>
+            ) : null}
+          </div>
+          <span className="t-caption">{item.question}</span>
+        </div>
+        <button
+          id={`btn-suggested-open-${item.id}`}
+          type="button"
+          className="btn secondary sm"
+          onClick={onOpen}
+        >
+          Open step
+        </button>
+      </div>
+      {item.rankKind === 'unreviewed' ? null : (
+        <span className="t-caption">
+          <strong>Why first:</strong> {item.reason}
+        </span>
+      )}
+      {item.missingCodes.length > 0 ? (
+        <span className="t-caption">
+          <strong>Not reviewed yet:</strong> {item.missingCodes.join(', ')}
+        </span>
+      ) : null}
+      {item.knownFindings.length > 0 ? (
+        <ul className="t-caption bullets">
+          {item.knownFindings.map((finding, idx) => (
+            <li key={idx}>{finding}</li>
+          ))}
+        </ul>
+      ) : null}
+    </article>
+  );
+}
 
 interface SuggestedViewProps {
   items: SuggestedStep[] | undefined;
@@ -27,10 +82,10 @@ export function SuggestedView({ items, retrievedFindings = [], predictionTool, o
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div className="stack">
       <RetrievedContextStrip findings={retrievedFindings} predictionTool={predictionTool} />
       {items.length === 0 ? (
-        <section className="cv-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <section className="cv-card">
           <strong className="t-body">No unresolved questions remain.</strong>
           <p className="t-caption">
             Every counted criterion has a decision. Review progress does not mean the class is
@@ -44,52 +99,9 @@ export function SuggestedView({ items, retrievedFindings = [], predictionTool, o
         </section>
       ) : (
         <>
-          <p className="t-caption">
-            Ranked deterministically by the engine: matching fact hints, deferred criteria, kept
-            observations, then remaining questions. Suggestions never count evidence.
-          </p>
+          <p className="t-caption">{orderWords(items)}</p>
           {items.map((item) => (
-            <article
-              key={item.id}
-              data-testid="suggested-step-card"
-              className="cv-card"
-              style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '12px 14px' }}
-            >
-              <div className="row" style={{ justifyContent: 'space-between', alignItems: 'start', gap: '10px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                  <div className="row" style={{ gap: '8px', alignItems: 'center' }}>
-                    <span className="code-chip neutral">{RANK_LABELS[item.rankKind]}</span>
-                    <strong className="t-body" style={{ fontWeight: 600 }}>
-                      {item.name}
-                    </strong>
-                  </div>
-                  <span className="t-caption">{item.question}</span>
-                </div>
-                <button
-                  id={`btn-suggested-open-${item.id}`}
-                  type="button"
-                  className="btn secondary sm"
-                  onClick={() => onOpenStep(item.index)}
-                >
-                  Open step
-                </button>
-              </div>
-              <span className="t-caption">
-                <strong>Why:</strong> {item.reason}
-              </span>
-              {item.missingCodes.length > 0 ? (
-                <span className="t-caption">
-                  <strong>Missing / open:</strong> {item.missingCodes.join(', ')}
-                </span>
-              ) : null}
-              {item.knownFindings.length > 0 ? (
-                <ul className="t-caption" style={{ margin: '2px 0 0 18px', padding: 0 }}>
-                  {item.knownFindings.map((finding, idx) => (
-                    <li key={idx}>{finding}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </article>
+            <SuggestedCard key={item.id} item={item} onOpen={() => onOpenStep(item.index)} />
           ))}
         </>
       )}

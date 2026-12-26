@@ -17,6 +17,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+p,
+ul,
+ol {
+  margin: 0;
+}
+
 button,
 input,
 select,
@@ -42,7 +48,7 @@ textarea {
   left: -9999px;
   top: 8px;
   z-index: 100;
-  padding: 8px 14px;
+  padding: 8px 16px;
   background: var(--primary);
   color: var(--primary-foreground);
   border-radius: var(--control-radius);
@@ -52,6 +58,11 @@ textarea {
 
 .skip-link:focus {
   left: 16px;
+}
+
+/* A title that takes the focus on arrival shows a ring to keyboard users only. */
+[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Type roles matching docs/design/DESIGN.md */
@@ -145,15 +156,111 @@ textarea {
   white-space: nowrap;
 }
 
-.brand-case {
-  font-family: var(--font-mono);
-  font-size: 12px;
+.brand-home {
+  min-height: var(--control-height-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.brand-home:focus-visible,
+.storage-help summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The header's extra actions sit in the header line itself, except on narrow screens. */
+.topbar-menu {
+  display: contents;
+}
+
+.btn.topbar-menu-btn {
+  display: none;
+}
+
+.storage-help {
+  position: relative;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted-foreground);
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.storage-help summary {
+  cursor: pointer;
+  padding: var(--space-1) var(--space-2);
+}
+
+.storage-help p {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  width: min(280px, 80vw);
+  padding: var(--space-3);
+  font-weight: 400;
+}
+
+@media (max-width: 1023px) {
+  .topbar {
+    position: relative;
+  }
+
+  .topbar .brand-home span {
+    font-size: 15px;
+  }
+
+  .topbar-menu.folds {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: min(320px, 100%);
+    z-index: 40;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--popover);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .topbar-menu.folds.is-open {
+    display: flex;
+  }
+
+  .topbar-menu.folds .grow {
+    display: none;
+  }
+
+  .topbar-save {
+    margin-left: auto;
+  }
+
+  .btn.topbar-menu-btn {
+    display: inline-flex;
+  }
+
+  /* Inside the menu the tools are a column too, without the dividing line of the header. */
+  .topbar-menu.folds .case-tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .topbar-menu.folds .btn {
+    justify-content: flex-start;
+  }
+
+  .storage-help p {
+    position: static;
+    width: auto;
+  }
 }
 
 .grow {

@@ -48,14 +48,17 @@ describe('WorkspaceBody shared layout', () => {
     const context = screen.getByRole('region', { name: /case context/i });
     expect(within(context).getByText(/RYR1-related myopathy \(MONDO:0100150\)/i)).toBeInTheDocument();
     expect(document.querySelector('.interp-width-label')).toBeNull();
-    expect(within(context).queryByText('UNVERIFIED rules v0.19.0-draft')).toBeNull();
+    // Beside an open panel the summary shows only in a narrow window, where the panel moves below.
+    expect(within(context).getByText('UNVERIFIED rules v0.19.0-draft').closest('.context-summary')).toHaveClass('only-narrow');
+    expect(document.getElementById('btn-collapse-interp')).toBeNull();
+    expect(document.getElementById('btn-strip-open-result')).toBeNull();
     expect(within(document.getElementById('interpretation-pane')!).getByText('UNVERIFIED rules v0.19.0-draft')).toBeInTheDocument();
 
     const toggle = document.getElementById('btn-context-toggle-interp')!;
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-    await user.click(document.getElementById('btn-collapse-interp')!);
-    expect(within(context).getByText('UNVERIFIED rules v0.19.0-draft')).toBeInTheDocument();
+    await user.click(toggle);
+    expect(within(context).getByText('UNVERIFIED rules v0.19.0-draft').closest('.context-summary')).not.toHaveClass('only-narrow');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.workspace')).toHaveClass('is-collapsed');
     expect(window.localStorage.getItem('classivar-interp-collapsed')).toBe('true');
@@ -63,6 +66,23 @@ describe('WorkspaceBody shared layout', () => {
     await user.click(document.getElementById('btn-expand-interp')!);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(document.querySelector('.workspace')).not.toHaveClass('is-collapsed');
+  });
+
+  it('says why a high point total is held at VUS when the gene link is doubtful', () => {
+    render(
+      <WorkspaceBody
+        step="criteria"
+        caseFile={{ ...REAL_RYR1_CASE, gene_decision: 'not_established' }}
+        assessment={{ ...SCORED_ASSESSMENT, classification: 'Uncertain significance (VUS)' }}
+        criteriaList={SAMPLE_CRITERIA}
+        pictureMode="dial"
+        onChangePictureMode={vi.fn()}
+        onTryChange={() => null}
+        onSave={vi.fn()}
+        onGoTo={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByText('Held at VUS: gene link doubtful')).toHaveLength(2);
   });
 
   it('supports keyboard resizing and reset with clamped bounds', async () => {

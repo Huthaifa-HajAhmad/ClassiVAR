@@ -1,0 +1,24 @@
+/* Criteria step: evidence helpers and the lists around them. Shared pieces are in layout.css and controls.css. */
+
+/* Counts: labels on the left, the number boxes in one column on the right. */
+.helper-counts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.helper-counts.two {
+  grid-template-columns: minmax(0, 1fr) 80px 80px;
+}
+
+.helper-count-row {
+  display: contents;
+}
+
+/* The list of prediction tools and its button stay on one line where there is room. */
+.tool-choice > .select {
+  flex: 0 1 320px;
+  width: auto;
+  min-width: 0;
+}

@@ -1,84 +1,56 @@
 import { formatStrength, joinCodes } from '../../lib/criteria';
-import type { EvidenceReading, Strength } from '../../reviewEngine';
+import type { EvidenceReading } from '../../reviewEngine';
+import { IconCheck } from '../Icons';
+import type { HelperActions } from './HelperLocusForms';
 
 interface HelperReadingBarProps {
   id: string;
   reading: EvidenceReading;
   reason: string;
-  rivals: string[];
-  kept: boolean;
-  onApply: (code: string, strength: Strength, reason: string) => void;
-  onReplace: (rivals: string[], code: string, strength: Strength, reason: string) => void;
-  onKeep: (code: string) => void;
-  onReconsider: (code: string) => void;
-  primary?: boolean;
+  actions: HelperActions;
   disabled?: boolean;
 }
 
-export function HelperReadingBar({
-  id,
-  reading,
-  reason,
-  rivals,
-  kept,
-  onApply,
-  onReplace,
-  onKeep,
-  onReconsider,
-  primary = true,
-  disabled = false,
-}: HelperReadingBarProps) {
+interface ConflictProps extends HelperReadingBarProps {
+  rivals: string[];
+}
+
+function KeptRivals({ id, reading, actions, rivals }: ConflictProps) {
   const what = `${reading.code} ${formatStrength(reading.strength)}`;
-
-  if (rivals.length === 0) {
-    return (
-      <button
-        id={id}
-        type="button"
-        className={`btn sm ${primary ? 'primary' : 'secondary'}`}
-        aria-label={`Apply ${what} to today's evidence`}
-        disabled={disabled}
-        onClick={() => onApply(reading.code, reading.strength, reason)}
-      >
-        Apply {what}
-      </button>
-    );
-  }
-
-  const names = joinCodes(rivals);
-  if (kept) {
-    return (
-      <div className="row" style={{ flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-        <span className="t-caption">
-          You kept {names}; {what} is not applied.
-        </span>
-        <button
-          id={`${id}-reconsider`}
-          type="button"
-          className="btn quiet sm"
-          aria-label={`Show the ${reading.code} proposal again`}
-          onClick={() => onReconsider(reading.code)}
-        >
-          Reconsider
-        </button>
-      </div>
-    );
-  }
-
-  const verb = rivals.length === 1 ? 'is' : 'are';
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+    <div className="row">
       <span className="t-caption">
-        {names} {verb} applied and cannot be used with {reading.code}.
+        You kept {joinCodes(rivals)}; {what} is not applied.
       </span>
-      <div className="row" style={{ flexWrap: 'wrap', gap: '8px' }}>
+      <button
+        id={`${id}-reconsider`}
+        type="button"
+        className="btn quiet sm"
+        aria-label={`Show the ${reading.code} proposal again`}
+        onClick={() => actions.onReconsider(reading.code)}
+      >
+        Reconsider
+      </button>
+    </div>
+  );
+}
+
+function RivalChoice({ id, reading, reason, actions, rivals, disabled }: ConflictProps) {
+  const what = `${reading.code} ${formatStrength(reading.strength)}`;
+  const names = joinCodes(rivals);
+  return (
+    <div className="stack">
+      <span className="t-caption">
+        {names} {rivals.length === 1 ? 'is' : 'are'} applied and cannot be used with {reading.code}.
+      </span>
+      <div className="row">
         <button
           id={`${id}-replace`}
           type="button"
-          className={`btn sm ${primary ? 'primary' : 'secondary'}`}
+          className="btn secondary sm"
           aria-label={`Replace ${names} with ${what} in today's evidence`}
           disabled={disabled}
-          onClick={() => onReplace(rivals, reading.code, reading.strength, reason)}
+          onClick={() => actions.onReplace(rivals, reading.code, reading.strength, reason)}
         >
           Replace {names} with {what}
         </button>
@@ -87,11 +59,51 @@ export function HelperReadingBar({
           type="button"
           className="btn secondary sm"
           aria-label={`Keep ${names} and set the ${reading.code} proposal aside`}
-          onClick={() => onKeep(reading.code)}
+          onClick={() => actions.onKeep(reading.code)}
         >
           Keep {names}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** What can be done with the strength a helper read: nothing is applied until the curator presses. */
+export function HelperReadingBar(props: HelperReadingBarProps) {
+  const { id, reading, reason, actions, disabled = false } = props;
+  const { code, strength } = reading;
+  const what = `${code} ${formatStrength(strength)}`;
+  const applied = actions.appliedStrength(code);
+
+  if (applied === strength) {
+    return (
+      <span className="row t-caption strong">
+        <IconCheck size={14} />
+        <span>{what} is applied</span>
+      </span>
+    );
+  }
+  const rivals = actions.rivalsFor(code);
+  if (rivals.length > 0) {
+    return actions.isKept(code) ? (
+      <KeptRivals {...props} rivals={rivals} />
+    ) : (
+      <RivalChoice {...props} rivals={rivals} />
+    );
+  }
+  const change = applied ? `Change ${code} to ${formatStrength(strength)}` : null;
+  return (
+    <div className="row">
+      <button
+        id={id}
+        type="button"
+        className="btn secondary sm"
+        aria-label={`${change ?? `Apply ${what}`} ${change ? 'in' : 'to'} today's evidence`}
+        disabled={disabled}
+        onClick={() => actions.onApply(code, strength, reason)}
+      >
+        {change ?? `Apply ${what}`}
+      </button>
     </div>
   );
 }

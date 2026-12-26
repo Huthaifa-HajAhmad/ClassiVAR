@@ -1,6 +1,7 @@
 .print-context { display: none; }
 .case-tools { flex-wrap: wrap; }
-.reconstruction summary { cursor: pointer; }
+/* A quiet button has no edge, so its label lines up with the text above it. */
+.reconstruction summary { cursor: pointer; list-style: none; margin-left: calc(-1 * var(--space-3)); }
 @media print {
   .app-shell > :not(main), .context-bar, button, .page-foot, .simulation, .reconstruction,
   .page-head .seg, .skip-link, .interpretation-pane, .interp-handle, .interp-dock,
@@ -13,15 +14,19 @@
     overflow: visible !important;
   }
   .page-body > * + * { margin-top: 24px; }
-  .cv-card, .result-hero { break-inside: avoid; }
+  .cv-card, .result-hero, .breakdown-table tr { break-inside: avoid; }
+  /* Keep the colour of a class badge, its dot and a code chip when the page is printed. */
+  .class-badge, .class-dot, .code-chip, .rule-pill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* The result page's explanations: comparison with a report, and the 2015 table. */
 .explain-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
 .explain-choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.explain-choice .input { flex: 0 1 320px; min-width: 0; }
-.explain-changes { margin: 0; padding-left: 18px; }
+.explain-choice .select { flex: 0 1 320px; min-width: 0; }
+.explain-changes { margin: 0; padding-left: var(--space-4); }
 #combining-table summary { cursor: pointer; padding: var(--space-1) 0; }
+/* On one line with the triangle that opens the group. */
+#combining-table summary > .row-nowrap { display: inline-flex; vertical-align: middle; }
 .table-lines { list-style: none; margin: 0; padding: 0; }
 .table-line {
   display: grid;
@@ -32,6 +37,11 @@
 }
 .table-line.met { border-left-color: var(--foreground); background: var(--muted); }
 .table-note { grid-column: 1 / -1; }
+.table-need { align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .table-line { grid-template-columns: minmax(0, 1fr); }
+  .table-need { text-align: left; }
+}
 @media print {
   .explain-choice { display: none; }
   /* Print the closed groups of the table too. */

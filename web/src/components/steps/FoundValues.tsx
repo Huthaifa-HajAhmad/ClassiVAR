@@ -91,21 +91,23 @@ function CopyablePopulation({ found, findings, onUse }: FoundPopulationProps) {
           : `Filtering frequency (FAF95): ${faf95.toExponential(3)}, from gnomAD's group ${filteringGroup ?? 'not named'}.`}
       </span>
       <PopulationCautions reading={reading} seen={seen} warnings={warnings} />
-      <button
-        id="btn-helper-pop-use-found"
-        type="button"
-        className="btn secondary sm"
-        onClick={() =>
-          onUse({
-            frequency: String(highest.frequency),
-            alleles: String(highest.tested),
-            faf95: faf95 === null ? '' : String(faf95),
-            origin: copiedFrom(found, highest.label),
-          })
-        }
-      >
-        Copy these values into the boxes
-      </button>
+      <div className="row">
+        <button
+          id="btn-helper-pop-use-found"
+          type="button"
+          className="btn secondary sm"
+          onClick={() =>
+            onUse({
+              frequency: String(highest.frequency),
+              alleles: String(highest.tested),
+              faf95: faf95 === null ? '' : String(faf95),
+              origin: copiedFrom(found, highest.label),
+            })
+          }
+        >
+          Copy these values into the boxes
+        </button>
+      </div>
     </div>
   );
 }
@@ -119,16 +121,18 @@ export function FoundScoreValues({
   toolId: string;
   onUse: (score: string, origin: string) => void;
 }) {
-  return foundScores(findings, toolId).map(({ origin, value }, idx) => (
+  const scores = foundScores(findings, toolId);
+  if (scores.length === 0) return null;
+  const buttons = scores.map(({ origin, value }, idx) => (
     <button
       key={`${origin}-${idx}`}
       id={`btn-helper-predictor-use-found-${idx}`}
       type="button"
       className="btn secondary sm"
-      style={{ alignSelf: 'flex-start' }}
       onClick={() => onUse(String(value), origin)}
     >
       Copy the found score {value} ({origin})
     </button>
   ));
+  return <div className="row">{buttons}</div>;
 }

@@ -17,9 +17,9 @@ export function EmptyLabReports({ noClinvarId, onShowClinvar, onShowForm }: Empt
           : 'No lab reports in this case yet'}
       </span>
       <span className="t-caption">
-        Enter a ClinVar variation ID to browse structured SCV submissions, or add a prior lab report manually.
+        Enter a ClinVar variation ID to see what each lab submitted, or add an earlier lab report yourself.
       </span>
-      <div className="row" style={{ gap: '8px', justifyContent: 'center' }}>
+      <div className="row centre">
         <button
           id="btn-show-clinvar-lookup"
           type="button"

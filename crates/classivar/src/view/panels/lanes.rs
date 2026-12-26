@@ -101,7 +101,7 @@ fn warning_text(warning: &Warning, magnitude: impl Fn(Strength) -> i32) -> Strin
                 }
                 None => String::new(),
             };
-            format!("{code} strength changed from {} to {}.{why}", from.label(), to.label())
+            format!("{code} is applied at {}. Its usual strength in these rules is {}.{why}", to.label(), from.label())
         }
         Warning::DoubleCounted { a, b, reason } => format!("{a} and {b} may count the same observation. {reason}"),
     }
@@ -132,7 +132,10 @@ mod tests {
             reason: None,
         };
         let text = warning_text(&raised, points);
-        assert!(text.contains("PM2 strength changed from Supporting to Moderate."), "{text}");
+        assert!(
+            text.contains("PM2 is applied at Moderate. Its usual strength in these rules is Supporting."),
+            "{text}"
+        );
         assert!(text.contains("No reason is recorded"), "{text}");
         let lowered = Warning::StrengthChanged {
             code: "PP3".into(),

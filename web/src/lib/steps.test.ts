@@ -6,8 +6,11 @@ import {
   STEPS,
   stepKicker,
   stepSummary,
+  heldForGeneLink,
   type CaseStepFacts,
 } from './steps';
+import { REAL_RYR1_CASE } from '../test-fixtures/realCase';
+import { BUILTIN_CLASS_MIN_POINTS } from '../test-fixtures/variantIntake';
 
 const EMPTY_FACTS: CaseStepFacts = {
   variant: '',
@@ -82,5 +85,22 @@ describe('steps', () => {
     };
     expect(isStepDone('criteria', deferred)).toBe(false);
     expect(stepSummary('criteria', deferred)).toBe('28 of 28 reviewed, 2 deferred · 3 counted');
+  });
+
+  it('tells a VUS held for a doubtful gene link from other VUS results', () => {
+    const doubtful = { ...REAL_RYR1_CASE, gene_decision: 'not_established' as const };
+    const held = {
+      status: 'UNVERIFIED rules',
+      points: BUILTIN_CLASS_MIN_POINTS.likelyPathogenic,
+      classification: 'Uncertain significance (VUS)',
+      reasons: [],
+      items: [],
+      warnings: [],
+      classMinPoints: BUILTIN_CLASS_MIN_POINTS,
+    };
+    expect(heldForGeneLink(doubtful, held)).toBe(true);
+    expect(heldForGeneLink(REAL_RYR1_CASE, held)).toBe(false);
+    expect(heldForGeneLink(doubtful, { ...held, points: held.points - 1 })).toBe(false);
+    expect(heldForGeneLink(doubtful, { ...held, classification: null })).toBe(false);
   });
 });

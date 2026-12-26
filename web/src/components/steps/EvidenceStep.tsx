@@ -1,21 +1,13 @@
 import { useEffect, useState } from 'react';
-import {
-  addObservation,
-  formatLookupObservationFinding,
-  isObservationAlreadyKept,
-  isSingleSubstitutionGrch38,
-} from '../../lib/caseHelpers';
-import { choosePredictionTool, chosenTool } from '../../lib/predictionTool';
-import { SOURCE_COVERAGE } from '../../lib/sourceCoverage';
+import { addObservation, formatLookupObservationFinding } from '../../lib/caseHelpers';
 import type { Assessment, CaseFile, LookupItem, StepId } from '../../lib/types';
-import { rulesBundle } from '../../reviewEngine';
-import { IconChevronRight, IconExternalLink } from '../Icons';
+import type { ActionNote } from '../ActionNote';
+import { IconChevronRight } from '../Icons';
 import { PageFrame } from '../PageFrame';
 import { BackgroundRetrievalPanel } from './BackgroundRetrievalPanel';
 import { LabReportsSection } from './LabReportsSection';
 import { ObservationSection } from './ObservationSection';
-import { PredictionToolChoice } from './PredictionToolChoice';
-import { VariantSourceCards } from './VariantSourceCards';
+import { VariantAnnotations } from './VariantAnnotations';
 
 interface EvidenceStepProps {
   caseFile: CaseFile;
@@ -24,74 +16,48 @@ interface EvidenceStepProps {
   onGoTo: (step: StepId) => void;
 }
 
-const COVERAGE_STATUS_LABELS = {
-  available: 'Available',
-  partial: 'Partial',
-  not_integrated: 'External link only',
-} as const;
-
-function variantCoordSlug(hgvs: string): string | null {
-  if (!isSingleSubstitutionGrch38(hgvs)) return null;
-  const m = hgvs.trim().match(/^NC_0*(\d+)\.\d+:g\.(\d+)([ACGT])>([ACGT])$/);
-  if (!m) return null;
-  const chr = m[1] === '23' ? 'X' : m[1] === '24' ? 'Y' : m[1];
-  return `${chr}-${m[2]}-${m[3]}-${m[4]}`;
+function keepAsObservation(
+  { caseFile, onChange }: Pick<EvidenceStepProps, 'caseFile' | 'onChange'>,
+  item: LookupItem,
+  source: string,
+  fetchedOn: string,
+  queriedHgvs?: string,
+): ActionNote {
+  const queried = queriedHgvs?.trim();
+  const confirmed = caseFile.identity?.grch38?.trim() ?? '';
+  const otherQuery = queried && queried !== confirmed ? queried : undefined;
+  try {
+    const next = addObservation(caseFile, {
+      source: `${source} (${fetchedOn})`,
+      finding: formatLookupObservationFinding(item.title, item.detail, source, otherQuery),
+      reason: 'Kept from explicit lookup as reference evidence; no criterion applied automatically.',
+      origin: 'documented',
+      verified: false,
+      codes: [],
+      report: null,
+    });
+    const rejected = onChange(next);
+    if (rejected) return { ok: false, message: rejected };
+    return { ok: true, message: `Kept "${item.title}" under Observations. No criterion was applied.` };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'Unable to keep this observation.' };
+  }
 }
 
 export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: EvidenceStepProps) {
-  const [hgvsQuery, setHgvsQuery] = useState(caseFile.identity?.grch38 ?? '');
+  const identity = caseFile.identity;
+  const [hgvsQuery, setHgvsQuery] = useState(identity?.grch38 ?? '');
   const [clinvarId, setClinvarId] = useState(
-    caseFile.identity?.clinvar_variation ? String(caseFile.identity.clinvar_variation) : '',
+    identity?.clinvar_variation ? String(identity.clinvar_variation) : '',
   );
-  const [showCoverage, setShowCoverage] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const { predictors } = rulesBundle().helpers;
-  const tool = chosenTool(caseFile.review, predictors);
 
   useEffect(() => {
-    if (caseFile.identity?.grch38) setHgvsQuery(caseFile.identity.grch38);
-    if (caseFile.identity?.clinvar_variation) setClinvarId(String(caseFile.identity.clinvar_variation));
-  }, [caseFile.identity?.allele_id, caseFile.identity?.grch38, caseFile.identity?.clinvar_variation]);
+    if (identity?.grch38) setHgvsQuery(identity.grch38);
+    if (identity?.clinvar_variation) setClinvarId(String(identity.clinvar_variation));
+  }, [identity?.allele_id, identity?.grch38, identity?.clinvar_variation]);
 
-  const confirmedGrch38 = caseFile.identity?.grch38?.trim() ?? '';
-  const hgvsMismatch = Boolean(confirmedGrch38 && hgvsQuery.trim() && hgvsQuery.trim() !== confirmedGrch38);
-
-  function mismatchFor(queriedHgvs?: string): string | undefined {
-    const q = queriedHgvs?.trim();
-    return q && q !== confirmedGrch38 ? q : undefined;
-  }
-
-  function handleKeepLookup(item: LookupItem, source: string, fetchedOn: string, queriedHgvs?: string) {
-    try {
-      const finding = formatLookupObservationFinding(item.title, item.detail, source, mismatchFor(queriedHgvs));
-      const next = addObservation(caseFile, {
-        source: `${source} (${fetchedOn})`,
-        finding,
-        reason: 'Kept from explicit lookup as reference evidence; no criterion applied automatically.',
-        origin: 'documented',
-        verified: false,
-        codes: [],
-        report: null,
-      });
-      if (!onChange(next)) {
-        setFeedback(`Kept "${item.title}" as an observation. Criteria are not applied automatically.`);
-      }
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to keep this observation.');
-    }
-  }
-
-  const isKept = (item: LookupItem, source: string, queriedHgvs?: string) =>
-    isObservationAlreadyKept(
-      caseFile,
-      formatLookupObservationFinding(item.title, item.detail, source, mismatchFor(queriedHgvs)),
-    );
-
-  const slug = variantCoordSlug(hgvsQuery);
-  const gnomadUrl = slug ? `https://gnomad.broadinstitute.org/variant/${slug}?dataset=gnomad_r4` : 'https://gnomad.broadinstitute.org/';
-  const protvarUrl = slug ? `https://www.ebi.ac.uk/ProtVar/query?search=${slug}&assembly=GRCh38` : 'https://www.ebi.ac.uk/ProtVar/';
-  const aouUrl = slug ? `https://databrowser.researchallofus.org/variants/${slug}` : 'https://databrowser.researchallofus.org/variants';
-  const dbnsfpUrl = slug ? `https://query.dbnsfp.org/variant/${slug}` : 'https://query.dbnsfp.org/';
+  const keep = (item: LookupItem, source: string, fetchedOn: string, queriedHgvs?: string) =>
+    keepAsObservation({ caseFile, onChange }, item, source, fetchedOn, queriedHgvs);
 
   return (
     <PageFrame
@@ -105,90 +71,19 @@ export function EvidenceStep({ caseFile, assessment, onChange, onGoTo }: Evidenc
         </button>
       }
     >
-      {feedback ? <div className="notice confirm" role="status">{feedback}</div> : null}
-
       <BackgroundRetrievalPanel hgvsQuery={hgvsQuery} clinvarId={clinvarId} gene={caseFile.gene} />
-
-      <div className="section">
-        <h2 className="t-heading">Public variant sources</h2>
-        <div className="field">
-          <label htmlFor="evidence-hgvs-input" className="t-label">GRCh38 NC_ HGVS</label>
-          <input
-            id="evidence-hgvs-input"
-            className="input t-code"
-            type="text"
-            value={hgvsQuery}
-            onChange={(e) => setHgvsQuery(e.target.value)}
-            placeholder="NC_000019.10:g.38500636C>T"
-            aria-label="GRCh38 NC_ genomic HGVS for the public variant sources"
-          />
-        </div>
-        {hgvsMismatch ? (
-          <div className="notice warning" role="status">
-            Queried HGVS differs from this case&apos;s confirmed GRCh38 allele ({confirmedGrch38}). Kept observations will be tagged with the queried HGVS.
-          </div>
-        ) : null}
-
-        <PredictionToolChoice
-          tools={predictors}
-          review={caseFile.review}
-          onChoose={(toolId) => onChange(choosePredictionTool(caseFile, toolId))}
-        />
-        <VariantSourceCards
-          hgvs={hgvsQuery}
-          predictionTool={tool?.id ?? null}
-          isKept={(item, res) => isKept(item, res.source, hgvsQuery)}
-          onKeep={(item, res) => handleKeepLookup(item, res.source, res.fetched_on, hgvsQuery)}
-        />
-
-        <div className="source-links" aria-label="External reference browsers">
-          <span className="t-label">Open externally:</span>
-          <a className="inline-link t-caption" href={gnomadUrl} target="_blank" rel="noreferrer">
-            gnomAD v4.1 <IconExternalLink size={12} />
-          </a>
-          <a className="inline-link t-caption" href={protvarUrl} target="_blank" rel="noreferrer">
-            ProtVar <IconExternalLink size={12} />
-          </a>
-          <a className="inline-link t-caption" href={aouUrl} target="_blank" rel="noreferrer">
-            All of Us Data Browser (best-effort) <IconExternalLink size={12} />
-          </a>
-          <a className="inline-link t-caption" href={dbnsfpUrl} target="_blank" rel="noreferrer">
-            dbNSFP <IconExternalLink size={12} />
-          </a>
-          <span className="grow" />
-          <button
-            id="btn-toggle-source-coverage"
-            type="button"
-            className="btn quiet sm"
-            aria-expanded={showCoverage}
-            onClick={() => setShowCoverage((prev) => !prev)}
-          >
-            {showCoverage ? 'Hide source coverage' : 'Source coverage & limits'}
-          </button>
-        </div>
-
-        {showCoverage ? (
-          <div className="cv-sunken" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {SOURCE_COVERAGE.map((entry) => (
-              <div key={entry.id} className="cv-card">
-                <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                  <strong className="t-body">{entry.categoryLabel}: {entry.name}</strong>
-                  <span className="code-chip neutral">{COVERAGE_STATUS_LABELS[entry.status]}</span>
-                </div>
-                <p className="t-caption">{entry.summary}</p>
-                <p className="t-caption" style={{ color: 'var(--muted-foreground)' }}>Limitations: {entry.limitations}</p>
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <ObservationSection caseFile={caseFile} onChange={onChange} onFeedback={setFeedback} />
+      <VariantAnnotations
+        caseFile={caseFile}
+        query={hgvsQuery}
+        onQueryChange={setHgvsQuery}
+        onChange={onChange}
+        onKeep={keep}
+      />
+      <ObservationSection caseFile={caseFile} onChange={onChange} />
       <LabReportsSection
         caseFile={caseFile}
         onChange={onChange}
-        onKeepLookup={handleKeepLookup}
-        onFeedback={setFeedback}
+        onKeepLookup={keep}
         clinvarId={clinvarId}
         onClinvarIdChange={setClinvarId}
         ruleStatus={assessment.status}

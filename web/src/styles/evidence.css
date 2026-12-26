@@ -1,0 +1,113 @@
+/* Evidence step. Shared pieces are in layout.css and controls.css. */
+
+/* Rows inside one card, separated by hairlines. */
+.result-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.result-list > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+}
+
+/* Rows that fill a card: the card's own padding is enough above the first and below the last. */
+.cv-card > .result-list:first-child > :first-child {
+  padding-top: 0;
+}
+
+.cv-card > .result-list:last-child > :last-child {
+  padding-bottom: 0;
+}
+
+.result-detail {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.action-note {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Source status */
+.source-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 208px), 1fr));
+  gap: var(--space-2);
+}
+
+.source-status .status-chip {
+  justify-content: space-between;
+}
+
+.source-status strong {
+  text-align: right;
+}
+
+/* ClinVar rows: checkbox, class, lab, then accession and Details. */
+.clinvar-row {
+  display: grid;
+  grid-template-columns: 24px 56px minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+}
+
+.clinvar-row > input {
+  margin: var(--space-1) 0;
+}
+
+.clinvar-row .class-badge {
+  justify-content: center;
+}
+
+.clinvar-row-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.clinvar-row-details {
+  grid-column: 3 / -1;
+  overflow-wrap: anywhere;
+}
+
+/* Saved lab reports */
+.record-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 560px) {
+  .clinvar-row {
+    grid-template-columns: 24px 56px minmax(0, 1fr);
+  }
+
+  .clinvar-row-end {
+    grid-column: 3;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .record-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A quiet button has no edge, so its label lines up with the text above it. */
+  .record-head > .row {
+    margin-left: calc(-1 * var(--space-3));
+  }
+}

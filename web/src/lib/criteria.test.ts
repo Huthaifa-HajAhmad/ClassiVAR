@@ -7,6 +7,7 @@ import {
   dropSettledKeeps,
   formatProgressWords,
   formatStrength,
+  isAboveDefault,
   joinCodes,
   removeCriterionFromCase,
   replaceWithReading,
@@ -175,5 +176,21 @@ describe('criteria helpers', () => {
     expect(formatProgressWords({ reviewed: 3, deferred: 1, total: 3 })).toBe(
       '3 of 3 reviewed, 1 deferred',
     );
+  });
+
+  it('says how many criteria are only for reference', () => {
+    expect(formatProgressWords({ reviewed: 0, deferred: 0, total: 26 }, 2)).toBe(
+      '0 of 26 reviewed; 2 more are for reference only',
+    );
+    expect(formatProgressWords({ reviewed: 1, deferred: 1, total: 26 }, 1)).toBe(
+      '1 of 26 reviewed, 1 deferred; 1 more is for reference only',
+    );
+  });
+
+  it('compares a strength with the default by the points the engine gives it', () => {
+    const points = { supporting: -1, strong: -4 };
+    expect(isAboveDefault(points, 'strong', 'supporting')).toBe(true);
+    expect(isAboveDefault(points, 'supporting', 'supporting')).toBe(false);
+    expect(isAboveDefault(undefined, 'strong', 'supporting')).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AppNotice } from './components/AppNotice';
 import { CaseTools } from './components/CaseTools';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { StartScreen } from './components/StartScreen';
@@ -7,6 +8,8 @@ import { TopBar } from './components/TopBar';
 import { WorkspaceBody } from './components/WorkspaceBody';
 import { WorkspaceErrorBoundary } from './components/WorkspaceErrorBoundary';
 import { useCaseSession } from './hooks/useCaseSession';
+import { useDiscardGuard } from './hooks/useDiscardGuard';
+import { useStepNavigation } from './hooks/usePageStart';
 import {
   readStoredCriteriaView,
   readStoredPicture,
@@ -16,6 +19,12 @@ import {
   writeStoredTheme,
 } from './lib/fileIo';
 import type { CriteriaViewMode, PictureMode, ThemeMode } from './lib/types';
+
+const DISCARD_LABELS = {
+  new: 'Discard and start new',
+  open: 'Discard and open',
+  start: 'Discard and go to start',
+};
 
 export function App() {
   const {
@@ -33,6 +42,7 @@ export function App() {
     facts,
     commitCase,
     startNewCase,
+    closeCase,
     openCaseFile,
     saveCurrentCase,
   } = useCaseSession();
@@ -40,22 +50,11 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
   const [pictureMode, setPictureMode] = useState<PictureMode>(readStoredPicture);
   const [criteriaView, setCriteriaView] = useState<CriteriaViewMode>(readStoredCriteriaView);
-  const [pendingAction, setPendingAction] = useState<'new' | 'open' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => writeStoredTheme(theme), [theme]);
   useEffect(() => writeStoredPicture(pictureMode), [pictureMode]);
   useEffect(() => writeStoredCriteriaView(criteriaView), [criteriaView]);
-
-  function requestNewCase() {
-    if (dirty && session) setPendingAction('new');
-    else startNewCase('');
-  }
-
-  function requestOpenFile() {
-    if (dirty && session) setPendingAction('open');
-    else fileInputRef.current?.click();
-  }
 
   async function handleFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -63,13 +62,12 @@ export function App() {
     if (file) await openCaseFile(file);
   }
 
-  function confirmDiscard() {
-    const action = pendingAction;
-    setPendingAction(null);
-    if (action === 'new') startNewCase('');
-    else if (action === 'open') fileInputRef.current?.click();
-  }
-
+  const guard = useDiscardGuard(dirty && Boolean(session), {
+    new: () => startNewCase(''),
+    open: () => fileInputRef.current?.click(),
+    start: closeCase,
+  });
+  const goTo = useStepNavigation(step, setStep);
   const currentStatus = session?.assessment.status ?? emptyStatus;
 
   return (
@@ -98,8 +96,9 @@ export function App() {
             <CaseTools session={session} undo={undo} redo={redo} restore={restore} variant="inline" />
           ) : null
         }
-        onNewCase={requestNewCase}
-        onOpen={requestOpenFile}
+        onHome={() => guard.request('start')}
+        onNewCase={() => guard.request('new')}
+        onOpen={() => guard.request('open')}
         onSave={saveCurrentCase}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
       />
@@ -108,47 +107,24 @@ export function App() {
         <CaseTools session={null} restore={restore} variant="banner" />
       ) : null}
 
-      {notice ? (
-        <div
-          className={`notice ${notice.kind}`}
-          role={notice.kind === 'warning' ? 'alert' : 'status'}
-        >
-          <div className="notice-row">
-            <span>{notice.text}</span>
-            <button
-              id="btn-dismiss-notice"
-              type="button"
-              className="btn quiet sm"
-              onClick={() => setNotice(null)}
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {notice ? <AppNotice notice={notice} onDismiss={() => setNotice(null)} /> : null}
 
       {engineError ? (
-        <main id="main-content" className="cv-panel" style={{ padding: '24px' }}>
+        <main id="main-content" className="cv-panel page-body">
           <div className="notice warning" role="alert">
             <strong>ClassiVAR engine failed to start</strong>
             <span>{engineError}</span>
           </div>
         </main>
       ) : !engineReady ? (
-        <main id="main-content" className="cv-panel" style={{ padding: '24px' }} aria-busy="true">
+        <main id="main-content" className="cv-panel page-body" aria-busy="true">
           <p className="t-body">Loading ClassiVAR rules engine…</p>
         </main>
       ) : !session ? (
-        <StartScreen
-          criteriaView={criteriaView}
-          criteriaCount={criteriaList.length || 28}
-          onChangeCriteriaView={setCriteriaView}
-          onStartNew={startNewCase}
-          onOpenFile={requestOpenFile}
-        />
+        <StartScreen onStartNew={startNewCase} onOpenFile={() => guard.request('open')} />
       ) : (
         <>
-          <StepBar activeStep={step} facts={facts} onSelectStep={setStep} />
+          <StepBar activeStep={step} facts={facts} onSelectStep={goTo} />
           <WorkspaceErrorBoundary key={generation}>
             <WorkspaceBody
               step={step}
@@ -161,19 +137,19 @@ export function App() {
               onChangePictureMode={setPictureMode}
               onTryChange={commitCase}
               onSave={saveCurrentCase}
-              onGoTo={setStep}
+              onGoTo={goTo}
             />
           </WorkspaceErrorBoundary>
         </>
       )}
 
       <ConfirmDialog
-        open={pendingAction !== null}
+        open={guard.pending !== null}
         title="Discard unsaved changes?"
         body="This case has unsaved edits. Continuing will replace the current case in memory."
-        confirmLabel={pendingAction === 'open' ? 'Discard and open' : 'Discard and start new'}
-        onConfirm={confirmDiscard}
-        onCancel={() => setPendingAction(null)}
+        confirmLabel={guard.pending ? DISCARD_LABELS[guard.pending] : ''}
+        onConfirm={guard.confirm}
+        onCancel={guard.cancel}
       />
     </div>
   );

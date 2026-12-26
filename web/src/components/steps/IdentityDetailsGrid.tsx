@@ -41,7 +41,7 @@ export function IdentityDetailsGrid({ identity, showPrefetchStatus = false }: Id
     : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div className="stack">
       <div className="identity-grid">
         <div className="identity-cell">
           <span className="t-label">Transcript</span>
@@ -60,14 +60,14 @@ export function IdentityDetailsGrid({ identity, showPrefetchStatus = false }: Id
           <span className="t-code">{identity.grch37 ?? 'Not returned'}</span>
         </div>
         {extraCoding.length > 0 ? (
-          <div className="identity-cell" style={{ gridColumn: '1 / -1' }}>
+          <div className="identity-cell span-all">
             <span className="t-label">Other coding transcripts</span>
             <span className="t-code">{extraCoding.slice(0, 4).join(', ')}</span>
           </div>
         ) : null}
       </div>
 
-      <div className="row" style={{ gap: '8px', flexWrap: 'wrap' }}>
+      <div className="row">
         {identity.allele_id ? (
           <a
             className="inline-link t-code"
@@ -90,7 +90,7 @@ export function IdentityDetailsGrid({ identity, showPrefetchStatus = false }: Id
             <IconExternalLink size={12} />
           </a>
         ) : (
-          <span className="code-chip neutral">No ClinVar VCV linked</span>
+          <span className="code-chip words neutral">No ClinVar VCV linked</span>
         )}
         {identity.dbsnp !== null ? (
           <a
@@ -103,11 +103,11 @@ export function IdentityDetailsGrid({ identity, showPrefetchStatus = false }: Id
             <IconExternalLink size={12} />
           </a>
         ) : null}
-        {identity.gene ? <span className="code-chip neutral">Gene: {identity.gene}</span> : null}
+        {identity.gene ? <span className="code-chip words neutral">Gene: {identity.gene}</span> : null}
         {prefetch && prefetch.totalEligible > 0 ? (
-          <span className="code-chip neutral" aria-live="polite">
+          <span className="code-chip words neutral" aria-live="polite">
             {prefetch.loadingCount > 0
-              ? `Prefetching ${prefetch.loadingCount} source${prefetch.loadingCount === 1 ? '' : 's'}…`
+              ? `Looking up ${prefetch.loadingCount} source${prefetch.loadingCount === 1 ? '' : 's'}…`
               : `${prefetch.readyCount}/${prefetch.totalEligible} sources ready`}
           </span>
         ) : null}

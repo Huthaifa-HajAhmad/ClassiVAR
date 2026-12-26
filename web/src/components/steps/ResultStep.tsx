@@ -1,13 +1,14 @@
 import { Simulation } from './Simulation';
 import { CombiningTableCard } from './CombiningTableCard';
+import { ClassScale } from './ClassScale';
+import { CriteriaBreakdown } from './CriteriaBreakdown';
 import { ReportComparison } from './ReportComparison';
 import { ReportTimeline } from './ReportTimeline';
-import { classKeyFromLabel, formatPoints, isAssessmentWithheld } from '../../lib/format';
+import { ResultHero } from './ResultHero';
 import type { Criterion, Assessment, CaseFile, PictureMode, StepId } from '../../lib/types';
 import { IconDownload, IconPrinter } from '../Icons';
+import { GeneRulesNote } from '../GeneRulesNote';
 import { PageFrame } from '../PageFrame';
-import { ResultVisuals } from '../ResultVisuals';
-import { RuleStatusPill } from '../RuleStatusPill';
 
 interface ResultStepProps {
   list: Criterion[];
@@ -28,30 +29,32 @@ export function ResultStep({
   onSave,
   onGoTo,
 }: ResultStepProps) {
-  const isWithheld = isAssessmentWithheld(assessment);
-  const classKey = classKeyFromLabel(assessment.classification);
-  const title = assessment.classification ?? (isWithheld ? 'Class withheld' : 'No class yet');
-
   return (
     <PageFrame
       step="result"
-      title={title}
+      title="Result"
       assessment={assessment}
       onGoTo={onGoTo}
       tools={
-        <div className="seg" role="group" aria-label="Result visualization mode">
-          {(['dial', 'column', 'track'] as const).map((mode) => (
-            <button
-              key={mode}
-              id={`btn-pic-${mode}`}
-              type="button"
-              aria-pressed={pictureMode === mode}
-              onClick={() => onChangePictureMode(mode)}
-            >
-              {mode === 'dial' ? 'Dial' : mode === 'column' ? 'Column' : 'Track'}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="seg" role="group" aria-label="Result visualization mode">
+            {(['dial', 'column', 'track'] as const).map((mode) => (
+              <button
+                key={mode}
+                id={`btn-pic-${mode}`}
+                type="button"
+                aria-pressed={pictureMode === mode}
+                onClick={() => onChangePictureMode(mode)}
+              >
+                {mode === 'dial' ? 'Dial' : mode === 'column' ? 'Column' : 'Track'}
+              </button>
+            ))}
+          </div>
+          <button id="print-summary" type="button" className="btn secondary" onClick={() => window.print()}>
+            <IconPrinter size={15} />
+            Print research summary
+          </button>
+        </>
       }
       footerRight={
         <button id="btn-result-save" type="button" className="btn primary" onClick={onSave}>
@@ -70,73 +73,15 @@ export function ResultStep({
           ].filter(Boolean).join(' · ')}
         </p>
       </div>
-      <div className="result-hero">
-        <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-          <ResultVisuals assessment={assessment} mode={pictureMode} width={340} />
-        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: '1 1 240px' }}>
-          {assessment.classification ? (
-            <>
-              <div>
-                <span className={`class-badge ${classKey ?? 'vus'}`} style={{ fontSize: '14px' }}>
-                  {assessment.classification}
-                </span>
-              </div>
-              <div className="row" style={{ alignItems: 'baseline', gap: '8px' }}>
-                <span className="t-figure" style={{ fontSize: '34px', lineHeight: '40px' }}>
-                  {formatPoints(assessment.points)}
-                </span>
-                <span className="t-body" style={{ color: 'var(--muted-foreground)' }}>
-                  points
-                </span>
-              </div>
-            </>
-          ) : isWithheld ? (
-            <p className="t-display">Class withheld</p>
-          ) : (
-            <p className="t-display" style={{ color: 'var(--muted-foreground)' }}>
-              No class yet
-            </p>
-          )}
-
-          <div>
-            <RuleStatusPill status={assessment.status} />
-          </div>
-
-          {caseFile.gene_decision === 'not_established' ? (
-            <span className="t-caption">
-              Gene–disease validity is marked doubtful: pathogenic results are shown as VUS.
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      {isWithheld ? (
-        <div className="notice warning" role="alert">
-          <strong>Why the class is withheld</strong>
-          {assessment.reasons.map((reason, idx) => (
-            <span key={idx}>{reason}</span>
-          ))}
-        </div>
-      ) : null}
-
-      {!assessment.classification && !isWithheld ? (
-        <div className="cv-sunken">
-          <p className="t-body">
-            Apply at least one counted criterion in{' '}
-            <button
-              id="btn-jump-criteria"
-              type="button"
-              className="btn quiet sm"
-              onClick={() => onGoTo('criteria')}
-            >
-              Step 4 · Criteria
-            </button>{' '}
-            to compute a classification.
-          </p>
-        </div>
-      ) : null}
+      <ResultHero
+        assessment={assessment}
+        pictureMode={pictureMode}
+        geneDecision={caseFile.gene_decision}
+        onGoTo={onGoTo}
+      />
+      <ClassScale assessment={assessment} />
+      <GeneRulesNote gene={caseFile.gene} />
 
       {assessment.warnings.length > 0 ? (
         <div className="notice warning" role="note">
@@ -147,67 +92,27 @@ export function ResultStep({
         </div>
       ) : null}
 
-      <div className="result-grid">
-        <div className="cv-card">
-          <span className="t-label">Reasons &amp; explanation</span>
-          {assessment.reasons.length === 0 ? (
-            <p className="t-caption">No additional engine notes.</p>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              {assessment.reasons.map((reason, idx) => (
-                <li key={idx} className="t-body">
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <CriteriaBreakdown list={list} caseFile={caseFile} assessment={assessment} />
 
-        <div className="cv-card">
-          <span className="t-label">Applied criteria breakdown</span>
-          {assessment.items.length === 0 ? (
-            <p className="t-caption">No criteria applied yet.</p>
-          ) : (
-            <table className="breakdown-table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Points</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {assessment.items.map((item) => (
-                  <tr key={item.code}>
-                    <td>
-                      <span
-                        className={`code-chip ${
-                          !item.counted ? 'neutral' : item.points < 0 ? 'benign' : 'pathogenic'
-                        }`}
-                      >
-                        {item.code}
-                      </span>
-                    </td>
-                    <td className="t-figure">{formatPoints(item.points)}</td>
-                    <td className="t-caption">{item.counted ? 'Counted' : 'Not counted'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </div>
+      <section className="cv-card" aria-labelledby="result-reasons-title">
+        <h2 id="result-reasons-title" className="t-heading">Reasons &amp; explanation</h2>
+        {assessment.reasons.length === 0 ? (
+          <p className="t-caption">No additional engine notes.</p>
+        ) : (
+          <ul className="bullets stack-1">
+            {assessment.reasons.map((reason, idx) => (
+              <li key={idx} className="t-body">
+                {reason}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ReportComparison file={caseFile} status={assessment.status} commit={commit} />
       <CombiningTableCard file={caseFile} status={assessment.status} />
       <Simulation file={caseFile} list={list} />
       <ReportTimeline file={caseFile} status={assessment.status} list={list} commit={commit} />
-      <div className="row">
-        <button id="print-summary" className="btn secondary" onClick={() => window.print()}>
-          <IconPrinter size={15} />
-          Print research summary
-        </button>
-      </div>
     </PageFrame>
   );
 }

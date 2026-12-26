@@ -1,0 +1,142 @@
+/* Shared layout. Components choose one of these classes instead of writing distances inline,
+ * so the same kind of content always has the same spacing. Distances: docs/design/DESIGN.md. */
+
+/* A column of things. The number is the step on the space scale. */
+.stack,
+.stack-1,
+.stack-3 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.stack-1 {
+  gap: var(--space-1);
+}
+
+.stack-3 {
+  gap: var(--space-3);
+}
+
+/* A line of things that may wrap. */
+.row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.row-nowrap {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.row.between {
+  justify-content: space-between;
+}
+
+.row.end {
+  justify-content: flex-end;
+}
+
+.row.centre {
+  justify-content: center;
+}
+
+.row.baseline {
+  align-items: baseline;
+}
+
+.row.top {
+  align-items: flex-start;
+}
+
+/* Text on the left, its button always in the same place on the right, also on a narrow screen. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+}
+
+/* A checkbox stays beside its words when they need two lines. */
+label.row:has(> input[type="checkbox"]) {
+  flex-wrap: nowrap;
+}
+
+.tight {
+  gap: var(--space-1);
+}
+
+.push-bottom {
+  margin-top: auto;
+}
+
+/* Fields side by side. Labels may wrap; the boxes still end on one line. */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.input.count {
+  width: 80px;
+  flex: none;
+}
+
+.select.compact {
+  width: auto;
+  min-width: 144px;
+}
+
+/* Narrow screens: the search box takes its own line and the choices share the next ones. */
+@media (max-width: 720px) {
+  .row > .input.grow {
+    flex: 1 1 100%;
+  }
+
+  .select.compact {
+    flex: 1 1 144px;
+  }
+}
+
+.fill {
+  width: 100%;
+}
+
+.span-all {
+  grid-column: 1 / -1;
+}
+
+/* Text helpers */
+.muted {
+  color: var(--muted-foreground);
+}
+
+.ink {
+  color: var(--foreground);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+}
+
+.align-right {
+  text-align: right;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.bullets {
+  margin: 0;
+  padding-left: var(--space-4);
+}
