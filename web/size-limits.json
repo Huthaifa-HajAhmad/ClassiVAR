@@ -1,6 +1,4 @@
 {
-  "src/components/steps/BackgroundRetrievalPanel.tsx | Function 'BackgroundRetrievalPanel' | max-lines-per-function": [70],
-  "src/components/steps/ClinVarFilterBar.tsx | Function 'ClinVarFilterBar' | max-lines-per-function": [113],
   "src/components/steps/CriteriaStep.tsx | Function 'CriteriaStep' | complexity": [25],
   "src/components/steps/CriteriaStep.tsx | Function 'CriteriaStep' | max-lines-per-function": [184],
   "src/components/steps/CriterionEditor.tsx | Function 'CriterionEditor' | complexity": [31],
@@ -12,9 +10,5 @@
   "src/components/steps/HelperCaseCountForms.tsx | Function 'DeNovoHelperForm' | max-lines-per-function": [56],
   "src/components/steps/HelperLocusForms.tsx | Function 'LocusHelperForm' | max-lines-per-function": [101],
   "src/components/steps/HelperLocusForms.tsx | Function 'NonSegregationHelperForm' | max-lines-per-function": [52],
-  "src/components/steps/HelperPopulationForm.tsx | Function 'PopulationHelperForm' | max-lines-per-function": [59],
-  "src/components/steps/LabReportsSection.tsx | Function 'LabReportsSection' | complexity": [14],
-  "src/components/steps/LabReportsSection.tsx | Function 'LabReportsSection' | max-lines-per-function": [69],
-  "src/components/steps/ObservationSection.tsx | Function 'ObservationSection' | max-lines-per-function": [54],
-  "src/components/steps/SavedLabRecordCard.tsx | Function 'SavedLabRecordCard' | max-lines-per-function": [52]
+  "src/components/steps/HelperPopulationForm.tsx | Function 'PopulationHelperForm' | max-lines-per-function": [59]
 }

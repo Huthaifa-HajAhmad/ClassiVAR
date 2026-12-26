@@ -92,16 +92,7 @@ export function ClinVarSubmissionList({ pageSize = 5, ...props }: ClinVarSubmiss
 
   return (
     <>
-      <ClinVarFilterBar
-        {...list.filters}
-        importableCount={list.importableCount}
-        selectedCount={list.selectedCount}
-        room={room}
-        onFiltersChange={list.changeFilters}
-        onSelectAllImportable={list.selectImportable}
-        onClearSelection={list.clear}
-        onImportSelected={importSelected}
-      />
+      <ClinVarFilterBar list={list} room={room} onImportSelected={importSelected} />
       <ActionNoteLine note={note} />
       <p className="t-caption" aria-live="polite">
         {countLine(submissions, list.filtered.length, imported, room)}

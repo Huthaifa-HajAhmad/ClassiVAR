@@ -53,6 +53,14 @@ function NoObservations({ children }: { children: ReactNode }) {
   );
 }
 
+function AddObservationButton({ open, disabled, onToggle }: { open: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <button id="btn-toggle-add-observation" type="button" className="btn secondary sm" aria-expanded={open} disabled={disabled} onClick={onToggle}>
+      {open ? 'Cancel' : <><IconPlus size={14} />Add manual observation</>}
+    </button>
+  );
+}
+
 export function ObservationSection({ caseFile, onChange }: ObservationSectionProps) {
   const [formOpen, setFormOpen] = useState(false);
   const observations = caseFile.review?.observations ?? [];
@@ -75,19 +83,14 @@ export function ObservationSection({ caseFile, onChange }: ObservationSectionPro
   }
 
   const toggle = (
-    <button
-      id="btn-toggle-add-observation"
-      type="button"
-      className="btn secondary sm"
-      aria-expanded={formOpen}
+    <AddObservationButton
+      open={formOpen}
       disabled={atLimit && !formOpen}
-      onClick={() => {
+      onToggle={() => {
         setNote(null);
         setFormOpen((prev) => !prev);
       }}
-    >
-      {formOpen ? 'Cancel' : <><IconPlus size={14} />Add manual observation</>}
-    </button>
+    />
   );
 
   return (
