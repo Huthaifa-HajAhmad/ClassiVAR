@@ -1,0 +1,12 @@
+# cargo-audit configuration (read automatically by `cargo audit`).
+# Remove each entry once the upstream dependency moves to a patched release.
+
+[advisories]
+ignore = [
+    # zbus 5.19.0 (patched in >= 6.9.0): Linux-only transitive dependency of gpui-kit
+    # (via gpui-pre-linux / accesskit_unix / ashpd / notify-rust / oo7).
+    # ClassiVAR builds and ships only for Windows, macOS and WebAssembly, so zbus is
+    # never compiled into any shipped binary. As of 2026-12-27, even gpui-kit 1.1.0 and
+    # accesskit_unix 0.24.2 still require zbus 5.x.
+    "RUSTSEC-2026-0724",
+]
