@@ -319,3 +319,43 @@ fn the_refusal_names_the_place_on_x() {
         assert!(refused.contains(name) && refused.contains(on_x), "{refused}");
     }
 }
+
+#[test]
+fn absence_is_reported_only_for_a_base_that_the_genome_has() {
+    let change = SmallChange::from_grch38("NC_000023.11:g.154535277A>C").unwrap();
+    let absent = || read_reply(200, ABSENT_JSON, &placed("NC_000023.11:g.154535277A>C")).unwrap();
+    let wrong_base = |_| Err(SourceError::Refused("GRCh38 has T there".into()));
+    assert!(matches!(confirm_absence(absent(), &change, wrong_base), Err(SourceError::Refused(_))));
+    let unreachable = |_| Err(SourceError::Status(503));
+    assert!(confirm_absence(absent(), &change, unreachable).is_err(), "without proof the lookup fails");
+    assert_eq!(confirm_absence(absent(), &change, |_| Ok(())).unwrap()[0].measure, Some(Measure::Absent));
+}
+
+#[test]
+fn a_returned_record_and_a_placed_indel_need_no_second_check() {
+    let no_request = |_| panic!("the genome must not be asked");
+    let found = read_reply(200, RYR1_FIXTURE, &ryr1()).unwrap();
+    let ryr1 = SmallChange::from_grch38("NC_000019.10:g.38500636C>T").unwrap();
+    assert_eq!(confirm_absence(found, &ryr1, no_request).unwrap().len(), 4);
+    let dup = SmallChange::from_grch38("NC_000017.11:g.43057065dup").unwrap();
+    let absent = read_reply(200, ABSENT_JSON, &crate::place::test_indels::brca1_dup().placed).unwrap();
+    assert_eq!(confirm_absence(absent, &dup, no_request).unwrap()[0].measure, Some(Measure::Absent));
+}
+
+#[test]
+#[ignore = "network"]
+fn live_a_change_that_cannot_exist_is_refused_and_never_absent() {
+    for (hgvs, reason) in [
+        ("NC_000023.11:g.154535277A>C", "GRCh38 has T"),
+        ("NC_000023.11:g.154535277A>G", "GRCh38 has T"),
+        ("NC_000019.10:g.99999999C>T", "58617616"),
+    ] {
+        match lookup(&SmallChange::from_grch38(hgvs).unwrap()) {
+            Err(SourceError::Refused(text)) => assert!(text.contains(reason), "{hgvs}: {text}"),
+            other => panic!("{hgvs}: {other:?}"),
+        }
+    }
+    // gnomAD had no record of this possible change on 2026-12-27.
+    let possible = SmallChange::from_grch38("NC_000023.11:g.154535277T>G").unwrap();
+    assert_eq!(lookup(&possible).expect("the services answer")[0].measure, Some(Measure::Absent));
+}

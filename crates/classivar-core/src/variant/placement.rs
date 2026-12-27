@@ -74,6 +74,10 @@ impl GenomeBases {
         bases.bytes().all(|base| b"ACGTN".contains(&base)).then(|| Self { start, bases: bases.into() })
     }
 
+    pub fn text(&self) -> &str {
+        &self.bases
+    }
+
     pub fn place(&self, indel: &Indel) -> Result<Placed, PlacementProblem> {
         let Indel { chromosome, start, end, kind } = indel;
         match kind {

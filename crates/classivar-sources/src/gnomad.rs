@@ -3,7 +3,7 @@
 use crate::finding::score_from_text;
 use crate::{Finding, Measure, PopulationCounts, SourceError, Tool};
 use classivar_core::rules::GroupCount;
-use classivar_core::variant::{Placed, SmallChange};
+use classivar_core::variant::{Placed, SmallChange, Substitution};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -20,7 +20,24 @@ pub fn lookup(change: &SmallChange) -> Result<Vec<Finding>, SourceError> {
     let id = allele.id();
     let body = json!({ "query": QUERY, "variables": { "v": id } }).to_string();
     let reply = crate::post_json(ENDPOINT, &body, "application/json", MAX_BYTES)?;
-    read_reply(reply.status, &reply.body, &allele)
+    let found = read_reply(reply.status, &reply.body, &allele)?;
+    confirm_absence(found, change, crate::place::check_reference)
+}
+
+/// gnomAD also answers "Variant not found" for a base or a place that the genome does not have.
+/// So "absent" needs proof of the reference base. A returned record names the exact bases, and
+/// an insertion or deletion was already placed against the genome.
+fn confirm_absence(
+    found: Vec<Finding>,
+    change: &SmallChange,
+    check: impl FnOnce(Substitution) -> Result<(), SourceError>,
+) -> Result<Vec<Finding>, SourceError> {
+    if let SmallChange::Substitution(change) = change
+        && found.iter().any(|finding| matches!(finding.measure, Some(Measure::Absent)))
+    {
+        check(*change)?;
+    }
+    Ok(found)
 }
 
 #[derive(Deserialize)]
