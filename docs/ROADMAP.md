@@ -57,7 +57,7 @@ What is true today, what comes next, and what needs the owner. Keep this page sh
 - **A qualified reviewer** for the rule file. Nothing can be called "reviewed" before that.
 - **Hosting**: where the public site and the lookup service run, and who pays for them.
 - **BA1 with pathogenic evidence, please confirm.** The class is withheld when BA1 is applied together with evidence that meets any pathogenic row of the 2015 table, or whose points alone reach Likely pathogenic (such as PVS1). BA1 with weaker pathogenic evidence stays Benign.
-- Before release: a check with a screen reader, a check in Safari, and one hand check of the desktop app on a Mac.
+- Before release: a check with a screen reader, a check in Safari, and one hand check of the desktop app on a Mac (including the first run of the universal macOS build in `release.yml`).
 
 ## Changes to clinical rules
 

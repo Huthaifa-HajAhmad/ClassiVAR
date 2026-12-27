@@ -47,11 +47,13 @@ jobs:
       - run: cargo test --manifest-path fuzz/Cargo.toml --locked
 
   # Each of these three runs on Windows and on macOS. They are separate jobs so they run at the same time.
+  # The Mac is an Apple silicon (arm64) one: GitHub retires its Intel macOS runners in autumn 2027
+  # (retry-unstarted.yml restarts jobs that wait in vain for a free machine on either architecture).
   clippy:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -67,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -85,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15-intel]
+        os: [windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
